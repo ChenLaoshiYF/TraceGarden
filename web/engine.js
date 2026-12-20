@@ -1,0 +1,272 @@
+// Synchronous offline bridge for TraceGarden's Rust/Wasm calculation kernel.
+(() => {
+  'use strict';
+  let wasm;
+  try {
+    const bytes = Uint8Array.from(atob(CORE_WASM), c => c.charCodeAt(0));
+    wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
+  } catch (error) {
+    console.warn('TraceGarden 无法载入 Rust 计算核心', error);
+  }
+  const kinds = new Map(['battery','resistor','led','diode','switch','capacitor','inductor','ground']
+    .map((name,i) => [name,i+1]));
+  const dict = () => Object.create(null);
+  const problem = (message,id='',level='error') => ({level,id,message});
+  const valid = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);
+  const pretty = v => Number(v.toPrecision(4));
+
+  function run(task, input) {
+    const address = wasm.prepare(input.length);
+    if (!address) throw Error('输入数据过大。');
+    new Float64Array(wasm.memory.buffer,address,input.length).set(input);
+    const len = wasm.execute(task);
+    if (!len) throw Error('数据无效或计算规模超过限制。');
+    const ptr = wasm.result_ptr();
+    return new Float64Array(wasm.memory.buffer,ptr,len);
+  }
+
+  function indexProject({parts,wires}) {
+    if (parts.length > 4096 || wires.length > 16384) throw Error('当前上限为 4096 个元件、16384 根导线。');
+    const ids = new Set(), pins = [], owner = [], pinIndex = new Map();
+    for (const p of parts) {
+      if (!p.id || ids.has(p.id)) throw Error('请使用唯一的元件编号。');
+      ids.add(p.id);
+      if (!Array.isArray(p.pins) || pins.length+p.pins.length > 32768) throw Error('引脚列表无效或超过 32768 脚。');
+      for (let j=0; j<p.pins.length; j++) {
+        const key = p.id+':'+j;
+        pinIndex.set(key,pins.length);
+        owner.push(p.id);
+        pins.push(key);
+      }
+    }
+    const wireIds = new Set();
+    for (const wire of wires) {
+      if (!wire.id || wireIds.has(wire.id)) throw Error('请使用唯一的导线编号。');
+      wireIds.add(wire.id);
+    }
+    return {pins,owner,index:key => pinIndex.get(key) ?? pins.length};
+  }
+
+  const explanations = [
+    null,
+    ['warning',() => '无此元件的直流模型，求解时按开路处理。'],
+    ['error', n => '当前模型需要 '+n+' 脚，请检查引脚定义。'],
+    ['error', () => '参数无效或超出模型范围。'],
+    ['error', () => '导线端点对应的引脚不存在。'],
+    ['warning', () => '导线的两个端点为同一引脚。'],
+    ['warning', () => '这两个引脚之间已有导线。'],
+    ['warning', n => n+' 个引脚未连接。'],
+    ['error', () => '电源正负极短接，已停止求解该回路。'],
+    ['info', () => '添加直流电源后可计算工作点。'],
+    ['info', n => n+' 个独立供电区域，电位分别以各自参考点为零。'],
+    ['error', n => '该供电区域有 '+n+' 个未知量，超过单区上限 192。'],
+    ['error', () => '方程无唯一解，请检查并联理想电源及电源闭环。'],
+    ['error', () => '二极管迭代未收敛，暂缺该回路读数。'],
+    ['warning', a => 'LED 电流约 '+pretty(a*1000)+' mA，超过预设 20 mA 提醒值。'],
+    ['warning', w => '电阻功耗约 '+pretty(w)+' W，超过预设 0.25 W 提醒值。'],
+    ['warning', () => '已达到计算量上限，请拆分电路后重试。']
+  ];
+
+  // Connectivity remains inspectable on WebViews that disable WebAssembly.
+  function connectivity({parts,wires}, {pins,index}, copperOnly=false) {
+    const parent = pins.map((_,i) => i);
+    const root = v => {
+      while (v !== parent[v]) { parent[v] = parent[parent[v]]; v = parent[v]; }
+      return v;
+    };
+    let ground;
+    for (const p of parts) {
+      if (copperOnly || p.type !== 'ground' || p.pins.length !== 1) continue;
+      const pin = index(p.id+':0');
+      ground ??= pin;
+      parent[pin] = ground;
+    }
+    for (const wire of wires) {
+      if (copperOnly && (wire.implicit || wire.unrouted)) continue;
+      const a = index(wire.a), b = index(wire.b);
+      if (a < pins.length && b < pins.length) parent[root(b)] = root(a);
+    }
+    const ids = new Map();
+    return pins.map((_,i) => {
+      const k = root(i);
+      if (!ids.has(k)) ids.set(k,ids.size);
+      return ids.get(k);
+    });
+  }
+
+  function analyze(project) {
+    const response = {nets:[],pinNet:dict(),readings:dict(),issues:[],ok:false};
+    try {
+      const {parts,wires} = project;
+      const model = indexProject(project);
+      const {pins,index} = model;
+      let result, labels;
+      if (wasm) {
+        const input = [parts.length,wires.length];
+        for (const p of parts) {
+          const value = p.value === '' || p.value == null ? NaN : Number(p.value);
+          input.push(kinds.get(p.type) ?? 0,p.pins.length,value);
+        }
+        for (const w of wires) input.push(index(w.a),index(w.b));
+        result = run(1,input);
+        labels = result.subarray(2,2+pins.length);
+        response.ok = result[0] === 1;
+      } else {
+        response.issues.push(problem('Rust 计算核心未载入，仅保留网络连接检查。'));
+        labels = connectivity(project,model);
+      }
+      let cursor = 2+pins.length;
+      for (let i=0;i<pins.length;i++) {
+        const n = labels[i];
+        if (!response.nets[n]) {
+          const v = result?.[cursor+n];
+          response.nets[n] = {id:'N'+(n+1),pins:[],voltage:Number.isFinite(v) ? v : null};
+        }
+        const net = response.nets[n];
+        net.pins.push(pins[i]);
+        response.pinNet[pins[i]] = net.id;
+      }
+      if (!result) return response;
+      cursor += result[1];
+      for (const p of parts) {
+        const voltage = result[cursor++], current = result[cursor++];
+        if (Number.isFinite(voltage) && Number.isFinite(current)) {
+          response.readings[p.id] = {voltage,current,power:voltage*current};
+        }
+      }
+      while (cursor < result.length) {
+        const code = result[cursor++], i = result[cursor++], detail = result[cursor++];
+        const id = code === 9 || code === 10 ? '' : (code >= 4 && code <= 6 ? wires : parts)[i].id;
+        const [level,label] = explanations[code];
+        response.issues.push(problem(label(detail),id,level));
+      }
+    } catch (error) {
+      response.ok = false;
+      response.issues.push(problem('分析未完成。'+error.message));
+    }
+    return response;
+  }
+
+  function route(project, positions) {
+    const {wires,board} = project;
+    const routes = dict(), failed = [];
+    try {
+      if (!wasm) throw Error('Rust 计算核心未载入。');
+      const {pins,index} = indexProject(project);
+      if (pins.length > 4096 || wires.length > 1024) throw Error('布线上限为 4096 脚、1024 根线。');
+      const input = [board.x,board.y,board.w,board.h,pins.length,wires.length];
+      for (const key of pins) {
+        const p = positions[key];
+        if (!valid(p)) throw Error('缺少有效的焊盘位置。');
+        input.push(p.x,p.y);
+      }
+      for (const w of wires) input.push(index(w.a),index(w.b),w.layer === 1 ? 1 : 0);
+      const result = run(2,input);
+      let cursor = 1;
+      for (const w of wires) {
+        const layer = result[cursor++], n = result[cursor++];
+        if (layer < 0) { failed.push(w.id); continue; }
+        const pcb = [];
+        for (let i=0;i<n;i++) pcb.push({x:result[cursor++],y:result[cursor++]});
+        routes[w.id] = {layer,pcb};
+      }
+      return {routes,failed};
+    } catch (error) {
+      return {routes:dict(),failed:wires.map(w => w.id),error:error.message};
+    }
+  }
+
+  function distanceSquared(point, a, b) {
+    const dx = b.x-a.x, dy = b.y-a.y;
+    const t = (dx*(point.x-a.x)+dy*(point.y-a.y))/(dx*dx+dy*dy || 1);
+    const u = Math.max(0,Math.min(1,t));
+    return (point.x-a.x-dx*u)**2+(point.y-a.y-dy*u)**2;
+  }
+  const side = (a,b,p) => (b.x-a.x)*(p.y-a.y) - (b.y-a.y)*(p.x-a.x);
+  function intersects({a,b},{a:c,b:d},threshold) {
+    if (side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0) return true;
+    return Math.min(distanceSquared(a,c,d),distanceSquared(b,c,d),
+      distanceSquared(c,a,b),distanceSquared(d,a,b)) < threshold**2-1e-8;
+  }
+
+  // DRC for the editor's circular through-hole pads and straight trace segments.
+  // The optional third argument avoids recomputing connectivity in the inspector.
+  function check(project,positions,analysis) {
+    const issues = [];
+    try {
+      const {wires,board} = project;
+      const model = indexProject(project);
+      const {pins,owner,index} = model;
+      const net = analysis?.pinNet && pins.every(key=>analysis.pinNet[key])
+        ? pins.map(key=>analysis.pinNet[key]) : connectivity(project,model);
+      if (!valid(board) || !Number.isFinite(board.w) || !Number.isFinite(board.h)
+        || board.w<10 || board.h<10) throw Error('请检查板框尺寸。');
+      const outside = p => p.x<board.x+5 || p.y<board.y+5 || p.x>board.x+board.w-5 || p.y>board.y+board.h-5;
+      const entries = [], seen = new Set();
+      function flag(id,message) {
+        const key = JSON.stringify([id,message]);
+        if (seen.has(key)) return;
+        if (issues.length >= 200) throw Error('已列出前 200 个问题，请修正后再次检查。');
+        seen.add(key);
+        issues.push(problem(message,id));
+      }
+      function insert(a,b,id,network,layer) {
+        if (entries.length >= 60000) throw Error('最多支持 60000 个焊盘和线段。');
+        if (outside(a) || outside(b)) flag(id,layer<0?'焊盘超出板框或距板边不足。':'走线超出板框或距板边不足。');
+        entries.push({a,b,id,network,layer,left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),
+          top:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y)});
+      }
+      // Ground symbols share a voltage reference but don't lay down copper.
+      const grounds = project.parts.filter(p=>p.type==='ground' && p.pins.length===1);
+      if (grounds.length>1) {
+        const physical = connectivity(project,model,true);
+        const groups = new Set(grounds.map(p=>physical[index(p.id+':0')]));
+        if (groups.size>1) issues.push(problem('地符号之间缺少显式走线，请核对接地连接。',grounds[0].id,'warning'));
+      }
+      for (let i=0;i<pins.length;i++) {
+        const p = positions[pins[i]];
+        if (!valid(p)) { flag(owner[i],'缺少有效的焊盘位置。'); continue; }
+        insert(p,p,owner[i],net[i],-1);
+      }
+      for (const w of wires) {
+        if (w.implicit || w.unrouted) continue;
+        let prev = positions[w.a];
+        const end = positions[w.b];
+        if (!valid(prev) || !valid(end) || index(w.a)>=pins.length || index(w.b)>=pins.length) {
+          flag(w.id,'焊盘位置或连线端点无效。');
+          continue;
+        }
+        const bends = w.pcb || [];
+        if (bends.length>60000) throw Error('单条走线折点过多。');
+        for (let i=0;i<=bends.length;i++) {
+          const point = i===bends.length ? end : bends[i];
+          if (!valid(point)) { flag(w.id,'折点坐标无效。'); break; }
+          insert(prev,point,w.id,net[index(w.a)],w.layer===1 ? 1 : 0);
+          prev = point;
+        }
+      }
+      entries.sort((a,b)=>a.left-b.left);
+      let budget = 3000000;
+      for (let i=0;i<entries.length;i++) {
+        const a = entries[i];
+        for (let j=i+1;j<entries.length;j++) {
+          const b = entries[j];
+          if (a.right+7.7 < b.left) break;
+          if (--budget<0) throw Error('检查量超限，请分区检查。');
+          if (a.layer>=0 && b.layer>=0 && a.layer!==b.layer) continue;
+          const pads = Number(a.layer<0)+Number(b.layer<0);
+          if (a.network===b.network && pads!==2) continue;
+          const clearance = [2.4,5,7.7][pads];
+          if (a.bottom+clearance < b.top || b.bottom+clearance < a.top) continue;
+          if (intersects(a,b,clearance)) {
+            flag(a.id,'与 '+b.id+' 的'+['同层异网走线相交或过近。','异网焊盘与走线过近。','焊盘重叠或过近。'][pads]);
+          }
+        }
+      }
+    } catch (error) {
+      issues.push(problem('PCB 检查未完成。'+error.message));
+    }
+    return issues;
+  }
+  window.Engine = Object.freeze({analyze,route,check,available:!!wasm});
+})();

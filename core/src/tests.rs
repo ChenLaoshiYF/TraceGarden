@@ -1,0 +1,192 @@
+use super::{dc, router, Input};
+
+struct Analysis {
+    solved: bool,
+    nets: Vec<f64>,
+    volts: Vec<f64>,
+    readings: Vec<[f64; 2]>,
+    codes: Vec<u32>,
+}
+
+fn analyze(parts: &[(usize, usize, f64)], wires: &[(usize, usize)]) -> Analysis {
+    let mut input = vec![parts.len() as f64, wires.len() as f64];
+    let mut pins = 0;
+    for &(k, n, v) in parts {
+        input.extend([k as f64, n as f64, v]);
+        pins += n;
+    }
+    for &(a, b) in wires {
+        input.extend([a as f64, b as f64]);
+    }
+    let out = dc::analyze(&mut Input(input.iter())).unwrap();
+    let end = 2 + pins + out[1] as usize;
+    let last = end + 2 * parts.len();
+    Analysis {
+        solved: out[0] == 1.,
+        nets: out[2..2 + pins].to_vec(),
+        volts: out[2 + pins..end].to_vec(),
+        readings: out[end..last]
+            .chunks_exact(2)
+            .map(|p| [p[0], p[1]])
+            .collect(),
+        codes: out[last..].chunks_exact(3).map(|p| p[0] as u32).collect(),
+    }
+}
+
+fn near(a: f64, b: f64) {
+    assert!((a - b).abs() < 1e-8, "left {a}, right {b}");
+}
+
+#[test]
+fn series_led_and_power_balance() {
+    let circuit = analyze(
+        &[(1, 2, 5.), (2, 2, 330.), (3, 2, 2.)],
+        &[(0, 2), (3, 4), (5, 1)],
+    );
+    assert!(circuit.solved);
+    assert!(circuit.codes.is_empty());
+    assert_eq!(circuit.nets, vec![0., 1., 0., 2., 2., 1.]);
+    near(circuit.volts[0], 5.);
+    near(circuit.volts[1], 0.);
+    near(circuit.readings[1][1], 3. / 331.);
+    near(circuit.readings[2][1], 3. / 331.);
+    near(circuit.readings.iter().map(|[v, i]| v * i).sum(), 0.);
+}
+
+#[test]
+fn ground_symbols_are_common_and_define_reference() {
+    let circuit = analyze(
+        &[
+            (1, 2, 9.),
+            (2, 2, 1000.),
+            (2, 2, 2000.),
+            (8, 1, 0.),
+            (8, 1, 0.),
+        ],
+        &[(0, 2), (1, 5), (3, 6), (4, 7)],
+    );
+    assert_eq!(circuit.nets[3], circuit.nets[4]);
+    near(circuit.volts[0], 3.);
+    near(circuit.volts[1], -6.);
+    near(circuit.readings[0][1], -0.003);
+}
+
+#[test]
+fn series_voltage_sources() {
+    let r = analyze(
+        &[(1, 2, 2.), (1, 2, 3.), (2, 2, 1000.)],
+        &[(0, 4), (1, 2), (3, 5)],
+    );
+    assert!(r.solved);
+    near(r.readings[2][1], 0.005);
+}
+
+#[test]
+fn reverse_diode_and_open_capacitor() {
+    let r = analyze(
+        &[(1, 2, 5.), (4, 2, 0.7), (6, 2, 0.000001)],
+        &[(0, 3), (1, 2), (0, 4), (1, 5)],
+    );
+    near(r.readings[1][1], 0.);
+    near(r.readings[1][0], -5.);
+    near(r.readings[2][0], 5.);
+    near(r.readings[2][1], 0.);
+}
+
+#[test]
+fn switch_and_inductor() {
+    for state in [0., 1.] {
+        let r = analyze(
+            &[(1, 2, 5.), (5, 2, state), (2, 2, 1000.), (7, 2, 0.1)],
+            &[(0, 2), (3, 4), (5, 6), (7, 1)],
+        );
+        near(r.readings[0][1], -state * 5. / 1000.002);
+    }
+}
+
+#[test]
+fn no_fake_voltage_across_floating_islands() {
+    let r = analyze(&[(1, 2, 5.), (1, 2, 3.), (6, 2, 0.1)], &[(0, 4), (2, 5)]);
+    assert!(r.solved && r.codes.contains(&10));
+    assert!(r.readings[2][0].is_nan());
+}
+
+#[test]
+fn short_and_parallel_sources_reported() {
+    for wires in [vec![(0, 1)], vec![(0, 2), (3, 1)]] {
+        let r = analyze(&[(1, 2, 5.), (5, 2, 1.)], &wires);
+        assert!(!r.solved && r.codes.contains(&8));
+        assert!(r.readings[0][1].is_nan());
+    }
+    let r = analyze(&[(1, 2, 5.), (1, 2, 3.)], &[(0, 2), (1, 3)]);
+    assert!(!r.solved && r.codes.contains(&12));
+}
+
+#[test]
+fn invalid_and_unknown_inputs_never_forge_measurements() {
+    let r = analyze(
+        &[(0, 3, 0.), (2, 2, -1.), (2, 1, 1.)],
+        &[(0, 6), (0, 0), (0, 1), (1, 0)],
+    );
+    assert!(!r.solved);
+    for code in [1, 2, 3, 4, 5, 6, 7, 9] {
+        assert!(r.codes.contains(&code));
+    }
+    assert!(r.readings.iter().all(|r| r[1].is_nan()));
+    assert!(dc::analyze(&mut Input([1., 1., 1.].iter())).is_none());
+    assert!(dc::analyze(&mut Input([4097., 0.].iter())).is_none());
+}
+
+#[test]
+fn direct_led_triggers_threshold_warning() {
+    let r = analyze(
+        &[(1, 2, 5.), (3, 2, 2.), (2, 2, 10.)],
+        &[(0, 2), (1, 3), (0, 4), (1, 5)],
+    );
+    assert!(r.codes.contains(&14) && r.codes.contains(&15));
+}
+
+fn route(pads: &[(f64, f64)], wires: &[(usize, usize, usize)]) -> Vec<f64> {
+    let mut input = vec![0., 0., 100., 100., pads.len() as f64, wires.len() as f64];
+    for &(x, y) in pads {
+        input.extend([x, y]);
+    }
+    for &(a, b, layer) in wires {
+        input.extend([a as f64, b as f64, layer as f64]);
+    }
+    router::route(&mut Input(input.iter())).unwrap()
+}
+
+#[test]
+fn crossing_paths_use_distinct_layers() {
+    let r = route(
+        &[(10., 50.), (90., 50.), (50., 10.), (50., 90.)],
+        &[(0, 1, 0), (2, 3, 0)],
+    );
+    assert_eq!(r, [2., 0., 0., 1., 0.]);
+}
+
+#[test]
+fn bends_avoid_an_unconnected_pad() {
+    let r = route(&[(10., 50.), (90., 50.), (50., 50.)], &[(0, 1, 1)]);
+    assert_eq!(&r[..3], &[1., 1., 2.]);
+    assert!((r[4] - 50.).abs() >= 5.);
+}
+
+#[test]
+fn off_grid_endpoints_are_not_snapped() {
+    let r = route(&[(10.25, 40.75), (70., 80.)], &[(0, 1, 0)]);
+    assert_eq!(r[2], 1.);
+    assert!((r[3] == 10.25 && r[4] == 80.) || (r[3] == 70. && r[4] == 40.75));
+}
+
+#[test]
+fn no_partial_route_for_invalid_locations() {
+    for pads in [
+        [(1., 5.), (80., 50.), (20., 20.)],
+        [(10., 5.), (80., 50.), (15., 5.)],
+    ] {
+        assert_eq!(route(&pads, &[(0, 1, 0)]), [1., -1., 0.]);
+    }
+    assert!(router::route(&mut Input([0., 0., f64::NAN, 5., 0., 0.].iter())).is_none());
+}

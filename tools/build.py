@@ -1,0 +1,38 @@
+"""Assemble an offline browser bundle and the HarmonyOS rawfile. No network."""
+import argparse, base64, json, os, subprocess
+from pathlib import Path
+
+home = Path(__file__).resolve().parents[1]
+args = argparse.ArgumentParser()
+args.add_argument('--wasm',type=Path,help='Use existing compiled Rust module')
+args.add_argument('--out',type=Path,default=home.parent/'TraceGarden.html')
+opts = args.parse_args()
+wasm=opts.wasm
+if wasm is None:
+    subprocess.run(['cargo','build','--manifest-path',str(home/'core/Cargo.toml'),'--offline',
+                    '--release','--target','wasm32-unknown-unknown'],check=True)
+    wasm=Path(os.environ.get('CARGO_TARGET_DIR',home/'core/target'))/'wasm32-unknown-unknown/release/trace_engine.wasm'
+
+def read(p):
+    return (home/p).read_text('utf8')
+
+def packed(path):
+    return base64.b64encode(path.read_bytes()).decode('ascii')
+
+def safe(data):
+    return json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+
+examples=home/'data/sketches'
+demo=[[f.relative_to(examples).as_posix(),packed(f)] for f in sorted(examples.rglob('*.fzz'))]
+bins=[[f.name,packed(f)] for f in sorted((home/'data/bins').rglob('*.fzb'),key=lambda p:(p.name!='core.fzb',p.name.lower()))]
+data=f"const CORE_WASM='{packed(wasm)}';\nconst PARTS=JSON.parse({safe(read('data/parts.json'))});\nconst EXAMPLES={safe(demo)};\n"
+data+=f"const BINS={safe(bins)};\n"
+sources=[[f.relative_to(examples).as_posix(),packed(f)] for f in sorted(examples.rglob('*')) if f.suffix.lower() in ('.ino','.pde')]
+data+=f"const PROGRAMS={safe(sources)};\n"
+scripts=['harmony/bridge','web/engine','web/compat','web/fab','web/art','web/model','web/canvas','web/ui','web/files','web/sweep','web/layout','web/main']
+code='\n'.join('<script>\n'+read(f+'.js')+'\n</script>' for f in scripts)
+result=read('web/index.html').replace('/*STYLE*/',read('web/style.css')).replace('<!--SCRIPTS-->',code).replace('/*DATA*/',data).encode()
+for path in [opts.out,home/'harmony/entry/src/main/resources/rawfile/index.html']:
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(result)
+    print(len(result),path)

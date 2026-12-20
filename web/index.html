@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>迹光 · TraceGarden</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 40" width="37" height="37" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.8"><path d="M6 30V18Q6 7 17 7H33V20Q33 33 20 33H13L26 20V14M13 25v-6q0-5 5-5"/><circle cx="18" cy="14" r="2.8" fill="currentColor" stroke="none"/><circle cx="26" cy="14" r="2.8" fill="currentColor" stroke="none"/></svg><span>迹光<small>TraceGarden</small></span></div>
+ <button id="file" data-do="menu"><span id="title"></span><i data-icon="down"></i></button>
+ <nav id="views"></nav>
+ <div id="headtools"><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="run" data-do="run"></button></div>
+</header>
+<main>
+ <section id="stage">
+ <svg xmlns="http://www.w3.org/2000/svg" id="canvas" tabindex="0" aria-label="电路设计画布"></svg>
+ <div id="tools" class="strip"></div>
+ <div id="lower"><div class="strip" id="zoombar"></div><div id="hint"></div></div>
+ <div id="codepane" hidden><div class="panelhead"><b>sketch.ino</b><button data-do="programs">示例代码</button><button data-do="ino">导出 .ino</button></div><textarea id="editor" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div>
+ </section>
+ <aside id="library">
+ <div class="panelhead"><h2>元件库</h2><button style="margin-left:auto;margin-right:6px" data-do="bins" title="Fritzing 元件箱"><i data-icon="box"></i></button><button data-do="newpart" title="新建自定义元件"><i data-icon="plus"></i></button></div>
+ <label id="find"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索元件或型号" autocomplete="off"><kbd>/</kbd></label>
+ <div class="seg" id="categories"></div>
+ <div class="scroll" id="catalog"></div>
+ <div class="bottom"><button data-do="open"><i data-icon="folder"></i>打开工程 / 导入元件</button></div>
+ </aside>
+ <aside id="properties">
+ <div class="panelhead"><h2>检查器</h2><button data-do="inspectClose" title="收起检查器"><i data-icon="panel"></i></button></div>
+ <div class="scroll" id="details"></div>
+ <div class="bottom" id="checker"></div>
+ </aside>
+ <button id="partsToggle" class="floatbtn" data-do="partsToggle" title="元件库"><i data-icon="box"></i></button>
+ <button id="inspectToggle" class="floatbtn" data-do="inspectToggle" title="检查器"><i data-icon="panel"></i></button>
+</main>
+<footer><span id="state"></span><span id="stats"></span><span id="coordinates"></span><button title="操作指南和快捷键" data-do="help"><i data-icon="help"></i>帮助</button></footer>
+<div id="popup" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal"><div class="panelhead"><h2></h2><button data-do="close" title="关闭"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<input type="file" id="pick" accept=".tgarden,.json,.fz,.fzz,.fzp,.fzpz,.fzb,.fzbz,.ino" hidden>
+<noscript>请使用支持 JavaScript 和 WebAssembly 的浏览器。</noscript>
+<script>/*DATA*/</script>
+<!--SCRIPTS-->
+</body></html>

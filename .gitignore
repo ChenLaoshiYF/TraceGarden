@@ -1,0 +1,12 @@
+**/target/
+**/__pycache__/
+*.keystore
+*.jks
+*.p12
+*.pem
+*.pfx
+*.env
+*.log
+*.apk
+*.msi
+.DS_Store

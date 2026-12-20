@@ -1,0 +1,222 @@
+'use strict';
+let noteAt=null,spaceDown=false,editorTimer,editStart=false;
+function setup(){
+ for(const i of document.querySelectorAll('i[data-icon]'))i.outerHTML=icon(i.dataset.icon);
+ favorites=stored('stars',[]);myParts=stored('parts',[]);
+ const draft=stored('draft',null);
+ try{
+  if(draft){project=validate(draft);selected='';$('#editor').value=project.code}
+  analyze()
+ }catch{project=demo();analyze();show('暂存工程无法恢复，已打开示例。')}
+ $('#state').textContent=draft?'本机草稿':'本地示例';
+ $('#editor').value=project.code;
+ library();fit();refresh();
+ new ResizeObserver(()=>{if(hasFit)fit();draw()}).observe(stage)
+}
+async function act(k){
+ const p=component(),w=wire();
+ if(k!=='menu')$('#popup').hidden=true;
+ if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
+ const actions={
+  programs:()=>{
+   modal('程序示例 · '+PROGRAMS.length+' 份','<p>来自 Fritzing Creator Kit。选择名称查看源码。PDE 为 Processing 程序，仅供阅读。导入 INO 将替换当前代码，可撤销。</p><select id="programs">'+PROGRAMS.map(([path],i)=>'<option value="'+i+'">'+(path.includes('kit-de')?'DE':'EN')+' · '+esc(path.split('/').at(-1))+'</option>').join('')+'</select><textarea readonly id="sourcePreview" rows="12" style="margin-top:10px;font:12px/1.6 Consolas,monospace"></textarea><button class="primary wide" data-do="useProgram">使用此 INO 程序</button>');
+   const loadSource=()=>{
+    const [name,raw]=PROGRAMS[$('#programs').selectedIndex];
+    const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
+    let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{text=new TextDecoder('windows-1252').decode(bytes)}
+    $('#sourcePreview').value=text;$('#sourcePreview').scrollTop=0;$('[data-do=useProgram]').disabled=!name.endsWith('.ino')
+   };
+   $('#programs').onchange=loadSource;loadSource()
+  },
+  useProgram:()=>commit(()=>{project.code=$('#sourcePreview').value;$('#editor').value=project.code}),
+  bins:()=>modal('Fritzing 元件箱 · '+BINS.length,'<p>选择一个元件箱，在「分组」中查看可用定义。未匹配的动态元件和辅助对象会跳过。</p><div id="demos">'+BINS.map(([name],i)=>'<button class="action" data-bin="'+i+'">'+icon('box',15)+esc(name.replace(/\.fzb$/i,''))+'</button>').join('')+'</div>'),
+  sweep:()=>Sweep.open(project,selected),
+  arrange:()=>{
+   let result;
+   commit(()=>{cancelWire();result=Layout.arrange(project,view);fit()});
+   show(result.message)
+  },
+  pins:()=>modal('编辑 '+p.id+' 引脚','<p>按引脚编号修改名称，保留原有连线和编号。修改仅作用于该实例。</p>'+p.pins.map((name,i)=>'<label class="line"><span>'+(i+1)+'</span><input data-index="'+i+'" maxlength="90" value="'+esc(name)+'"></label>').join('')+'<button data-do="applyPins" class="wide primary">应用</button>'),
+  applyPins:()=>commit(()=>{p.pins=Array.from(document.querySelectorAll('#content [data-index]'),(el,i)=>el.value.trim()||String(i+1))}),
+  blank:()=>replace(blank()),demo1:()=>replace(demo(),'D1'),demo2:()=>replace(demo(2),'R2'),demo3:()=>replace(demo(3),'D1'),
+  copy:()=>p&&addPart(p,{x:p[activeView()].x+48,y:p[activeView()].y+64}),rotate:turn,trash:removeSelected,
+  undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
+  mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
+  run:()=>{
+   if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');
+   running=!running;refresh();
+   if(running){
+    if(!analysis.ok||!Object.keys(analysis.readings).length)showChecks();
+    else if(innerWidth<=1050||view==='code')readouts();
+    else show('直流仿真已启动 · 改动会实时重算')
+   }
+  },
+  toggleSwitch:()=>{if(p?.type==='switch')commit(()=>p.value=p.value?0:1)},
+  straight:()=>{if(w)commit(()=>{w[activeView()]=[];if(view==='pcb')w.unrouted=false})},
+  inspectClose:()=>{document.body.classList.remove('inspect');if(innerWidth>1050)document.body.classList.add('collapsed')},
+  partsToggle:()=>{document.body.classList.remove('inspect');document.body.classList.toggle('parts')},
+  inspectToggle:()=>{document.body.classList.remove('collapsed','parts');document.body.classList.toggle('inspect')},
+  more:()=>{pageSize+=36;library()},rename:()=>{noteAt=null;openInput('重命名工程',project.name)},
+  acceptText:()=>{
+   const t=$('#entry').value.trim();if(!t)return;$('#modal').close();
+   if(noteAt){addPart(template('note',t),noteAt);noteAt=null}
+   else commit(()=>project.name=t)
+  },
+  newpart:()=>modal('新建元件','<p>按引脚顺序输入名称，用逗号分隔。将生成通用双排封装，可导出为 FZPZ。</p><input id="customName" maxlength="90" placeholder="元件名"><textarea id="customPins" rows="4" style="margin-top:10px" placeholder="VCC, IN, OUT, GND"></textarea><button class="wide primary" data-do="makePart">添加到元件库与画布</button>'),
+  makePart:()=>{customPart();$('#modal').close()},
+  open:async()=>{if(window.traceFiles)await importFile(await window.traceFiles.open());else $('#pick').click()},
+  bom:()=>modal('物料清单',bomRows().slice(1).map(([ids,n,name,val])=>row(ids,`<b>${esc(name)} · ${esc(val)} × ${n}</b>`)).join('')+action('csv','out','导出 CSV'))
+ };
+ if(['select','hand','wire','note'].includes(k)){tool=k;cancelWire();refresh()}
+ else if(['original','save','csv','net','svg','png','ino','cir','fzz','fzpz','fab'].includes(k))await exportFile(k);
+ else if(Object.hasOwn(actions,k))await actions[k]()
+}
+function runAction(k){act(k).catch(failure)}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-do],[data-view],[data-cat],[data-star],[data-add],[data-color],[data-focus],[data-jump],[data-demo],[data-bin]');
+ if(!e.target.closest('#file'))$('#popup').hidden=true;
+ if(!t)return;
+ const d=t.dataset;
+ try{
+  if(d.do)runAction(d.do);
+  else if(d.view){document.body.classList.remove('parts','inspect');changeView(d.view)}
+  else if(d.cat){cat=d.cat;pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0}
+  else if(d.star!==undefined){
+   const k=libKey(listed[d.star]);favorites=favorites.includes(k)?favorites.filter(a=>a!==k):[...favorites,k];storeLocal('stars',favorites);library()
+  }else if(d.add!==undefined)addPart(listed[d.add]);
+  else if(d.color)commit(()=>{(component()||wire()).color=d.color});
+  else if(d.focus){const f=analysis.pinNet[d.focus];focusNet=focusNet===f?'':f;draw();if(running){const n=analysis.nets.find(n=>n.id===f);show(f+' · '+unit(n?.voltage,'V'))}}
+  else if(d.jump){$('#modal').close();choose(d.jump)}
+  else if(d.demo!==undefined){$('#modal').close();openDemo(d.demo).catch(failure)}
+  else if(d.bin!==undefined){$('#modal').close();const [n,data]=BINS[d.bin];importFile(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],n)).catch(failure)}
+ }catch(err){failure(err)}
+});
+$('#query').oninput=()=>{pageSize=36;library();$('#catalog').scrollTop=0};
+$('#details').onchange=e=>{if(e.target.dataset.field)try{changeField(e.target.dataset.field,e.target)}catch(err){failure(err)}};
+$('#pick').onchange=e=>{importFile(e.target.files[0]).catch(failure);e.target.value=''};
+$('#editor').oninput=e=>{
+ if(!editStart){snapState();editStart=true}
+ project.code=e.target.value;saveDraft();clearTimeout(editorTimer);editorTimer=setTimeout(()=>editStart=false,500)
+};
+$('#catalog').ondragstart=e=>{
+ const tile=e.target.closest('[data-add]');if(tile)e.dataTransfer.setData('text/trace-index',tile.dataset.add)
+};
+stage.ondragover=e=>e.preventDefault();
+stage.ondrop=e=>{
+ e.preventDefault();
+ if(e.dataTransfer.files.length)importFile(e.dataTransfer.files[0]).catch(failure);
+ else{const k=e.dataTransfer.getData('text/trace-index');if(k!=='')try{addPart(listed[k],clientPt(e))}catch(err){failure(err)}}
+};
+function connect(k){
+ if(!routeStart){routeStart=k;corners=[];focusNet=analysis.pinNet[k];tool='wire';refresh();return}
+ const a=routeStart;
+ if(a===k){cancelWire();refresh();return}
+ if(project.wires.some(w=>w.a===a&&w.b===k||w.a===k&&w.b===a)){show('这两个引脚已直接相连');cancelWire();refresh();return}
+ const w={id:newID('w'),a,b:k,bb:[],sch:[],pcb:[],color:colors[project.wires.length%colors.length],layer:netLayer,unrouted:view!=='pcb'};
+ w[view]=corners;
+ commit(()=>{project.wires.push(w);selected=w.id;cancelWire();tool='select'})
+}
+const touches=new Map();
+function pinch(){
+ const [a,b]=touches.values();
+ return {mid:{clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2},d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+}
+function stopDrag(cancel=false){
+ if(drag?.moved&&drag.kind!=='pan'&&drag.prev){
+  if(cancel)project=JSON.parse(drag.prev);
+  else{historyPast.push(drag.prev);if(historyPast.length>65)historyPast.shift();historyNext=[];saveDraft()}
+  analyze()
+ }
+ drag=null;refresh()
+}
+let lastTap={};
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button===2)return;
+ e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+ $('#popup').hidden=true;
+ touches.set(e.pointerId,e);
+ if(touches.size>1){stopDrag(true);cancelWire();return}
+ if(innerWidth<=1050&&(document.body.classList.contains('parts')||document.body.classList.contains('inspect'))){document.body.classList.remove('parts','inspect');return}
+ const at=clientPt(e),el=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]'),d=el?.dataset||{};
+ pointer=at;
+ const now=performance.now(),key=d.part||d.wire||'',double=key&&key===lastTap.key&&now-lastTap.time<360&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<7;
+ lastTap={key,time:now,x:e.clientX,y:e.clientY};
+ try{
+  if(e.button===1||tool==='hand'||spaceDown){
+   drag={kind:'pan',cx,cy,x:e.clientX,y:e.clientY};return
+  }
+  if(d.pin){connect(d.pin);return}
+  if(routeStart){corners.push(snap(at));pending();return}
+  if(tool==='note'){noteAt=at;openInput('添加注释');return}
+  if(d.bend!==undefined&&wire()){
+   drag={kind:'bend',start:at,obj:wire()[view][+d.bend],prev:JSON.stringify(project)};return
+  }
+  if(d.wire){
+   choose(d.wire);
+   if(double&&wire()){
+    const w=wire(),pts=[pins[w.a],...w[view],pins[w.b]];
+    let dist=Infinity,index=0;
+    for(let i=1;i<pts.length;i++){
+     const a=pts[i-1],b=pts[i],dx=b.x-a.x,dy=b.y-a.y;
+     const t=Math.max(0,Math.min(1,((at.x-a.x)*dx+(at.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+     const delta=Math.hypot(at.x-a.x-t*dx,at.y-a.y-t*dy);if(delta<dist){index=i-1;dist=delta}
+    }
+    commit(()=>{w[view].splice(index,0,snap(at));if(view==='pcb')w.unrouted=false})
+   }
+   return
+  }
+  if(d.part){
+   choose(d.part);const p=component();
+   if(double&&p.type==='switch'){runAction('toggleSwitch');return}
+   drag={kind:'move',start:at,x:p[view].x,y:p[view].y,obj:p[view],prev:JSON.stringify(project)};return
+  }
+  choose('');drag={kind:'pan',cx,cy,x:e.clientX,y:e.clientY}
+ }catch(err){failure(err)}
+});
+canvas.onpointermove=e=>{
+ if(touches.has(e.pointerId)){
+  if(touches.size===2){
+   let prev=pinch();touches.set(e.pointerId,e);let next=pinch(),a=clientPt(prev.mid);
+   if(prev.d>2&&next.d>2){zoom(next.d/prev.d,a);const b=clientPt(next.mid);cx+=a.x-b.x;cy+=a.y-b.y;draw()}
+   return
+  }
+  touches.set(e.pointerId,e)
+ }
+ const a=clientPt(e);pointer=a;
+ $('#coordinates').textContent=view==='pcb'?`X ${((a.x-project.board.x)*.254).toFixed(2)}   Y ${((a.y-project.board.y)*.254).toFixed(2)} mm`:`X ${Math.round(a.x)}   Y ${Math.round(a.y)}`;
+ if(!drag){if(routeStart)pending();return}
+ if(drag.kind==='pan'){
+  cx=drag.cx-(e.clientX-drag.x)/scale;cy=drag.cy-(e.clientY-drag.y)/scale;hasFit=false
+ }else{
+  const dx=a.x-drag.start.x,dy=a.y-drag.start.y;
+  if(!drag.moved&&Math.hypot(dx,dy)*scale<4)return;
+  const target=drag.kind==='move'?{x:drag.x+dx,y:drag.y+dy}:a;
+  const pt=e.altKey?{x:Math.round(target.x),y:Math.round(target.y)}:snap(target,component());
+  Object.assign(drag.obj,pt);drag.moved=true
+ }
+ draw()
+};
+canvas.onpointerup=e=>{touches.delete(e.pointerId);if(drag)stopDrag()};
+canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(drag)stopDrag(true)};
+canvas.oncontextmenu=e=>{e.preventDefault();cancelWire();tool='select';refresh()};
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017),clientPt(e))},{passive:false});
+document.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
+ if($('#modal').open){if(k==='enter'&&e.target.id==='entry')runAction('acceptText');return}
+ if(ctrl&&k==='s'){e.preventDefault();runAction('save');return}
+ if(e.target.matches('input,textarea,select')){if(k==='enter'&&e.target.tagName==='INPUT')e.target.blur();return}
+ if(e.target.matches('[data-add]')&&k==='enter'){e.target.click();return}
+ if(k==='escape'){cancelWire();tool='select';if(drag)stopDrag(true);$('#popup').hidden=true;document.body.classList.remove('inspect','parts');refresh();return}
+ if(ctrl){
+  const a=({s:'save',o:'open',n:'blank',d:'copy',z:e.shiftKey?'redo':'undo',y:'redo'})[k];
+  if(a){e.preventDefault();runAction(a)}return
+ }
+ if(k==='/'){e.preventDefault();document.body.classList.add('parts');$('#query').focus();return}
+ if(view==='code')return;
+ if(k===' '&&!e.target.closest('button')){spaceDown=true;e.preventDefault()}
+ const a=({r:'rotate',delete:'trash',backspace:'trash',h:'hand',v:'select',w:'wire',t:'note','0':'fit','+':'inZoom','-':'outZoom'})[k];
+ if(a){e.preventDefault();runAction(a)}
+});
+document.addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});
+window.onblur=()=>spaceDown=false;
+setup();

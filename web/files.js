@@ -1,0 +1,140 @@
+'use strict';
+function encodeBytes(buffer){
+ const bytes=new Uint8Array(buffer),parts=[];
+ for(let i=0;i<bytes.length;i+=24576)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))));
+ return parts.join('')
+}
+async function saveFile(name,blob){
+ if(window.traceFiles)await window.traceFiles.save(name,blob);
+ else{
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ show((window.traceFiles?'已保存 ':'已请求下载 ')+name)
+}
+async function importFile(file){
+ if(!file)return;
+ if(file.size>16*1024*1024)throw Error('文件超过 16 MiB。');
+ if(/\.fzbz?$/i.test(file.name)){
+  const bin=await Fritzing.bin(file);
+  if(!bin.parts.length)throw Error('此分组中没有可解析的带引脚元件。');
+  currentBin=bin;cat='分组';pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0;
+  document.body.classList.add('parts');document.body.classList.remove('inspect');
+  show('临时分组 · '+bin.parts.length+' 个元件 · 跳过 '+bin.missing+' 项');return
+ }
+ if(/\.ino$/i.test(file.name)){
+  const code=await file.text();commit(()=>{project.code=code;$('#editor').value=code});changeView('code');return
+ }
+ if(/\.fzpz?$/i.test(file.name)){
+  const p=await Fritzing.part(file);registerPart(p);show('已导入引脚定义 · 图形和封装为近似表示');return
+ }
+ if(/\.fzz?$/i.test(file.name)){
+  const {project:q,warnings}=await Fritzing.read(file);
+  if(file.size<=8*1024*1024){
+   q.original={ext:file.name.toLowerCase().endsWith('.fzz')?'fzz':'fz',data:encodeBytes(await file.arrayBuffer())};
+   warnings.unshift('原文件副本已保留在 .tgarden 工程内。通过导出菜单可找回未经转换的文件。')
+  }else warnings.unshift('原文件超过 8 MiB，工程中未保留原件，请自行保管。');
+  q.breadboard=false;replace(q);
+  if(warnings.length)modal('导入完成 · 请核对',`<p>${q.parts.length} 个对象 · ${q.wires.length} 条导线</p>`+warnings.slice(0,20).map(s=>`<p>${esc(s)}</p>`).join('')+'<button class="primary wide" data-do="arrange">自动整理面包板布局</button><button class="wide" data-do="close">保留导入坐标</button>');
+  return
+ }
+ const q=JSON.parse(await file.text());
+ if(q.version!==1)throw Error('无法识别版本，请打开迹光 .tgarden 或 Fritzing 工程。');
+ replace(q);show('已打开 '+project.name)
+}
+function csvText(rows){
+ const encode=s=>'"'+String(s).replace(/^[\s]*[=+\-@]/,v=>"'"+v).replaceAll('"','""')+'"';
+ return '\ufeff'+rows.map(a=>a.map(encode).join(',')).join('\r\n')
+}
+function bomRows(){
+ const parts=new Map();
+ for(const p of project.parts)if(!['note','ground'].includes(p.type)){
+  const key=[p.name,caption(p),p.moduleId,p.type==='led'?p.color:''].join('/');
+  if(!parts.has(key))parts.set(key,[[],p.name,caption(p),p.moduleId||'',p.type==='led'?p.color:'']);
+  parts.get(key)[0].push(p.id)
+ }
+ return [['位号','数量','名称','规格','元件 ID','颜色'],...[...parts.values()].map(([ids,...other])=>[ids.join(', '),ids.length,...other])]
+}
+function spice(){
+ const ground=project.parts.find(p=>p.type==='ground')||project.parts.find(p=>p.type==='battery');
+ if(!ground)throw Error('请先放置接地或电源。');
+ const g=analysis.pinNet[ground.id+':'+(ground.type==='ground'?0:1)];
+ const net=k=>analysis.pinNet[k]===g?'0':analysis.pinNet[k];
+ const lines=['* TraceGarden DC export / LEDs approximated with piecewise linear sources'];
+ for(const p of project.parts){
+  if(['note','ground'].includes(p.type))continue;
+  const a=net(p.id+':0'),b=net(p.id+':1'),v=p.value;
+  if(['led','diode'].includes(p.type))lines.push(`B${p.id} ${a} ${b} I=max(0,(v(${a},${b})-${v})/1)`);
+  else if(p.type==='switch')lines.push(`R${p.id} ${a} ${b} ${v?'.001':'1e12'}`);
+  else{
+   const prefix=({battery:'V',resistor:'R',capacitor:'C',inductor:'L'})[p.type];
+   if(!prefix)throw Error(p.id+' 暂无 SPICE 模型，已取消导出。');
+   lines.push(`${prefix}${p.id} ${a} ${b} ${v}`)
+  }
+ }
+ return lines.concat(['.op','.end','']).join('\n')
+}
+async function pngBlob(){
+ const img=new Image(),uri=URL.createObjectURL(new Blob([exportArt()],{type:'image/svg+xml'}));
+ try{
+  img.src=uri;await img.decode();const c=document.createElement('canvas');
+  const rate=Math.min(2.5,4096/Math.max(img.width,img.height));
+  c.width=Math.max(1,img.width*rate);c.height=Math.max(1,img.height*rate);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return await new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error('图像过大，请导出 SVG。'))))
+ }finally{URL.revokeObjectURL(uri)}
+}
+async function exportFile(kind){
+ let name=project.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,72),blob;
+ switch(kind){
+  case 'save':name+='.tgarden';blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});break;
+  case 'csv':name+='-BOM.csv';blob=new Blob([csvText(bomRows())],{type:'text/csv'});break;
+  case 'net':name+='-nets.json';blob=new Blob([JSON.stringify(analysis,null,2)],{type:'application/json'});break;
+  case 'svg':name+='-'+activeView()+'.svg';blob=new Blob([exportArt()],{type:'image/svg+xml'});break;
+  case 'png':name+='-'+activeView()+'.png';blob=await pngBlob();break;
+  case 'ino':name+='.ino';blob=new Blob([project.code],{type:'text/plain'});break;
+  case 'cir':name+='.cir';blob=new Blob([spice()],{type:'text/plain'});break;
+  case 'fzz':name+='.fzz';blob=await Fritzing.write(project);break;
+  case 'original':name+='-original.'+project.original.ext;blob=new Blob([Uint8Array.from(atob(project.original.data),c=>c.charCodeAt(0))]);break;
+  case 'fzpz':name+='-'+component().id+'.fzpz';blob=await Fritzing.writePart(component());break;
+  case 'fab':{
+   const positions=pinPositions(project,'pcb');
+   if(!project.parts.some(p=>p.pins.length))throw Error('没有可导出的焊盘。');
+   if(computed.wires.some(w=>w.unrouted||w.implicit))throw Error('请先在 PCB 视图自动布线或显式连接所有飞线。');
+   const findings=Engine.check(computed,positions,analysis);
+   if(findings.length)throw Error('请先在 PCB 视图修复布局问题。'+findings[0].message);
+   name+='-PCB-PREVIEW.zip';blob=await Fab.write(computed,positions);break
+  }
+ }
+ await saveFile(name,blob)
+}
+function exportsDialog(){
+ modal('导出',action('save','save','迹光工程','.tgarden')+action('svg','image','当前图纸','SVG')+action('png','image','高清图片','PNG')+action('csv','list','物料清单','CSV')+action('net','wire','网表与直流读数','JSON')+action('ino','code','Arduino 源码','.ino')+
+ (project.original?action('original','folder','还原导入时的原件','不含修改'):'')+
+ '<p>以下为实验性转换。符号和封装为近似表示，请在目标软件中复核，禁止直接投产。</p>'+
+ action('cir','bolt','SPICE 直流网表','.cir')+action('fzz','folder','Fritzing 工程','.fzz')+(component()?.pins.length?action('fzpz','box','选中元件','.fzpz'):'')+action('fab','pcb','Gerber 与钻孔预览','ZIP'))
+}
+function examples(){
+ modal('Fritzing 示例 · '+EXAMPLES.length+' 份',`<p>上游原始工程，由 Fritzing 及各贡献者提供。载入后可撤销。部分元件、封装和走线将简化。</p><input id="findDemo" placeholder="搜索示例名"><div id="demos"></div>`);
+ const list=()=>$('#demos').innerHTML=EXAMPLES.map(([n],i)=>n.toLowerCase().includes($('#findDemo').value.toLowerCase())?`<button class="action" data-demo="${i}">${icon('folder',15)}${esc(n.split('/').at(-1))}</button>`:'').join('');
+ list();$('#findDemo').oninput=list
+}
+async function openDemo(i){
+ const [n,d]=EXAMPLES[i];
+ await importFile(new File([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],n.split('/').at(-1)))
+}
+function route(){
+ if(!Engine.available)throw Error('Rust 计算核心不可用。');
+ const q=Engine.route(computed,pinPositions(project,'pcb'));
+ if(q.error)throw Error(q.error);
+ commit(()=>{
+  project.busRoutes={};
+  for(const w of computed.wires){
+   const route=q.routes[w.id];
+   if(w.derived){
+    if(route)project.busRoutes[[w.a,w.b].sort().join('|')]=route;
+   }else if(route)Object.assign(w,route,{unrouted:false});
+   else w.unrouted=true
+  }
+ });
+ show(`自动布线 · ${Object.keys(q.routes).length} 条成功 · ${q.failed.length} 条未完成`)
+}
