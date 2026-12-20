@@ -1,0 +1,41 @@
+name: macOS universal installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'native/macos/**'
+      - 'native/android/bridge.js'
+      - 'harmony/entry/src/main/resources/rawfile/index.html'
+      - '.github/workflows/macos.yml'
+permissions:
+  contents: read
+jobs:
+  universal:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile arm64 and x86_64, verify signature and disk image
+        run: bash native/macos/build.sh harmony/entry/src/main/resources/rawfile/index.html "$RUNNER_TEMP/TraceGarden-macOS.dmg"
+      - name: Verify packaged editor and native bridge
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/tg-volume"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$RUNNER_TEMP/TraceGarden-macOS.dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/TraceGarden.app"
+          codesign --verify --strict "$app"
+          cmp "$app/Contents/Resources/editor.html" harmony/entry/src/main/resources/rawfile/index.html
+          cmp "$app/Contents/Resources/bridge.js" native/android/bridge.js
+          xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/TraceGarden"
+          shasum -a 256 "$RUNNER_TEMP/TraceGarden-macOS.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TraceGarden-macOS-universal
+          path: ${{ runner.temp }}/TraceGarden-macOS.dmg
+          if-no-files-found: error
+          retention-days: 14
