@@ -20,6 +20,27 @@
       }
       const failure=await traceFiles.save("invalid.exe",new Blob(["blocked"])).then(()=>false,()=>true);
       check(failure,"invalid type");
+      const example = EXAMPLES.findIndex(x=>x[0].endsWith('/simple_led.fzz'));
+      check(example>=0,'missing Fritzing fixture');
+      await openDemo(example);
+      document.querySelector('#modal').close();
+      const before = analysis.readings.LED1.current;
+      check(project.parts.find(p=>p.id==='R1').value===35 && before>0.027,'import');
+      selected='R1';
+      changeField('value',{value:'470'});
+      await act('run');
+      const after = analysis.readings.LED1.current;
+      check(analysis.ok && Math.abs(after-1/471)<1e-8 && !analysis.issues.length,'LED DC current');
+      changeView('pcb');
+      await act('arrange');
+      route();
+      const pins = pinPositions(project,'pcb');
+      const issues = Engine.check(computed,pins,analysis);
+      check(!issues.length && computed.wires.length===4 && computed.wires.every(w=>!w.unrouted),'routing');
+      await exportFile('save');
+      await exportFile('net');
+      await exportFile('tht');
+      window.tgReport={source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 
 namespace TraceGarden {
     static class Program {
@@ -83,7 +83,7 @@ namespace TraceGarden {
                     ActionItem("参数扫描","sweep"),ActionItem("物料清单","bom")),
                 Group("帮助(&H)",ActionItem("操作指南","help"),
                     new MenuItem("关于 TraceGarden",delegate {
-                        MessageBox.Show(this,"TraceGarden EDA 0.2  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n离线运行，封装和制板输出仅供预览。","TraceGarden");
+                        MessageBox.Show(this,"TraceGarden EDA 0.3  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n离线运行，封装和制板输出仅供预览。","TraceGarden");
                     }))
             });
             if (testFolder==null) WindowState=FormWindowState.Maximized;
@@ -220,6 +220,10 @@ namespace TraceGarden {
                     Program.TraceTest(status);
                     if(status!="\"PASS\"") throw new Exception("Editor smoke check failed.");
                     if (!File.Exists(Path.Combine(testFolder,"check.png"))) throw new Exception("Native file write missing.");
+                    var prefix=Path.Combine(Path.GetTempPath(),"TraceGarden-Test-"+Process.GetCurrentProcess().Id);
+                    foreach (var ext in new[]{".tgarden",".zip",".json"})
+                        File.Copy(Path.Combine(testFolder,"check"+ext),prefix+ext,true);
+                    Program.TraceTest(await core.ExecuteScriptAsync("window.tgReport"));
                     Result=0;
                     Close();
                     return;

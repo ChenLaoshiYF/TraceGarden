@@ -1,6 +1,6 @@
-# TraceGarden 0.2 · 迹光 EDA
+# TraceGarden 0.3 · 迹光 EDA
 
-[Windows 安装包](packages/TraceGarden-0.2-Windows-x64-Setup.msi) · [Android 安装包](packages/TraceGarden-0.2-Android.apk) · [新版说明和兼容性](docs/0.2.md) · [150 项提案](docs/ideas.md)
+[Windows 安装包](packages/TraceGarden-0.3-Windows-x64-Setup.msi) · [Android 安装包](packages/TraceGarden-0.3-Android.apk) · [安装验收与 12 轮复测](docs/rounds.md) · [0.2 兼容性说明](docs/0.2.md) · [150 项提案](docs/ideas.md)
 
 ![工程界面](docs/images/workbench.png)
 

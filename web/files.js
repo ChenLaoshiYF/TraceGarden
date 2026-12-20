@@ -107,6 +107,7 @@ async function exportFile(kind){
   case 'kicad_pcb':case 'kicad_sch':case 'netlist':{
    let ext=kind==='netlist'?'net':kind;name+='.'+ext;blob=await Formats.write(project,ext);break
   }
+  case 'tht':
   case 'fab':{
    if(project.eda)throw Error('导入工程存在非标准焊盘或图层，无法安全使用简化生产输出。');
    const positions=pinPositions(project,'pcb');
@@ -114,7 +115,7 @@ async function exportFile(kind){
    if(computed.wires.some(w=>w.unrouted||w.implicit))throw Error('请先在 PCB 视图自动布线或显式连接所有飞线。');
    const findings=Engine.check(computed,positions,analysis);
    if(findings.length)throw Error('请先在 PCB 视图修复布局问题。'+findings[0].message);
-   name+='-PCB-PREVIEW.zip';blob=await Fab.write(computed,positions);break
+   name+=kind==='tht'?'-THT-CAM.zip':'-PCB-PREVIEW.zip';blob=await Fab.write(computed,positions,kind==='tht');break
   }
  }
  await saveFile(name,blob)
@@ -123,7 +124,7 @@ function exportsDialog(){
  modal('导出',action('save','save','迹光工程','.tgarden')+action('svg','image','当前图纸','SVG')+action('png','image','高清图片','PNG')+action('csv','list','物料清单','CSV')+action('net','wire','网表与直流读数','JSON')+action('ino','code','Arduino 源码','.ino')+
  (project.original?action('original','folder','还原导入时的原件','不含修改'):'')+
  '<p>以下为实验性转换。符号和封装为近似表示，请在目标软件中复核，禁止直接投产。</p>'+
- action('kicad_pcb','pcb','KiCad 电路板','.kicad_pcb')+action('kicad_sch','sch','KiCad 原理图','.kicad_sch')+action('netlist','wire','KiCad 网表','.net')+action('cir','bolt','SPICE 直流网表','.cir')+action('fzz','folder','Fritzing 工程','.fzz')+(component()?.pins.length?action('fzpz','box','选中元件','.fzpz'):'')+action('fab','pcb','Gerber 与钻孔预览','ZIP'))
+ action('kicad_pcb','pcb','KiCad 电路板','.kicad_pcb')+action('kicad_sch','sch','KiCad 原理图','.kicad_sch')+action('netlist','wire','KiCad 网表','.net')+action('cir','bolt','SPICE 直流网表','.cir')+action('fzz','folder','Fritzing 工程','.fzz')+(component()?.pins.length?action('fzpz','box','选中元件','.fzpz'):'')+action('fab','pcb','Gerber 与钻孔预览','ZIP')+action('tht','pcb','双层通孔 CAM · 1 mm 孔','ZIP')+'<p>限轴向电阻 10.16 mm、LED 2.54 mm、电源端子 5.08 mm、接地测试孔。输出前请确认实物引脚与孔径，打样前须独立复核。</p>')
 }
 function examples(){
  modal('Fritzing 示例 · '+EXAMPLES.length+' 份',`<p>上游原始工程，由 Fritzing 及各贡献者提供。载入后可撤销。部分元件、封装和走线将简化。</p><input id="findDemo" placeholder="搜索示例名"><div id="demos"></div>`);

@@ -27,7 +27,7 @@ async function unpack(blob) {
   }
   assert.equal(bytes.readUInt32LE(i), 0x02014b50)
   assert.equal(bytes.readUInt32LE(bytes.length - 22), 0x06054b50)
-  assert.equal(bytes.readUInt16LE(bytes.length - 12), 6)
+  assert.equal(bytes.readUInt16LE(bytes.length - 12), 9)
   return files
 }
 

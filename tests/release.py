@@ -17,8 +17,8 @@ apk=next((root/'packages').glob('*.apk'))
 with ZipFile(apk) as z:
     assert z.testzip() is None
     editor=z.read(next(i for i in z.namelist() if i.endswith('.html'))).decode()
-    for name in ('weights.js','lab.js','formats.js'):
+    for name in ('weights.js','lab.js','formats.js','fab.js','files.js'):
         assert (root/'web'/name).read_text('utf8').strip() in editor,name
-assert len(set(re.findall(r'^- \[ \] (\d+)',(root/'docs/ideas.md').read_text('utf8'),re.M)))==150
+assert len(set(re.findall(r'^- \[[ x]\] (\d+)',(root/'docs/ideas.md').read_text('utf8'),re.M)))==150
 for file in sorted((root/'packages').iterdir()):
     print(hashlib.sha256(file.read_bytes()).hexdigest(),file.name)

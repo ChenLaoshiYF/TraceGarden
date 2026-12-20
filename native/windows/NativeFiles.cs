@@ -76,7 +76,7 @@ namespace TraceGarden {
                 throw new InvalidDataException("保存数据不完整。");
             string path;
             if (smokeFolder != null) {
-                path=Path.Combine(smokeFolder,"check.png");
+                path=Path.Combine(smokeFolder,"check"+Path.GetExtension(outputName));
             } else {
                 string ext=Path.GetExtension(outputName);
                 using (var dlg = new SaveFileDialog {Title="保存本地文件", FileName=outputName, DefaultExt=ext.Substring(1),

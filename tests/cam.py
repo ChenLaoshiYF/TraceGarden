@@ -1,0 +1,55 @@
+"""Run with Gerbonara 1.6.3 and the path prefix of the Windows --self-test outputs."""
+import csv, json, sys
+from pathlib import Path
+from zipfile import ZipFile
+from math import dist
+from gerbonara import ExcellonFile, GerberFile
+
+prefix = Path(sys.argv[1])
+report = json.loads(prefix.with_suffix('.log').read_text('utf-8-sig').splitlines()[-1])
+net = json.loads(prefix.with_suffix('.json').read_text('utf8'))
+project = json.loads(prefix.with_suffix('.tgarden').read_text('utf8'))
+assert next(p['value'] for p in project['parts'] if p['id']=='R1') == 470
+assert abs(net['readings']['LED1']['current']-1/471)<1e-9
+board = project['board']
+pins = {k:(round((p['x']-board['x'])*.254,6),round((board['h']-p['y']+board['y'])*.254,6))
+        for k,p in report['pins'].items()}
+assert len(pins)==len(set(pins.values()))==7
+with ZipFile(prefix.with_suffix('.zip')) as z:
+    assert not z.testzip()
+    assert {r['Pin']:(float(r['X_mm']),float(r['Y_mm'])) for r in
+            csv.DictReader(z.read('holes.csv').decode().splitlines())}==pins
+    layers = {ext:(ExcellonFile if ext=='DRL' else GerberFile).from_string(
+        z.read('board.'+ext).decode('ascii')).objects for ext in ['GTS','GBS','GTL','GBL','GKO','DRL']}
+assert len(layers['GKO'])==4
+assert {(o.x1,o.y1) for o in layers['GKO']}=={(x,y) for x in (0,40.64) for y in (0,40.64)}
+for ext,diameter in [('GTS',1.8272),('GBS',1.8272),('GTL',1.7272),('GBL',1.7272),('DRL',1)]:
+    flashes=[o for o in layers[ext] if hasattr(o,'x')]
+    assert len(flashes)==7 and {(o.x,o.y) for o in flashes}==set(pins.values())
+    assert all(abs(o.aperture.diameter-diameter)<1e-7 for o in flashes)
+    print(ext, len(layers[ext]), 'objects, all centers and diameters OK')
+
+# For the orthogonal test board, shortest distance between axis-aligned
+# segments is the distance between their bounding boxes. Include copper width.
+def gap(a,b):
+    return dist([max(0,max(min(u),min(v))-min(max(u),max(v))) for u,v in zip(a[:2],b[:2])],[0,0])-a[2]-b[2]
+
+groups = {k:{k} for k in pins}
+for ext in ('GTL','GBL'):
+    copper={k:((x,x),(y,y),.8636) for k,(x,y) in pins.items()}
+    for i,o in enumerate(layers[ext]):
+        if hasattr(o,'x'): continue
+        assert o.x1==o.x2 or o.y1==o.y2
+        key=(ext,i)
+        groups[key]={key}
+        copper[key]=((o.x1,o.x2),(o.y1,o.y2),o.aperture.diameter/2)
+    for k,a in copper.items():
+        for j,b in copper.items():
+            if gap(a,b)<=1e-8:
+                merged=groups[k]|groups[j]
+                for t in merged: groups[t]=merged
+assert all(g & pins.keys() for g in groups.values())
+actual={frozenset(g & pins.keys()) for g in groups.values()}
+expected={frozenset(n['pins']) for n in net['nets']}
+assert actual==expected and len(actual)==3,(actual,expected)
+print('PASS 40.64 mm square, 7 drills, 3 copper nets match simulation, no isolated traces')

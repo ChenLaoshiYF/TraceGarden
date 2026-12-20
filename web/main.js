@@ -70,7 +70,7 @@ async function act(k){
   bom:()=>modal('物料清单',bomRows().slice(1).map(([ids,n,name,val])=>row(ids,`<b>${esc(name)} · ${esc(val)} × ${n}</b>`)).join('')+action('csv','out','导出 CSV'))
  };
  if(['select','hand','wire','note'].includes(k)){tool=k;cancelWire();refresh()}
- else if(['kicad_pcb','kicad_sch','netlist','original','save','csv','net','svg','png','ino','cir','fzz','fzpz','fab'].includes(k))await exportFile(k);
+ else if(['kicad_pcb','kicad_sch','netlist','original','save','csv','net','svg','png','ino','cir','fzz','fzpz','fab','tht'].includes(k))await exportFile(k);
  else if(Object.hasOwn(actions,k))await actions[k]()
 }
 function runAction(k){act(k).catch(failure)}
