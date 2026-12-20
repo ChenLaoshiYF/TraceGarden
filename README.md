@@ -1,8 +1,8 @@
 # TraceGarden · 迹光 EDA
 
-**0.7.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.8.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.7-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.7-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.7-Android.apk?raw=true)　·　[版本验收](docs/07.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.8-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.7.1 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/04be99a9fa9b13eb1c76dd284049865cc305e4f2/packages/TraceGarden-0.7-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.8-Android.apk?raw=true)　·　[版本验收](docs/08.md)　·　[格式支持](docs/formats.md)
 
 ![原理图与实接双通道探头](docs/images/bench07.png)
 
@@ -18,9 +18,17 @@
 
 支持导入 Multisim 压缩 XML 的部分元件和网络。实测 118 个 .ms14 样例，116 个恢复了逻辑连线，1 个取得了无未知器件的直流解。格式转换、仿真和制板各有适用范围。
 
+## 选型与识图
+
+选中器件，从「选型替代 · 库存与实测」对照同系列封装、引脚与电气读数。电阻可按库存、封装和偏差找替代值，应用之前先预演。
+
+![选型替代](docs/images/replace08.png)
+
+在「AI 设计助手」里检索丝印，或导入符号图片，分区、纠偏并确认后放置。可选用本机纠正样本训练分类器。MCP 提供 8 个只读工具，包括脚本改动预演、按方向评分和示波器测量。
+
 ## 信号分析
 
-选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[83 项已有范围明确的实现](docs/ideas.md)，67 项待完成。
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[100 项已有范围明确的实现](docs/ideas.md)，50 项待完成。
 
 ![幅相与实测曲线](docs/images/signals06.png)
 
@@ -32,7 +40,7 @@
 
 在命令栏或工程菜单打开「工程分析」。十一个工作页覆盖原型接线、板图、公差仿真、测试巡检、采购备料、网络审查、器件核对、实验诊断、孔位备料、信号完整性和板厂约束。先在「网络审查」查看候选板框尺寸和未布线数，再决定是否应用。巡检与采购数据需点「记录到工程」并另存工程文件。
 
-[0.5 构建环境](docs/build05.md) · [逐项功能边界](docs/07.md) · [124 份原件批量审查结果](docs/corpus07.json)
+[0.5 构建环境](docs/build05.md) · [逐项功能边界](docs/08.md) · [124 份原件批量审查结果](docs/corpus08.json)
 
 ## 从电路到双层板
 

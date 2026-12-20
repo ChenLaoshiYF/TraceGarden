@@ -242,6 +242,35 @@ body.collapsed #inspectToggle{top:2px;right:6px;height:33px}
 .eSeries button:hover,.eSeries button:focus-visible{background:#e1efff;border-color:#1e71c1;color:#0358a9}
 .inspectorPresets{margin-bottom:10px}
 @media(max-width:650px){.eSeries button{min-height:35px}}
+
+.visionRow8{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.85fr);gap:16px;align-items:center}
+#image8{display:block;touch-action:none;cursor:crosshair;max-width:100%;max-height:34vh;margin:0 auto 6px;outline:1px solid #b7c6d9}
+#vision8 label{display:flex;gap:6px;align-items:center;font-size:13px}
+#vision8 input[type=number]{width:54px}
+#vision8 input[type=checkbox]{width:16px;height:16px}
+#scores8,#vision8 small{font-size:12px;color:#54697e;line-height:1.6}
+#queue8{max-height:128px;overflow-y:auto}
+#report8{font-weight:bold;color:#0f6182}
+#markRows8 .action span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:720px){.visionRow8{grid-template-columns:minmax(0,1fr)}#image8{max-height:26vh}}
+
+#candidate8 .action{width:100%;display:flex;justify-content:flex-start;margin:4px 0}
+#candidate8 .action small{margin-left:auto}
+.oldFlag8{display:flex;gap:6px;font-size:12px;color:#405871;margin-top:6px;align-items:center}
+.oldFlag8 input,#replace8 input[type=checkbox]{width:15px;height:15px}
+#replace8 #sku8{flex:1 1 210px}
+#replace8 label{display:flex;gap:6px;align-items:center;font-size:13px}
+#replace8 input[type=number]{width:88px}
+#replace8 input[type=text]{min-width:0}
+.table8{max-height:39vh;overflow:auto}
+.table8 table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:13px}
+.table8 td,.table8 th{border-bottom:1px solid #d4dde8;padding:7px;overflow-wrap:anywhere}
+.table8 th{background:#edf2f7;position:sticky;top:0}
+.table8 td.diff8{background:#fff4da;color:#7b4810}
+#message8{color:#91450a}
+
+.zones8{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.zones8 span{padding:7px;text-align:center;font:13px Consolas,monospace}
 </style>
 </head>
 <body>
@@ -3369,6 +3398,7 @@ function validate(q){
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
+  if(p.dimension8&&(![p.dimension8.width,p.dimension8.height,p.dimension8.pitch].every(x=>Number.isFinite(x)&&x>0&&x<=10000)||typeof p.dimension8.ref!=='string'||p.dimension8.ref.length>96||p.dimension8.module!==(p.moduleId||p.type)))fail('实物尺寸')
   if(p.opamp&&(p.type!=='custom'||p.pins.length!==5||![p.opamp.gain,p.opamp.gbw].every(v=>Number.isFinite(v)&&v>=1&&v<=1e10)))fail('运放模型')
   if(p.msScope&&(p.msScope!==true||p.type!=='custom'||p.pins.length!==6))fail('仪器引脚')
   if(p.scope&&(p.scope!==true||p.type!=='custom'||p.pins.length!==3))fail('示波器引脚')
@@ -3654,7 +3684,7 @@ function undo(redo=false){
  const from=redo?historyNext:historyPast,to=redo?historyPast:historyNext;
  if(!from.length)return;
  to.push(JSON.stringify(project));project=JSON.parse(from.pop());
- cancelWire();selected='';analyze();$('#editor').value=project.code;saveDraft();refresh()
+ cancelWire();if(!component()&&!wire())selected='';analyze();$('#editor').value=project.code;saveDraft();refresh()
 }
 function replace(q,id=''){
  validate(q);
@@ -3717,6 +3747,7 @@ function library(){
  else if(cat!=='常用'||text)rows.push(...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
  if(cat==='收藏'&&currentBin)rows.push(...currentBin.parts.filter(p=>!byModule.has(p.moduleId)));
  if(cat==='收藏')rows=rows.filter(d=>favorites.includes(libKey(d)));
+ if(!Substitute.permitOld())rows=rows.filter(p=>!Substitute.obsolete(p))
  if(family7&&cat==='全部')rows=rows.filter(p=>Catalog.group(p)[0]===family7)
  if(text)rows=rows.filter(Catalog.match(text));
  listed=rows.slice(0,pageSize).map(d=>d.type?d:fromRecord(d));
@@ -3725,7 +3756,7 @@ function library(){
   return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
  }).join('')+'</div>'+(rows.length>pageSize?'<button class="wide" data-do="more">加载更多</button>':'')+
  (!listed.length?'<div class="muted" style="padding:18px 0">暂无元件，试试搜索型号或点星标收藏。</div>':'')+
- (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件可通过搜索查找。</p>':'')
+ (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件仅在开启后可检索，新设置不改变已有工程。</p>':'')
 }
 function button(action,pic,title,active=false,disable=false){
  return `<button data-do="${action}" class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}</button>`
@@ -3745,6 +3776,8 @@ function details(){
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
   else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
   html+=Catalog.enter(p)
+  if(p.pins.length&&!p.generator&&!p.scope&&p.type!=='junction')html+='<button data-do="substitute" class="wide">选型替代 · 库存与实测</button>'
+  if(Substitute.obsolete(p))html+='<p class="muted">旧版器件 · 已保留原设计，请核对封装。</p>'
   if(p.opamp)html+=field('开环增益','gain7',p.opamp.gain)+field('增益带宽 Hz','gbw7',p.opamp.gbw)+'<button class="wide primary" data-do="signals">运放信号分析</button><p class="muted">仅用于交流、阶跃与时域。接好正负电源并以激励负端为参考。</p>'
   if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
   if(['npn','pnp'].includes(p.type))html+='<p class="muted">简化直流模型 · VCE / IC。导通拐点 0.65 V，饱和拐点 0.15 V。忽略反向放大与击穿。</p>'
@@ -3780,6 +3813,7 @@ function details(){
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
+ if(!project.eda&&!p&&!w&&['sch','pcb'].includes(view))html+='<button data-do="partition" class="wide">'+(view==='sch'?'按信号流分列':'按电气分区重排并拆线')+'</button>'
  if(running){
   const records=project.workshop?.inspection?.records
   if(records){
@@ -3875,7 +3909,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.7.1 · 工作区指南',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.8.0 · 工作区指南',`<h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
@@ -4689,7 +4723,91 @@ function route(){
     traces(q,items,v);
     return {message:'已整理当前视图的 '+items.length+' 个对象，保留引脚连接。'};
   }
-  window.Layout={arrange,edgeSnap,frozen};
+  function zones(q,pcb){
+    const items=graph(q,pcb?'pcb':'sch',false)
+    const parts=new Map(items.map(a=>[a.p.id,a]))
+    const a=Engine.analyze(conductive(q))
+    const supply=new Set(),ground=new Set()
+    for(const p of q.parts){
+      if(p.type==='ground')ground.add(a.pinNet[p.id+':0'])
+      if(p.type==='battery'){
+        ground.add(a.pinNet[p.id+':1'])
+        if(!p.generator)supply.add(a.pinNet[p.id+':0'])
+      }
+    }
+    const edges=new Map(items.map(item=>[item,new Set()]))
+    for(const n of a.nets){
+      if(ground.has(n.id)||pcb&&supply.has(n.id))continue
+      const nodes=[...new Set(n.pins.map(k=>parts.get(partId(k))))]
+      const hub=nodes.find(t=>t.p.type==='battery'||t.p.type==='current')||nodes[0]
+      for(const t of nodes)if(t!==hub){edges.get(hub).add(t);edges.get(t).add(hub)}
+    }
+    const order=t=>t.p.generator?0:['current','battery'].includes(t.p.type)?1:t.p.type==='ground'?3:2
+    const depth=new Map(),clusters=[]
+    for(const start of items.slice().sort((a,b)=>order(a)-order(b))){
+      if(depth.has(start)||start.p.type==='note')continue
+      const queue=[start]
+      depth.set(start,0)
+      for(let i=0;i<queue.length;i++){
+        const t=queue[i]
+        for(const next of edges.get(t))if(!depth.has(next)){
+          depth.set(next,depth.get(t)+1);queue.push(next)
+        }
+      }
+      if(!pcb){
+        // An explicitly named output may drive an input on the next column.
+        for(const t of queue)for(const e of t.neighbors){
+          if(!/^(?:out|q\d*$|tx\b)/i.test(t.p.pins[e.pin])||!depth.has(e.to))continue
+          if(depth.get(e.to)===depth.get(t)&&t!==e.to)depth.set(e.to,depth.get(t)+1)
+        }
+      }
+      clusters.push(queue)
+    }
+    return {items,depth,clusters}
+  }
+  function partition(q,v){
+    const pcb=v==='pcb'
+    if(q.eda||!['sch','pcb'].includes(v))throw Error('请在内置原理图或 PCB 上排布。')
+    if(pcb&&frozen(q).size)throw Error('分簇会移动固定位置，请使用局部重排。')
+    const {items,depth,clusters}=zones(q,pcb)
+    if(!clusters.length)throw Error('没有可分组的元件。')
+    if(!pcb){
+      const columns=new Map()
+      for(const [item,d] of depth){
+        if(!columns.has(d))columns.set(d,[])
+        columns.get(d).push(item)
+      }
+      let x=100
+      for(const [,column] of [...columns].sort((a,b)=>a[0]-b[0])){
+        const w=Math.max(...column.map(t=>t.w)),total=column.reduce((sum,t)=>sum+2*t.h+25,0)
+        let y=250-total/2
+        for(const t of column){
+          Object.assign(t.p.sch,{x:x+w,y:y+t.h,r:0})
+          y+=t.h*2+25
+        }
+        x+=w*2+70
+      }
+      traces(q,items,v)
+      return '按激励和网络深度排成 '+columns.size+' 列，反馈与多源方向请复核。'
+    }
+    const b=q.board
+    let top=b.y+15,span=0,left=b.x+15
+    for(const cluster of clusters.sort((a,b)=>b.length-a.length)){
+      const sub={parts:cluster.map(t=>t.p),wires:[],board:{x:0,y:0,w:1,h:1}}
+      const ids=new Set(sub.parts.map(p=>p.id))
+      sub.wires=q.wires.filter(w=>ids.has(partId(w.a))&&ids.has(partId(w.b)))
+      board(sub,graph(sub,'pcb',false))
+      const {w,h}=sub.board
+      if(left>b.x+15&&left+w>b.x+b.w-15){top+=span+20;span=0;left=b.x+15}
+      for(const t of cluster){t.p.pcb.x+=left;t.p.pcb.y+=top}
+      span=Math.max(span,h);left+=w+20
+      b.w=Math.max(b.w,left-b.x);b.h=Math.max(b.h,top+span-b.y+15)
+    }
+    for(const w of q.wires){w.pcb=[];w.unrouted=true}
+    delete q.busRoutes
+    return '按非电源网络分成 '+clusters.length+' 簇，请复核板框并重新布线。'
+  }
+  window.Layout={arrange,edgeSnap,frozen,partition,zones};
 })();
 
 </script>
@@ -4757,30 +4875,451 @@ function useLayout(){
  }});
  changeView(v)
 }
-async function scanImage(file){
- const im=await createImageBitmap(file);
- const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const ratio=Math.min(1,1200/Math.max(im.width,im.height));c.width=Math.max(1,im.width*ratio);c.height=Math.max(1,im.height*ratio);
- ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);im.close();
- const px=ctx.getImageData(0,0,c.width,c.height),a=px.data;
- const lum=i=>.299*a[i]+.587*a[i+1]+.114*a[i+2];
- const dark=(lum(0)+lum(a.length-4))<255;
- let l=c.width,t=c.height,r=-1,b=-1;
- for(let i=0;i<a.length;i+=4){
-  const x=i/4%c.width,y=Math.floor(i/4/c.width),ink=dark?lum(i):255-lum(i);
-  a[i]=a[i+1]=a[i+2]=ink>96?255:0;
-  if(ink>96){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
- }
- if(r-l<3||b-t<3)throw Error('未检测到有效图形');
- ctx.putImageData(px,0,0);
- const out=document.createElement('canvas');out.width=out.height=16;const g=out.getContext('2d');
- g.imageSmoothingQuality='high';g.drawImage(c,l,t,r-l+1,b-t+1,0,0,16,16);
- const ranked=classifyGlyph(Array.from(g.getImageData(0,0,16,16).data).filter((_,i)=>i%4===0).map(n=>n/255));
- modal('本地识图 · 请确认符号','<p>适用于裁剪后的单个横向原理图符号。分值仅作排序，未识别引脚方向、阻值或线路。添加后请修改默认参数。</p><img style="max-width:100%;height:110px;object-fit:contain" src="'+c.toDataURL()+'">'+ranked.slice(0,4).map(p=>p.type==='custom'?'<p>可能不属于已知类别</p>':action('glyph-'+p.type,'sch','添加 '+meta[p.type][0],p.score.toFixed(2))).join(''))
-}
+async function scanImage(file){return recognizeImage(file)}
 function lab(){
- modal('设计工具 · 本机计算',action('desk','list','工程分析','扫描 / 备料 / 巡检')+action('optimize','grid','智能布局比较','离线模型')+action('open','image','识别单个原理图符号','PNG / JPG / WebP')+action('sweep','bolt','参数扫描','直流')+action('check','check','设计检查')+action('bom','list','物料清单')+action('export','out','格式转换')+'<p>识图模型仅用合成符号训练。支持电阻、电容、二极管、电池、开关、接地、电感。不会自动修改电路或上传图片。</p>')
+ modal('设计工具 · 本机计算',action('desk','list','工程分析','扫描 / 备料 / 巡检')+action('optimize','grid','智能布局比较','离线模型')+action('open','image','识图与分区复核','旋转 / 切片 / 训练')+action('markings','search','芯片丝印检索','型号 / 尾缀 / 封装')+action('sweep','bolt','参数扫描','直流')+action('check','check','设计检查')+action('bom','list','物料清单')+action('export','out','格式转换')+'<p>基础模型用合成符号训练。可选择保存并训练本机纠正样本。支持电阻、电容、二极管、电池、开关、接地、电感。不会自动修改电路或上传图片。</p>')
 }
+
+</script>
+<script>
+// Pure recognition routines are shared with the read-only MCP process.
+// Training is explicitly initiated in the UI. Only a bounded set of quantized
+// single-symbol corrections is retained, never a source image or its filename.
+const Recognition=(()=>{
+ 'use strict'
+ const types=TGModel.types
+ const rotations=[0,90,180,270]
+ function rotate(pixels,deg){
+  if(!rotations.includes(deg))throw Error('请选择 0、90、180 或 270 度。')
+  let a=pixels
+  for(let i=0;i<deg;i+=90)a=Array.from({length:256},(_,n)=>a[(15-n%16)*16+Math.floor(n/16)])
+  return a
+ }
+ function sample(x,type,angle){
+  if(!types.includes(type))throw Error('请选择已知符号。')
+  const a=rotate(x,(360-angle)%360)
+  classifyGlyph(a)
+  return {type,data:a.map(v=>Math.round(v*255))}
+ }
+ function valid(row){
+  return types.includes(row?.type)&&Array.isArray(row.data)&&row.data.length===256&&row.data.every(n=>Number.isInteger(n)&&n>=0&&n<=255)
+ }
+ function corrections(){
+  const a=stored('glyphTraining',[])
+  return Array.isArray(a)?a.filter(valid).slice(-48):[]
+ }
+ function learn(rows){
+  const weights=TGModel.weights.map(r=>r.slice())
+  if(!Array.isArray(rows)||rows.length>48||!rows.every(valid))throw Error('训练数据无效。')
+  // Bounded multiclass passive-aggressive update, margin one.
+  for(let epoch=0;epoch<3;epoch++)for(const row of rows){
+   const y=types.indexOf(row.type),v=row.data.map(x=>x/255)
+   const score=types.map((_,k)=>v.reduce((s,x,j)=>s+x*weights[j][k],0))
+   let other=y===0?1:0
+   for(let k=0;k<types.length;k++)if(k!==y&&score[k]>score[other])other=k
+   const loss=1-score[y]+score[other]
+   if(loss<=0)continue
+   const step=Math.min(.025,loss/(.001+2*v.reduce((s,x)=>s+x*x,0)))
+   for(let j=0;j<256;j++){
+    weights[j][y]+=step*v[j]
+    weights[j][other]-=step*v[j]
+   }
+  }
+  return weights
+ }
+ function predict(x,weights=TGModel.weights){
+  classifyGlyph(x)
+  const scores=rotations.map(angle=>{
+   const v=rotate(x,(360-angle)%360)
+   const ranked=types.map((type,k)=>({type,angle,score:v.reduce((s,z,j)=>s+z*weights[j][k],0)})).sort((a,b)=>b.score-a.score)
+   return ranked
+  })
+  const best=types.map((_,k)=>scores.map(r=>r.find(p=>p.type===types[k])).sort((a,b)=>b.score-a.score)[0]).sort((a,b)=>b.score-a.score)
+  const margin=best[0].score-best[1].score
+  return {best,margin,review:best[0].type==='custom'||margin<.18||best[0].score<.45,directions:scores.map(r=>r[0])}
+ }
+ function evaluate(rows){
+  if(!Array.isArray(rows)||rows.length>48||!rows.every(valid))throw Error('样本集无效。')
+  let base=0,personal=0
+  const predictions=[]
+  for(let i=0;i<rows.length;i++){
+   const row=rows[i],v=row.data.map(x=>x/255)
+   // Hold out all exact duplicates of the evaluated symbol.
+   const train=rows.filter(r=>!r.data.every((x,j)=>x===row.data[j]))
+   const a=predict(v).best[0].type,b=predict(v,learn(train)).best[0].type
+   base+=Number(a===row.type);personal+=Number(b===row.type)
+   predictions.push({label:row.type,base:a,personal:b,train:train.length})
+  }
+  return {base,personal,total:rows.length,predictions}
+ }
+ function marks(term){
+  const key=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'')
+  const t=key(term)
+  if(t.length<3||t.length>36)throw Error('请至少输入三位丝印字符，例如 LM358。')
+  const candidates=[...standard,...PARTS.filter(d=>d.pins.length&&d.pins.length<=1200&&d.group!=='obsolete')]
+  return candidates.map(p=>{
+   const code=[p.props?.chip,p.props?.variant].filter(Boolean).join('')
+   const values=[code,p.props?.chip,p.name,p.moduleId,p.family,p.props?.['part number'],p.file].filter(Boolean).map(key)
+   let score=values.some(s=>s===t)?4:values.some(s=>s.startsWith(t))?3:values.some(s=>s.includes(t))?2:0
+   if(!score&&t.length>=5&&/[A-Z]/.test(t))score=values.some(s=>s.length>=5&&t.startsWith(s))?1:0
+   return {p,score,code}
+  }).filter(v=>v.score).sort((a,b)=>b.score-a.score).slice(0,32)
+ }
+ function markings(){
+  modal('芯片丝印检索','<p>按器件型号、名称和库编号查找，忽略空格和连字符。短码可能对应多个产品，请核对封装与引脚。</p><input id="mark8" maxlength="46" aria-label="芯片丝印" placeholder="例 LM358、NE555P、ATmega328"><div id="markRows8"></div>')
+  const input=$('#mark8'),list=$('#markRows8')
+  input.oninput=()=>{
+   try{
+    const hits=marks(input.value)
+    list.innerHTML=hits.map(({p,score,code},i)=>`<button class="action" data-mark8="${i}"><span>${esc([code.toUpperCase(),p.name].filter(Boolean).join(' · '))}</span><small>${esc(p.props?.package||'')}　${p.pins.length}P　${['','可能含尾缀','部分','前缀','完整'][score]}</small></button>`).join('')||'<p>没有匹配项，可去掉批号后重试。</p>'
+    list.onclick=e=>{
+     const hit=e.target.closest('[data-mark8]')
+     if(hit){const p=hits[+hit.dataset.mark8].p;$('#modal').close();addPart(p.type?p:fromRecord(p))}
+    }
+   }catch(e){list.textContent=e.message}
+  }
+  input.focus()
+ }
+ return {rotate,sample,predict,evaluate,learn,corrections,marks,markings,types,rotations}
+})()
+
+async function recognizeImage(file){
+ const im=await createImageBitmap(file)
+ const c=document.createElement('canvas'),ctx=c.getContext('2d')
+ const ratio=Math.min(1,1500/Math.max(im.width,im.height))
+ c.width=Math.max(1,Math.floor(im.width*ratio));c.height=Math.max(1,Math.floor(im.height*ratio))
+ ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);im.close()
+ const R=Recognition,names=t=>t==='custom'?'其他 / 未知':meta[t][0],angles=R.rotations
+ let training=R.corrections(),enabled=stored('glyphPersonal',false)===true,queue=[],selected8=0
+ const weights=()=>enabled?R.learn(training):TGModel.weights
+ function pixels(x,y,w,h,tilt=0){
+  let source=ctx
+  if(tilt){
+   const tmp=document.createElement('canvas')
+   tmp.width=tmp.height=Math.ceil(Math.hypot(w,h))+2
+   source=tmp.getContext('2d')
+   const edge=ctx.getImageData(x,y,1,1).data
+   source.fillStyle='rgb('+edge[0]+','+edge[1]+','+edge[2]+')'
+   source.fillRect(0,0,tmp.width,tmp.height)
+   source.translate(tmp.width/2,tmp.height/2)
+   source.rotate(-tilt*Math.PI/180)
+   source.drawImage(c,x,y,w,h,-w/2,-h/2,w,h)
+   w=h=tmp.width;x=y=0
+  }
+  const img=source.getImageData(x,y,w,h),a=img.data,light=i=>.299*a[i]+.587*a[i+1]+.114*a[i+2]
+  let sum=0
+  for(const i of [0,(w-1)*4,a.length-4,a.length-w*4])sum+=light(i)
+  const dark=sum<510
+  let l=w,t=h,r=-1,b=-1
+  for(let i=0;i<a.length;i+=4){
+   const u=(i/4)%w,v=Math.floor(i/(4*w)),fg=(dark?light(i):255-light(i))>96
+   a[i]=a[i+1]=a[i+2]=fg?255:0
+   if(fg){l=Math.min(l,u);t=Math.min(t,v);r=Math.max(r,u);b=Math.max(b,v)}
+  }
+  if(r-l<3||b-t<3)return null
+  const box=document.createElement('canvas');box.width=w;box.height=h;box.getContext('2d').putImageData(img,0,0)
+  const out=document.createElement('canvas');out.width=out.height=16
+  const g=out.getContext('2d')
+  g.imageSmoothingQuality='high';g.drawImage(box,l,t,r-l+1,b-t+1,0,0,16,16)
+  const d=g.getImageData(0,0,16,16).data
+  return Array.from({length:256},(_,j)=>d[j*4]/255)
+ }
+ function cell(x,y,w,h,index){
+  if(w<4||h<4)return null
+  const v=pixels(x,y,w,h)
+  return v?{index,x,y,w,h,v}:null
+ }
+ const full=cell(0,0,c.width,c.height,1)
+ if(!full)throw Error('未检测到有效图形')
+ queue=[full]
+ modal('本地识图 · 符号复核',`<div id="vision8" class="instrument">
+ <div class="visionRow8"><div><canvas id="image8" aria-label="拖动框选符号区域"></canvas><small>拖动框选单个符号，或按行列切分排列整齐的符号表。原图不会随工程保存。</small></div>
+ <div><div id="candidate8"></div><div id="scores8"></div></div></div>
+ <div class="iband"><label>行 <input id="rows8" type="number" min="1" max="6" value="1"></label>
+ <label>列 <input id="cols8" type="number" min="1" max="6" value="1"></label><button id="slice8">重新切片</button>
+ <label><input type="checkbox" id="weak8"> 只看待复核</label><span id="count8"></span></div>
+ <div id="queue8" class="iband"></div><div class="iband"><label>当前符号 <select id="type8">${R.types.map(t=>'<option value="'+t+'">'+names(t)+'</option>').join('')}</select></label>
+ <label>顺时针 <select id="angle8">${angles.map(a=>'<option value="'+a+'">'+a+'°</option>').join('')}</select></label>
+ <label>纠偏 ° <input id="tilt8" type="number" step="1" min="-45" max="45" value="0"></label><button id="accept8">确认此片</button><button id="place8" class="primary">放置已确认项</button></div>
+ <div class="iband"><button id="learn8">用当前纠正训练</button><button id="compare8">留一评测</button><label><input type="checkbox" id="personal8"> 使用本机模型</label><button id="undo8">移除上次训练样本</button></div>
+ <small id="report8" role="status"></small><small>仅点训练才在本设备保存 16×16 灰度和标签，最多 48 份。识别分数用于排序，不代表概率。方向和极性需要人工核对。放置采用默认参数，不推断线路。</small></div>`)
+ const canvas8=$('#image8'),g=canvas8.getContext('2d'),weak=$('#weak8'),report=$('#report8'),personal=$('#personal8')
+ canvas8.width=c.width;canvas8.height=c.height
+ personal.checked=enabled
+ function draw(region){
+  g.drawImage(c,0,0)
+  const line=Math.max(1,c.width/230)
+  for(const item of queue){
+   const active=item===queue[selected8]
+   g.lineWidth=active?line:line*.5
+   g.strokeStyle=active?'#1474d0':item.confirmed?'#169276':item.pred.review?'#db8117':'#899aae'
+   g.strokeRect(item.x,item.y,item.w,item.h)
+  }
+  if(region){g.strokeStyle='#007bbd';g.lineWidth=line;g.strokeRect(...region)}
+ }
+ function refresh8(){
+  const item=queue[selected8],todo=t=>!t.confirmed&&t.pred.review
+  const r=item.pred
+  const pending=queue.filter(todo).length
+  const active=queue.filter(t=>t.confirmed&&t.type!=='custom')
+  $('#count8').textContent=queue.length+' 片 · 待复核 '+pending+' · 待放置 '+active.length
+  $('#tilt8').value=item.tilt||0;$('#type8').value=item.type;$('#angle8').value=String(item.angle)
+  $('#place8').disabled=!active.length
+  $('#undo8').disabled=!training.length
+  $('#candidate8').innerHTML='<strong>选区 '+item.index+'　'+(item.confirmed?'已确认':r.review?'建议复核':'候选')+'</strong>'+r.best.filter(p=>p.type!=='custom').slice(0,3).map(p=>action('glyph-'+p.type,'sch','添加 '+names(p.type),p.angle+'°　'+p.score.toFixed(2))).join('')
+  $('#candidate8').onclick=e=>{
+   const btn=e.target.closest('[data-do]')
+   if(!btn)return
+   e.stopPropagation()
+   const guess=r.best.find(p=>'glyph-'+p.type===btn.dataset.do)
+   place([guess])
+  }
+  $('#scores8').textContent='各方向最高分　'+r.directions.map(p=>p.angle+'° '+names(p.type)+' '+p.score.toFixed(2)).join('　')
+  $('#queue8').innerHTML=queue.map((t,i)=>weak.checked&&!todo(t)?'':`<button class="${i===selected8?'primary':''}" data-cell8="${i}">${t.index} · ${names(t.type)} ${t.confirmed?'✓':todo(t)?'待核':''}</button>`).join('')||'<small>没有待复核项。</small>'
+  draw()
+ }
+ function score(){
+  const w=weights()
+  for(const item of queue){
+   item.pred=R.predict(item.v,w)
+   if(!item.confirmed){item.type=item.pred.best[0].type;item.angle=item.pred.best[0].angle}
+  }
+  report.textContent='本机训练样本 '+training.length+' / 48'
+  refresh8()
+ }
+ function select(i){if(i>=0)selected8=i;refresh8()}
+ function chosen(){
+  return {type:$('#type8').value,angle:Number($('#angle8').value)}
+ }
+ function place(items){
+  try{
+   if(view==='code')changeView('sch')
+   if(project.parts.length+items.length>1000)throw Error('器件数量超限。')
+   commit(()=>{
+    for(const {type,angle} of items){
+     const p=template(type)
+     p.id=newID(meta[type][1])
+     for(const v of views){
+      const near=v===view?{x:cx,y:cy}:v==='pcb'?{x:project.board.x+project.board.w/2,y:project.board.y+project.board.h/2}:{x:400,y:240}
+      const stride=v==='pcb'?65:155
+      let pt
+      for(let n=0;n<1000;n++){
+       const r=Math.ceil(Math.sqrt(n))*stride,t=2.4*n
+       pt=pos(Math.round(near.x+r*Math.cos(t)),Math.round(near.y+r*Math.sin(t)),v==='sch'?angle:0)
+       if(!project.parts.some(other=>Math.hypot(other[v].x-pt.x,other[v].y-pt.y)<stride*.8))break
+      }
+      p[v]=pt
+     }
+     project.parts.push(p);selected=p.id
+    }
+    cancelWire();tool='select'
+   })
+   $('#modal').close();fit();draw();show('已放置 '+items.length+' 个符号，请核对参数、朝向与引脚。')
+  }catch(e){report.textContent=e.message}
+ }
+ $('#tilt8').onchange=()=>{
+  const item=queue[selected8],angle=Number($('#tilt8').value)
+  if(!Number.isInteger(angle)||Math.abs(angle)>45){$('#tilt8').value=item.tilt||0;report.textContent='纠偏限制为 ±45° 的整数。';return}
+  const v=pixels(item.x,item.y,item.w,item.h,angle)
+  if(!v){report.textContent='纠偏后未检测到有效符号。';return}
+  Object.assign(item,{tilt:angle,v,confirmed:false})
+  score()
+ }
+ $('#slice8').onclick=()=>{
+  const rows=Number($('#rows8').value),cols=Number($('#cols8').value)
+  if(![rows,cols].every(n=>Number.isInteger(n)&&n>=1&&n<=6)){report.textContent='行列限 1 至 6。';return}
+  const items=[]
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+   const x=Math.floor(j*c.width/cols),y=Math.floor(i*c.height/rows)
+   const t=cell(x,y,Math.floor((j+1)*c.width/cols)-x,Math.floor((i+1)*c.height/rows)-y,i*cols+j+1)
+   if(t)items.push(t)
+  }
+  if(!items.length){report.textContent='选区内没有可用符号。';return}
+  selected8=0;queue=items;weak.checked=false;score()
+ }
+ $('#queue8').onclick=e=>{const b=e.target.closest('[data-cell8]');if(b)select(+b.dataset.cell8)}
+ weak.onchange=()=>select(weak.checked?queue.findIndex(t=>!t.confirmed&&t.pred.review):selected8)
+ $('#accept8').onclick=()=>{
+  Object.assign(queue[selected8],chosen(),{confirmed:true})
+  select(queue.findIndex(t=>!t.confirmed&&(!weak.checked||t.pred.review)))
+ }
+ $('#place8').onclick=()=>place(queue.filter(t=>t.confirmed&&t.type!=='custom'))
+ $('#type8').onchange=()=>{$('#angle8').value=String(queue[selected8].pred.best.find(p=>p.type===$('#type8').value).angle)}
+ function save(rows){
+  if(!storeLocal('glyphTraining',rows)){report.textContent='本地空间不足，样本未保存。';return}
+  training=rows;enabled=personal.checked=!!rows.length;storeLocal('glyphPersonal',enabled);score()
+ }
+ $('#learn8').onclick=()=>{
+  const t=queue[selected8],{type,angle}=chosen()
+  if(training.length>=48){report.textContent='样本已满，请先移除旧样本。';return}
+  const record=R.sample(t.v,type,angle)
+  const kept=training.filter(r=>!r.data.every((v,j)=>v===record.data[j]))
+  Object.assign(t,{type,angle,confirmed:true})
+  save([...kept,record])
+ }
+ personal.onchange=()=>{enabled=personal.checked;storeLocal('glyphPersonal',enabled);score()}
+ $('#undo8').onclick=()=>save(training.slice(0,-1))
+ $('#compare8').onclick=()=>{
+  if(training.length<2){report.textContent='至少需要 2 个不同样本才能留一评测。';return}
+  const a=R.evaluate(training)
+  report.textContent='留一法 · 原模型 '+a.base+'/'+a.total+'　逐次重训 '+a.personal+'/'+a.total+'。仅反映本机样本，重复图形不进入该折训练集。'
+ }
+ let start=null
+ function point(e){
+  const b=canvas8.getBoundingClientRect()
+  return [Math.max(0,Math.min(c.width,Math.round((e.clientX-b.left)*c.width/b.width))),Math.max(0,Math.min(c.height,Math.round((e.clientY-b.top)*c.height/b.height)))]
+ }
+ function rect8(e){
+  const [x,y]=point(e)
+  return [Math.min(start[0],x),Math.min(start[1],y),Math.abs(start[0]-x),Math.abs(start[1]-y)]
+ }
+ canvas8.onpointerdown=e=>{start=point(e);canvas8.setPointerCapture(e.pointerId)}
+ canvas8.onpointermove=e=>{if(start)draw(rect8(e))}
+ canvas8.onpointercancel=()=>{start=null;draw()}
+ canvas8.onpointerup=e=>{
+  if(!start)return
+  const item=cell(...rect8(e),queue.length+1)
+  start=null
+  if(item&&queue.length<36){
+   if(queue.length===1&&queue[0]===full&&!full.confirmed){queue=[];item.index=1}
+   queue.push(item);selected8=queue.length-1;weak.checked=false;score()
+  }else{draw();report.textContent='请拖选一个完整符号，每次最多 36 个选区。'}
+ }
+ score()
+}
+
+</script>
+<script>
+// Compare a replacement on a temporary circuit before changing the project.
+const Substitute=(()=>{
+ 'use strict'
+ const permitOld=()=>stored('showLegacyParts',false)===true
+ const obsolete=p=>p.group==='obsolete'||byModule.get(p.moduleId)?.group==='obsolete'
+ const ident=p=>p.moduleId||p.type
+ const normalize=s=>String(s||'').replace(/\s+/g,'').toLowerCase()
+ function props(p){return byModule.get(p.moduleId)?.props||p.props||{}}
+ const packageOf=p=>props(p).package||({resistor:'THT',led:'5 mm [THT]'})[p.type]||''
+ function sameFootprint(a,b){
+  const key=p=>normalize(packageOf(p))
+  if(!key(a)||key(a)!==key(b)||a.pins.length!==b.pins.length)return false
+  const pitch=p=>normalize(props(p)['pin spacing']||(!p.moduleId&&p.type==='resistor'?'400 mil':''))
+  return pitch(a)===pitch(b)
+ }
+ function candidates(p){
+  const d=byModule.get(p.moduleId)
+  const name=normalize(d?.family||p.type)
+  const sku=normalize(d?.props?.chip||d?.props?.['part number'])
+  return PARTS.filter(t=>{
+   if(t.moduleId===p.moduleId||obsolete(t)||!t.pins.length||t.pins.length>256)return false
+   if(sku)return sku===normalize(t.props?.chip||t.props?.['part number'])
+   return name!=='custom'&&normalize(t.family)===name
+  }).map(t=>fromRecord(t)).sort((a,b)=>Number(sameFootprint(p,b))-Number(sameFootprint(p,a))||Math.abs(p.pins.length-a.pins.length)-Math.abs(p.pins.length-b.pins.length))
+ }
+ function report(q,p,r,keep){
+  const same=sameFootprint(p,r)
+  const pins=p.pins.length===r.pins.length&&p.pins.every((label,i)=>normalize(label)===normalize(r.pins[i]))
+  const compatible=p.type===r.type&&p.pins.length===r.pins.length&&(pins||p.type==='resistor')
+  // Model only substitutions where the electrical parameters have a known meaning.
+  const supported=['resistor','led','capacitor','inductor'].includes(p.type)
+  const ok=!q.eda&&same&&compatible&&supported&&!obsolete(r)&&!p.buses?.length&&!r.buses?.length
+  const details=[['库编号',ident(p),ident(r)],['名称',p.name,r.name],['封装',packageOf(p),packageOf(r)],['模型',p.type,r.type],
+   ['脚数',p.pins.length,r.pins.length],['库标称值',caption(p),caption(r)],['应用值',caption(p),keep?caption(p):caption(r)]]
+  for(const k of ['pin spacing','tolerance','power','current','voltage','type','variant','color','part number']){
+   const a=props(p)[k],b=props(r)[k]
+   if(a||b)details.push([k,a,b])
+  }
+  const issues=[]
+  if(!same)issues.push('封装、脚数或脚距标注不一致或缺失')
+  if(!compatible)issues.push('模型或引脚名称有差异')
+  if(!supported||q.eda||p.buses?.length||r.buses?.length)issues.push('该类型、总线或外部底图仅供对照')
+  let next,reading
+  if(ok){
+   const value=keep?p.value:r.value
+   next={...structuredClone(r),id:p.id,bb:p.bb,pcb:p.pcb,sch:p.sch,value,placeLock:!!p.placeLock}
+   const copy={...q,parts:q.parts.map(t=>t.id===p.id?next:t)}
+   validate(copy)
+   const a=Engine.analyze(conductive(q)),b=Engine.analyze(conductive(copy))
+   const point=(model,id)=>model.ok&&!model.unmodeled.length?model.readings[id]:null
+   const x=point(a,p.id),y=point(b,p.id)
+   if(x&&y){
+    reading=[x.current,y.current]
+    for(const [label,k,u] of [['直流端电压','voltage','V'],['直流电流','current','A'],['耗散功率','power','W']])
+     details.push([label,unit(x[k],u),unit(y[k],u)])
+   }else issues.push('直流模型不全或回路不可解，暂缺读数')
+   for(const i of b.issues)if(!a.issues.some(j=>j.id===i.id&&j.message===i.message))issues.push(i.id+' '+i.message)
+  }
+  return {same,pins,ok,next,reading,details,issues}
+ }
+ function stock(text,target,tolerance){
+  if(!Number.isFinite(tolerance)||tolerance<0||tolerance>100||!text.trim()||text.length>16000)throw Error('请检查库存和容差 (0–100%)。')
+  const rows=text.trim().split(/\r?\n/)
+  if(rows.length>200)throw Error('每次最多 200 条库存。')
+  return rows.map((line,i)=>{
+   const [s,n,footprint='',...rest]=line.split(/[,，\t]/).map(t=>t.trim())
+   if(!s||!n||rest.length||!Number.isSafeInteger(+n)||+n<0)throw Error('请核对库存第 '+(i+1)+' 行。')
+   const value=parseUnit(s),err=(value/target.value-1)*100
+   return {value,qty:+n,footprint,err}
+  }).filter(t=>t.qty>0&&Math.abs(t.err)<=tolerance+1e-9&&(!t.footprint||normalize(t.footprint)===normalize(packageOf(target))))
+    .sort((a,b)=>Math.abs(a.err)-Math.abs(b.err)||b.qty-a.qty)
+ }
+ function open(){
+  const p=component()
+  if(!p)return
+  const list=candidates(p),dim=p.dimension8||{},isR=p.type==='resistor'
+  modal(p.id+' · 选型与实物核对',`<div class="instrument" id="replace8">
+   <div class="iband"><label>候选范围 <select id="range8"><option value="all">同型号 / 同系列</option><option value="package">只看同封装</option></select></label><select aria-label="替代件" id="sku8"></select></div>
+   <div class="iband"><label><input type="checkbox" id="keep8" checked> 保留现有电气参数</label><small>通用模型仅依据标称值。封装名称相同仍须查数据表，复核脚序、极性和额定值。</small></div>
+   <div id="diff8"></div>
+   ${isR?'<details id="stock8"><summary>按手头电阻库存推荐阻值</summary><p>每行填写阻值、数量和可选封装，按标称偏差排序。缺封装信息时只建议阻值。</p><textarea rows="3" aria-label="库存清单" placeholder="330,4,THT&#10;345,10" id="stockText8"></textarea><div class="iband"><label>允许偏差 % <input id="tol8" type="number" value="5"></label><button id="find8">筛选</button></div><div id="offer8"></div></details>':''}
+   <details id="dimension8"><summary>记录实物尺寸 · ${p.dimension8?'已核对':'未核对'}</summary>
+   <div class="iband">${[['width','宽 mm'],['height','长 mm'],['pitch','脚距 mm']].map(([k,t])=>'<label>'+t+'<input type="number" step="any" id="'+k+'8" value="'+esc(dim[k]??'')+'"></label>').join('')}</div>
+   <label>实物批号或测量依据 <input id="ref8" maxlength="96" value="${esc(dim.ref||'')}"></label>
+   <p>核对结果随工程保存，不会自动改变焊盘、封装和制板输出。</p><button id="verify8">确认实测并记录</button></details>
+   <small role="status" id="message8"></small></div>`)
+  const sku=$('#sku8'),info=$('#diff8'),msg=$('#message8')
+  const apply=fn=>{
+   try{commit(fn);$('#modal').close()}
+   catch(e){msg.textContent=e.message}
+  }
+  function preview(q,keep){
+   if(!q){info.textContent='没有可比较的库内型号。可保留现有器件并记录实测尺寸。';return}
+   const a=report(project,p,q,keep)
+   const text=v=>esc(v??'—')
+   const heading=['项目','当前','候选']
+   const rows=[...a.details,...p.pins.map((name,i)=>['脚 '+(i+1)+' · '+analysis.pinNet[p.id+':'+i],name,q.pins[i]])]
+   info.innerHTML='<div class="table8"><table><thead><tr>'+heading.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([k,x,y])=>'<tr><td>'+text(k)+'</td><td>'+text(x)+'</td><td class="'+(x!==y?'diff8':'')+'">'+text(y)+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<p>'+text(a.issues.join(' · '))+'</p>'+(a.ok?'<button class="primary" id="apply8">应用 '+text(caption(a.next))+' · 可撤销</button>':'<small>仅对照，未更换元件。</small>')
+   if(a.ok)$('#apply8').onclick=()=>apply(()=>{project.parts[project.parts.indexOf(p)]=a.next})
+  }
+  const show=()=>preview(list[+sku.value]&&sku.value!==''?list[+sku.value]:null,$('#keep8').checked)
+  function options(){
+   sku.innerHTML=list.map((q,i)=>$('#range8').value==='package'&&!sameFootprint(p,q)?'':`<option value="${i}">${esc(q.name+'  /  '+(packageOf(q)||'未标封装')+'  /  '+q.pins.length+'P')}</option>`).join('')
+   show()
+  }
+  $('#range8').onchange=options;sku.onchange=show;$('#keep8').onchange=show
+  if(isR)$('#find8').onclick=()=>{
+   try{
+    const rows=stock($('#stockText8').value,p,$('#tol8').valueAsNumber)
+    $('#offer8').innerHTML=rows.map((t,i)=>`<button data-offer8="${i}">${unit(t.value,'Ω')} · ${t.err.toFixed(2)}% · ${t.qty} 件 · 预演</button>`).join('')||'暂无符合条件的电阻。'
+    $('#offer8').onclick=e=>{
+     const b=e.target.closest('[data-offer8]')
+     if(!b)return
+     const r=rows[+b.dataset.offer8]
+     preview({...p,value:r.value},false)
+     $('#diff8').scrollIntoView({block:'center'})
+    }
+   }catch(e){$('#offer8').textContent=e.message}
+  }
+  $('#verify8').onclick=()=>{
+   const values=['width','height','pitch'].map(k=>$('#'+k+'8').valueAsNumber),ref=$('#ref8').value.trim()
+   if(!ref||!values.every(v=>v>0&&v<=10000)){msg.textContent='请输入有效尺寸和测量依据。';return}
+   const [width,height,pitch]=values
+   apply(()=>{p.dimension8={width,height,pitch,ref,module:ident(p)}})
+  }
+  options()
+ }
+ return {open,permitOld,obsolete,candidates,report,stock}
+})()
 
 </script>
 <script>
@@ -5265,7 +5804,7 @@ const Quality=(()=>{
    for(const n of a.nets)for(const k of n.pins)links.set(k,n.pins)
    return new Map(q.parts.filter(p=>p.type!=='note').map(p=>{
     const pins=p.pins.map((_,i)=>links.get(p.id+':'+i)?.slice().sort().join('|'))
-    return [p.id,{p,pins,signature:JSON.stringify([p.type,p.name,p.value,p.tap,p.pulse,p.moduleId,p.pins])}]
+    return [p.id,{p,pins,signature:JSON.stringify([p.type,p.name,p.value,p.tap,p.pulse,p.generator,p.scope,p.opamp,p.moduleId,p.pins])}]
    }))
   }
   requireValue([before,after].every(q=>q.parts.reduce((sum,p)=>sum+p.pins.length,0)<=1200),'版本摘要限每份工程 1200 脚。')
@@ -5285,7 +5824,35 @@ const Quality=(()=>{
   return rows.sort((x,y)=>x[0].localeCompare(y[0])||x[1].localeCompare(y[1]))
  }
 
- return {fabrication,materials,changes,isolate,confidence,lots,symptoms,reuse,sockets,stack,wireReport,worksheet,number}
+ function decoupling(q,a){
+  const positions=pinPositions(q,'pcb'),ground=new Set(),b=q.board,rows=[],zones=Array(16).fill(null)
+  const caps=new Map()
+  for(const p of q.parts)for(const [i,name] of p.pins.entries()){
+   if(p.type==='ground'||p.type==='battery'&&i===1||/^(?:AGND|DGND|GND|VSS)$/i.test(name.trim()))ground.add(a.pinNet[p.id+':'+i])
+  }
+  for(const c of q.parts)if(c.type==='capacitor'&&c.pins.length===2){
+   for(const i of [0,1]){
+    const key=c.id+':'+i,net=a.pinNet[key]
+    if(ground.has(net)||!ground.has(a.pinNet[c.id+':'+(1-i)]))continue
+    if(!caps.has(net))caps.set(net,[])
+    caps.get(net).push(key)
+   }
+  }
+  for(const p of q.parts)for(const [i,name] of p.pins.entries()){
+   if(!/^(?:VCC|VDD|AVDD|AVCC|DVDD|DVCC|VS\+|V\+)(?:\b|$|\d)/i.test(name.trim()))continue
+   const pin=p.id+':'+i,pos=positions[pin]
+   let cap='',mm=Infinity
+   for(const k of caps.get(a.pinNet[pin])||[]){
+    const v=positions[k],d=Math.hypot(pos.x-v.x,pos.y-v.y)*.254
+    if(d<mm){cap=k;mm=d}
+   }
+   const x=Math.floor((pos.x-b.x)*4/b.w),y=Math.floor((pos.y-b.y)*4/b.h),j=y*4+x
+   if(x>=0&&y>=0&&x<4&&y<4)zones[j]=Math.max(zones[j]||0,mm)
+   rows.push({pin,cap,mm})
+  }
+  return {zones,rows}
+ }
+ return {decoupling,fabrication,materials,changes,isolate,confidence,lots,symptoms,reuse,sockets,stack,wireReport,worksheet,number}
 })()
 
 </script>
@@ -5351,6 +5918,9 @@ function openDesk(){
    '<div id="boardResult"></div>'+bar(select('partRot','旋转预演',parts.map(p=>p.id),selected),'<b id="turnCost"></b>')+
    bar(btn('probeCsv','夹具孔位 CSV'),btn('repair','维修定位图 SVG'),btn('orient','旋转坐标表 CSV'))+'<div id="repairMap"></div>'
   const live=E.board(computed)
+  const decouple=Quality.decoupling(computed,analysis)
+  const zone=(r,i)=>'<span style="background:'+(r===null?'#e8edf3':Number.isFinite(r)?'hsl('+(165-Math.min(1,r/20)*165)+' 66% 82%)':'#fad1c8')+'">'+(r===null?'—':Number.isFinite(r)?num(r,1):'缺')+'</span>'
+  body.insertAdjacentHTML('beforeend','<h3>去耦距离 · mm</h3><p>按 VCC、VDD、VS+ 等脚名和共地电容匹配。每格显示最远的最近焊盘直线距离，颜色由绿至红对应 0 至 20 mm。缺表示没有匹配，非走线长度。</p><div class="zones8">'+decouple.zones.map(zone).join('')+'</div>'+plain([['电源脚','电容脚','间距 mm'],...decouple.rows.map(r=>[r.pin,r.cap||'缺',Number.isFinite(r.mm)?num(r.mm):'—'])]))
   const map=(title,arr,chart)=>{
    const max=Math.max(1,...arr)
    return '<section><b>'+title+'</b><div class="'+(chart?'hist':'thermal')+'">'+arr.map((n,i)=>'<span title="分区 '+(i+1)+'" style="'+(chart?'background:linear-gradient(to top,#8bc3ff '+num(100*n/max)+'%,#eff5fc 0)':'background:hsl('+(210-200*n/max)+' 78% 82%)')+'">'+(chart?n:num(n,1))+'</span>').join('')+'</div></section>'
@@ -6602,6 +7172,13 @@ const Catalog=(()=>{
   $('#family7').onchange=e=>{
    family7=e.target.value;cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0
   }
+  if(cat==='全部'||text){
+   const flag=document.createElement('label')
+   flag.className='oldFlag8';flag.innerHTML='<input type="checkbox" id="old8"> 搜索时包含旧版件'
+   $('#groups7').append(flag)
+   $('#old8').checked=Substitute.permitOld()
+   $('#old8').onchange=e=>{if(!storeLocal('showLegacyParts',e.target.checked))show('无法保存库设置');library()}
+  }
   if(text||cat==='收藏'||cat==='分组')return ''
   if(family){
    const types={'电阻与电位器':['resistor','pot'],'电容与电感':['capacitor','inductor'],'电源与激励':['battery','current'],'发光与显示':['led']}[family]||[]
@@ -6668,6 +7245,11 @@ async function act(k){
   useProgram:()=>commit(()=>{project.code=$('#sourcePreview').value;$('#editor').value=project.code}),
   bins:()=>modal('Fritzing 元件箱 · '+BINS.length,'<p>选择一个元件箱，在「分组」中查看可用定义。未匹配的动态元件和辅助对象会跳过。</p><div id="demos">'+BINS.map(([name],i)=>'<button class="action" data-bin="'+i+'">'+icon('box',15)+esc(name.replace(/\.fzb$/i,''))+'</button>').join('')+'</div>'),
   sweep:()=>Sweep.open(project,selected),
+  partition:()=>{
+   let note
+   commit(()=>{cancelWire();note=Layout.partition(project,view);fit()})
+   show(note)
+  },
   arrange:()=>{
    let result;
    commit(()=>{cancelWire();result=Layout.arrange(project,view);fit()});
@@ -6689,6 +7271,7 @@ async function act(k){
    }
   },
   toggleSwitch:()=>{if(p?.type==='switch')commit(()=>p.value=p.value?0:1)},
+  substitute:Substitute.open,markings:Recognition.markings,
   holdPart:()=>commit(()=>{p.placeLock=!p.placeLock}),
   snapEdge:()=>commit(()=>Layout.edgeSnap(project,p)),
   holdNet:()=>{

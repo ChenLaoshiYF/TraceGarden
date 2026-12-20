@@ -34,6 +34,11 @@ async function act(k){
   useProgram:()=>commit(()=>{project.code=$('#sourcePreview').value;$('#editor').value=project.code}),
   bins:()=>modal('Fritzing 元件箱 · '+BINS.length,'<p>选择一个元件箱，在「分组」中查看可用定义。未匹配的动态元件和辅助对象会跳过。</p><div id="demos">'+BINS.map(([name],i)=>'<button class="action" data-bin="'+i+'">'+icon('box',15)+esc(name.replace(/\.fzb$/i,''))+'</button>').join('')+'</div>'),
   sweep:()=>Sweep.open(project,selected),
+  partition:()=>{
+   let note
+   commit(()=>{cancelWire();note=Layout.partition(project,view);fit()})
+   show(note)
+  },
   arrange:()=>{
    let result;
    commit(()=>{cancelWire();result=Layout.arrange(project,view);fit()});
@@ -55,6 +60,7 @@ async function act(k){
    }
   },
   toggleSwitch:()=>{if(p?.type==='switch')commit(()=>p.value=p.value?0:1)},
+  substitute:Substitute.open,markings:Recognition.markings,
   holdPart:()=>commit(()=>{p.placeLock=!p.placeLock}),
   snapEdge:()=>commit(()=>Layout.edgeSnap(project,p)),
   holdNet:()=>{

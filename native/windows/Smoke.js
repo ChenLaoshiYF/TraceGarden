@@ -39,6 +39,14 @@
       const traces=Signals.trace(bench,pick['XSC1:1'],pick['XSC1:2'],pick['XSC1:0'],bench.parts[0].generator,4)
       const scope=Signals.summary(traces)
       check(Math.abs(scope[1].pp-1.408)<.005,'RC oscilloscope')
+      const d=demo(2)
+      const offers=Substitute.stock('999,2,THT',d.parts[1],1)
+      check(offers.length===1&&offers[0].value===999,'available resistor')
+      const glyph=Array.from({length:256},(_,j)=>Number(j%16===4||j%16===11||Math.floor(j/16)===7&&(j%16<4||j%16>11)))
+      const candidates=Recognition.predict(glyph)
+      check(candidates.directions.length===4&&Recognition.marks('NE555P').length>0,'offline classifiers')
+      Layout.partition(d,'sch')
+      check(d.parts[0].sch.x<d.parts[1].sch.x,'signal flow')
       const failed=demo(2)
       failed.wires.push({...failed.wires[0],id:'fault',a:'BT1:0',b:'BT1:1'})
       const minimal=Quality.isolate(failed)
@@ -70,7 +78,7 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      window.tgReport={scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      window.tgReport={directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

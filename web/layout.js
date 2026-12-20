@@ -302,5 +302,89 @@
     traces(q,items,v);
     return {message:'已整理当前视图的 '+items.length+' 个对象，保留引脚连接。'};
   }
-  window.Layout={arrange,edgeSnap,frozen};
+  function zones(q,pcb){
+    const items=graph(q,pcb?'pcb':'sch',false)
+    const parts=new Map(items.map(a=>[a.p.id,a]))
+    const a=Engine.analyze(conductive(q))
+    const supply=new Set(),ground=new Set()
+    for(const p of q.parts){
+      if(p.type==='ground')ground.add(a.pinNet[p.id+':0'])
+      if(p.type==='battery'){
+        ground.add(a.pinNet[p.id+':1'])
+        if(!p.generator)supply.add(a.pinNet[p.id+':0'])
+      }
+    }
+    const edges=new Map(items.map(item=>[item,new Set()]))
+    for(const n of a.nets){
+      if(ground.has(n.id)||pcb&&supply.has(n.id))continue
+      const nodes=[...new Set(n.pins.map(k=>parts.get(partId(k))))]
+      const hub=nodes.find(t=>t.p.type==='battery'||t.p.type==='current')||nodes[0]
+      for(const t of nodes)if(t!==hub){edges.get(hub).add(t);edges.get(t).add(hub)}
+    }
+    const order=t=>t.p.generator?0:['current','battery'].includes(t.p.type)?1:t.p.type==='ground'?3:2
+    const depth=new Map(),clusters=[]
+    for(const start of items.slice().sort((a,b)=>order(a)-order(b))){
+      if(depth.has(start)||start.p.type==='note')continue
+      const queue=[start]
+      depth.set(start,0)
+      for(let i=0;i<queue.length;i++){
+        const t=queue[i]
+        for(const next of edges.get(t))if(!depth.has(next)){
+          depth.set(next,depth.get(t)+1);queue.push(next)
+        }
+      }
+      if(!pcb){
+        // An explicitly named output may drive an input on the next column.
+        for(const t of queue)for(const e of t.neighbors){
+          if(!/^(?:out|q\d*$|tx\b)/i.test(t.p.pins[e.pin])||!depth.has(e.to))continue
+          if(depth.get(e.to)===depth.get(t)&&t!==e.to)depth.set(e.to,depth.get(t)+1)
+        }
+      }
+      clusters.push(queue)
+    }
+    return {items,depth,clusters}
+  }
+  function partition(q,v){
+    const pcb=v==='pcb'
+    if(q.eda||!['sch','pcb'].includes(v))throw Error('请在内置原理图或 PCB 上排布。')
+    if(pcb&&frozen(q).size)throw Error('分簇会移动固定位置，请使用局部重排。')
+    const {items,depth,clusters}=zones(q,pcb)
+    if(!clusters.length)throw Error('没有可分组的元件。')
+    if(!pcb){
+      const columns=new Map()
+      for(const [item,d] of depth){
+        if(!columns.has(d))columns.set(d,[])
+        columns.get(d).push(item)
+      }
+      let x=100
+      for(const [,column] of [...columns].sort((a,b)=>a[0]-b[0])){
+        const w=Math.max(...column.map(t=>t.w)),total=column.reduce((sum,t)=>sum+2*t.h+25,0)
+        let y=250-total/2
+        for(const t of column){
+          Object.assign(t.p.sch,{x:x+w,y:y+t.h,r:0})
+          y+=t.h*2+25
+        }
+        x+=w*2+70
+      }
+      traces(q,items,v)
+      return '按激励和网络深度排成 '+columns.size+' 列，反馈与多源方向请复核。'
+    }
+    const b=q.board
+    let top=b.y+15,span=0,left=b.x+15
+    for(const cluster of clusters.sort((a,b)=>b.length-a.length)){
+      const sub={parts:cluster.map(t=>t.p),wires:[],board:{x:0,y:0,w:1,h:1}}
+      const ids=new Set(sub.parts.map(p=>p.id))
+      sub.wires=q.wires.filter(w=>ids.has(partId(w.a))&&ids.has(partId(w.b)))
+      board(sub,graph(sub,'pcb',false))
+      const {w,h}=sub.board
+      if(left>b.x+15&&left+w>b.x+b.w-15){top+=span+20;span=0;left=b.x+15}
+      for(const t of cluster){t.p.pcb.x+=left;t.p.pcb.y+=top}
+      span=Math.max(span,h);left+=w+20
+      b.w=Math.max(b.w,left-b.x);b.h=Math.max(b.h,top+span-b.y+15)
+    }
+    for(const w of q.wires){w.pcb=[];w.unrouted=true}
+    delete q.busRoutes
+    return '按非电源网络分成 '+clusters.length+' 簇，请复核板框并重新布线。'
+  }
+  window.Layout={arrange,edgeSnap,frozen,partition,zones};
 })();

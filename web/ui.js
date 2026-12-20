@@ -34,7 +34,7 @@ function undo(redo=false){
  const from=redo?historyNext:historyPast,to=redo?historyPast:historyNext;
  if(!from.length)return;
  to.push(JSON.stringify(project));project=JSON.parse(from.pop());
- cancelWire();selected='';analyze();$('#editor').value=project.code;saveDraft();refresh()
+ cancelWire();if(!component()&&!wire())selected='';analyze();$('#editor').value=project.code;saveDraft();refresh()
 }
 function replace(q,id=''){
  validate(q);
@@ -97,6 +97,7 @@ function library(){
  else if(cat!=='常用'||text)rows.push(...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
  if(cat==='收藏'&&currentBin)rows.push(...currentBin.parts.filter(p=>!byModule.has(p.moduleId)));
  if(cat==='收藏')rows=rows.filter(d=>favorites.includes(libKey(d)));
+ if(!Substitute.permitOld())rows=rows.filter(p=>!Substitute.obsolete(p))
  if(family7&&cat==='全部')rows=rows.filter(p=>Catalog.group(p)[0]===family7)
  if(text)rows=rows.filter(Catalog.match(text));
  listed=rows.slice(0,pageSize).map(d=>d.type?d:fromRecord(d));
@@ -105,7 +106,7 @@ function library(){
   return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
  }).join('')+'</div>'+(rows.length>pageSize?'<button class="wide" data-do="more">加载更多</button>':'')+
  (!listed.length?'<div class="muted" style="padding:18px 0">暂无元件，试试搜索型号或点星标收藏。</div>':'')+
- (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件可通过搜索查找。</p>':'')
+ (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件仅在开启后可检索，新设置不改变已有工程。</p>':'')
 }
 function button(action,pic,title,active=false,disable=false){
  return `<button data-do="${action}" class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}</button>`
@@ -125,6 +126,8 @@ function details(){
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
   else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
   html+=Catalog.enter(p)
+  if(p.pins.length&&!p.generator&&!p.scope&&p.type!=='junction')html+='<button data-do="substitute" class="wide">选型替代 · 库存与实测</button>'
+  if(Substitute.obsolete(p))html+='<p class="muted">旧版器件 · 已保留原设计，请核对封装。</p>'
   if(p.opamp)html+=field('开环增益','gain7',p.opamp.gain)+field('增益带宽 Hz','gbw7',p.opamp.gbw)+'<button class="wide primary" data-do="signals">运放信号分析</button><p class="muted">仅用于交流、阶跃与时域。接好正负电源并以激励负端为参考。</p>'
   if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
   if(['npn','pnp'].includes(p.type))html+='<p class="muted">简化直流模型 · VCE / IC。导通拐点 0.65 V，饱和拐点 0.15 V。忽略反向放大与击穿。</p>'
@@ -160,6 +163,7 @@ function details(){
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
+ if(!project.eda&&!p&&!w&&['sch','pcb'].includes(view))html+='<button data-do="partition" class="wide">'+(view==='sch'?'按信号流分列':'按电气分区重排并拆线')+'</button>'
  if(running){
   const records=project.workshop?.inspection?.records
   if(records){
@@ -255,7 +259,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.7.1 · 工作区指南',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.8.0 · 工作区指南',`<h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

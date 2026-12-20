@@ -56,6 +56,13 @@ const Catalog=(()=>{
   $('#family7').onchange=e=>{
    family7=e.target.value;cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0
   }
+  if(cat==='全部'||text){
+   const flag=document.createElement('label')
+   flag.className='oldFlag8';flag.innerHTML='<input type="checkbox" id="old8"> 搜索时包含旧版件'
+   $('#groups7').append(flag)
+   $('#old8').checked=Substitute.permitOld()
+   $('#old8').onchange=e=>{if(!storeLocal('showLegacyParts',e.target.checked))show('无法保存库设置');library()}
+  }
   if(text||cat==='收藏'||cat==='分组')return ''
   if(family){
    const types={'电阻与电位器':['resistor','pot'],'电容与电感':['capacitor','inductor'],'电源与激励':['battery','current'],'发光与显示':['led']}[family]||[]

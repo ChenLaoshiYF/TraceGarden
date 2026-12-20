@@ -57,27 +57,7 @@ function useLayout(){
  }});
  changeView(v)
 }
-async function scanImage(file){
- const im=await createImageBitmap(file);
- const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const ratio=Math.min(1,1200/Math.max(im.width,im.height));c.width=Math.max(1,im.width*ratio);c.height=Math.max(1,im.height*ratio);
- ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);im.close();
- const px=ctx.getImageData(0,0,c.width,c.height),a=px.data;
- const lum=i=>.299*a[i]+.587*a[i+1]+.114*a[i+2];
- const dark=(lum(0)+lum(a.length-4))<255;
- let l=c.width,t=c.height,r=-1,b=-1;
- for(let i=0;i<a.length;i+=4){
-  const x=i/4%c.width,y=Math.floor(i/4/c.width),ink=dark?lum(i):255-lum(i);
-  a[i]=a[i+1]=a[i+2]=ink>96?255:0;
-  if(ink>96){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
- }
- if(r-l<3||b-t<3)throw Error('未检测到有效图形');
- ctx.putImageData(px,0,0);
- const out=document.createElement('canvas');out.width=out.height=16;const g=out.getContext('2d');
- g.imageSmoothingQuality='high';g.drawImage(c,l,t,r-l+1,b-t+1,0,0,16,16);
- const ranked=classifyGlyph(Array.from(g.getImageData(0,0,16,16).data).filter((_,i)=>i%4===0).map(n=>n/255));
- modal('本地识图 · 请确认符号','<p>适用于裁剪后的单个横向原理图符号。分值仅作排序，未识别引脚方向、阻值或线路。添加后请修改默认参数。</p><img style="max-width:100%;height:110px;object-fit:contain" src="'+c.toDataURL()+'">'+ranked.slice(0,4).map(p=>p.type==='custom'?'<p>可能不属于已知类别</p>':action('glyph-'+p.type,'sch','添加 '+meta[p.type][0],p.score.toFixed(2))).join(''))
-}
+async function scanImage(file){return recognizeImage(file)}
 function lab(){
- modal('设计工具 · 本机计算',action('desk','list','工程分析','扫描 / 备料 / 巡检')+action('optimize','grid','智能布局比较','离线模型')+action('open','image','识别单个原理图符号','PNG / JPG / WebP')+action('sweep','bolt','参数扫描','直流')+action('check','check','设计检查')+action('bom','list','物料清单')+action('export','out','格式转换')+'<p>识图模型仅用合成符号训练。支持电阻、电容、二极管、电池、开关、接地、电感。不会自动修改电路或上传图片。</p>')
+ modal('设计工具 · 本机计算',action('desk','list','工程分析','扫描 / 备料 / 巡检')+action('optimize','grid','智能布局比较','离线模型')+action('open','image','识图与分区复核','旋转 / 切片 / 训练')+action('markings','search','芯片丝印检索','型号 / 尾缀 / 封装')+action('sweep','bolt','参数扫描','直流')+action('check','check','设计检查')+action('bom','list','物料清单')+action('export','out','格式转换')+'<p>基础模型用合成符号训练。可选择保存并训练本机纠正样本。支持电阻、电容、二极管、电池、开关、接地、电感。不会自动修改电路或上传图片。</p>')
 }

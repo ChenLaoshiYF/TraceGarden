@@ -231,7 +231,7 @@ const Quality=(()=>{
    for(const n of a.nets)for(const k of n.pins)links.set(k,n.pins)
    return new Map(q.parts.filter(p=>p.type!=='note').map(p=>{
     const pins=p.pins.map((_,i)=>links.get(p.id+':'+i)?.slice().sort().join('|'))
-    return [p.id,{p,pins,signature:JSON.stringify([p.type,p.name,p.value,p.tap,p.pulse,p.moduleId,p.pins])}]
+    return [p.id,{p,pins,signature:JSON.stringify([p.type,p.name,p.value,p.tap,p.pulse,p.generator,p.scope,p.opamp,p.moduleId,p.pins])}]
    }))
   }
   requireValue([before,after].every(q=>q.parts.reduce((sum,p)=>sum+p.pins.length,0)<=1200),'版本摘要限每份工程 1200 脚。')
@@ -251,5 +251,33 @@ const Quality=(()=>{
   return rows.sort((x,y)=>x[0].localeCompare(y[0])||x[1].localeCompare(y[1]))
  }
 
- return {fabrication,materials,changes,isolate,confidence,lots,symptoms,reuse,sockets,stack,wireReport,worksheet,number}
+ function decoupling(q,a){
+  const positions=pinPositions(q,'pcb'),ground=new Set(),b=q.board,rows=[],zones=Array(16).fill(null)
+  const caps=new Map()
+  for(const p of q.parts)for(const [i,name] of p.pins.entries()){
+   if(p.type==='ground'||p.type==='battery'&&i===1||/^(?:AGND|DGND|GND|VSS)$/i.test(name.trim()))ground.add(a.pinNet[p.id+':'+i])
+  }
+  for(const c of q.parts)if(c.type==='capacitor'&&c.pins.length===2){
+   for(const i of [0,1]){
+    const key=c.id+':'+i,net=a.pinNet[key]
+    if(ground.has(net)||!ground.has(a.pinNet[c.id+':'+(1-i)]))continue
+    if(!caps.has(net))caps.set(net,[])
+    caps.get(net).push(key)
+   }
+  }
+  for(const p of q.parts)for(const [i,name] of p.pins.entries()){
+   if(!/^(?:VCC|VDD|AVDD|AVCC|DVDD|DVCC|VS\+|V\+)(?:\b|$|\d)/i.test(name.trim()))continue
+   const pin=p.id+':'+i,pos=positions[pin]
+   let cap='',mm=Infinity
+   for(const k of caps.get(a.pinNet[pin])||[]){
+    const v=positions[k],d=Math.hypot(pos.x-v.x,pos.y-v.y)*.254
+    if(d<mm){cap=k;mm=d}
+   }
+   const x=Math.floor((pos.x-b.x)*4/b.w),y=Math.floor((pos.y-b.y)*4/b.h),j=y*4+x
+   if(x>=0&&y>=0&&x<4&&y<4)zones[j]=Math.max(zones[j]||0,mm)
+   rows.push({pin,cap,mm})
+  }
+  return {zones,rows}
+ }
+ return {decoupling,fabrication,materials,changes,isolate,confidence,lots,symptoms,reuse,sockets,stack,wireReport,worksheet,number}
 })()

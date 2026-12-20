@@ -59,6 +59,9 @@ function openDesk(){
    '<div id="boardResult"></div>'+bar(select('partRot','旋转预演',parts.map(p=>p.id),selected),'<b id="turnCost"></b>')+
    bar(btn('probeCsv','夹具孔位 CSV'),btn('repair','维修定位图 SVG'),btn('orient','旋转坐标表 CSV'))+'<div id="repairMap"></div>'
   const live=E.board(computed)
+  const decouple=Quality.decoupling(computed,analysis)
+  const zone=(r,i)=>'<span style="background:'+(r===null?'#e8edf3':Number.isFinite(r)?'hsl('+(165-Math.min(1,r/20)*165)+' 66% 82%)':'#fad1c8')+'">'+(r===null?'—':Number.isFinite(r)?num(r,1):'缺')+'</span>'
+  body.insertAdjacentHTML('beforeend','<h3>去耦距离 · mm</h3><p>按 VCC、VDD、VS+ 等脚名和共地电容匹配。每格显示最远的最近焊盘直线距离，颜色由绿至红对应 0 至 20 mm。缺表示没有匹配，非走线长度。</p><div class="zones8">'+decouple.zones.map(zone).join('')+'</div>'+plain([['电源脚','电容脚','间距 mm'],...decouple.rows.map(r=>[r.pin,r.cap||'缺',Number.isFinite(r.mm)?num(r.mm):'—'])]))
   const map=(title,arr,chart)=>{
    const max=Math.max(1,...arr)
    return '<section><b>'+title+'</b><div class="'+(chart?'hist':'thermal')+'">'+arr.map((n,i)=>'<span title="分区 '+(i+1)+'" style="'+(chart?'background:linear-gradient(to top,#8bc3ff '+num(100*n/max)+'%,#eff5fc 0)':'background:hsl('+(210-200*n/max)+' 78% 82%)')+'">'+(chart?n:num(n,1))+'</span>').join('')+'</div></section>'

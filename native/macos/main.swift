@@ -77,6 +77,10 @@ import Foundation
         const p=Engine.analyze(bench).pinNet
         const rows=Signals.trace(bench,p['XSC1:1'],p['XSC1:2'],p['XSC1:0'],bench.parts[0].generator,4)
         if(Math.abs(Signals.summary(rows)[1].pp-1.408)>.005) throw Error('scope')
+        if(!Recognition.marks('NE555P').length) throw Error('part markings')
+        const d=demo(2)
+        Layout.partition(d,'sch')
+        if(d.parts[0].sch.x>=d.parts[1].sch.x) throw Error('flow')
         return 'TraceGarden PASS'
         """
         webView.callAsyncJavaScript(test, arguments: [:], in: nil, in: .page) { result in

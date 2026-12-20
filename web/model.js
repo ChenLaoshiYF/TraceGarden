@@ -149,6 +149,7 @@ function validate(q){
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
+  if(p.dimension8&&(![p.dimension8.width,p.dimension8.height,p.dimension8.pitch].every(x=>Number.isFinite(x)&&x>0&&x<=10000)||typeof p.dimension8.ref!=='string'||p.dimension8.ref.length>96||p.dimension8.module!==(p.moduleId||p.type)))fail('实物尺寸')
   if(p.opamp&&(p.type!=='custom'||p.pins.length!==5||![p.opamp.gain,p.opamp.gbw].every(v=>Number.isFinite(v)&&v>=1&&v<=1e10)))fail('运放模型')
   if(p.msScope&&(p.msScope!==true||p.type!=='custom'||p.pins.length!==6))fail('仪器引脚')
   if(p.scope&&(p.scope!==true||p.type!=='custom'||p.pins.length!==3))fail('示波器引脚')
