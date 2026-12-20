@@ -2,7 +2,7 @@
 
 **0.7.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.7-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.7-Android.apk?raw=true)　·　[版本验收](docs/07.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.7-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.7-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.7-Android.apk?raw=true)　·　[版本验收](docs/07.md)　·　[格式支持](docs/formats.md)
 
 ![原理图与实接双通道探头](docs/images/bench07.png)
 
@@ -47,7 +47,7 @@
 | PCB | 顶底铜线与飞线显示、五档网格、毫米坐标、板边净距、自动布线 |
 | 代码 | 读写 INO，随工程保存，不含编译和烧录 |
 
-Windows 需 WebView2，Android 包已通过签名校验。[小屏界面](docs/images/android07.png) 使用可收起的元件库和检查器。macOS 双架构镜像由 macOS 运行器构建并自测。HarmonyOS 提供工程源码，尚未完成原生安装验收。
+Windows 需 WebView2，Android 包已通过签名校验。[小屏界面](docs/images/android07.png) 使用可收起的元件库和检查器。macOS 双架构镜像已通过运行器自测，使用临时签名，未公证。HarmonyOS 提供工程源码，尚未完成原生安装验收。
 
 **制造边界**　双层通孔 CAM 仅适用于指定的轴向电阻、LED、电源端子和接地测试孔。导入的图形与器件可能被简化。请在打样前校验封装、极性和板厂规则。
 

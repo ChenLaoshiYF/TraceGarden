@@ -45,6 +45,10 @@ macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在�
 
 脚本分别编译 Apple Silicon 与 Intel 版本，使用 `lipo` 合并、生成图标、验证本机临时签名并创建和校验磁盘映像。脚本会打印临时 `.app` 路径和目标 `.dmg` 路径。目标文件已存在时请传入另一个文件名。磁盘映像应包含应用和 Applications 快捷方式。公开分发前仍需正式签名、公证及在两类 Mac 上验证。
 
+## 0.7.1 镜像验证
+
+[macOS 26 构建与自测](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50656000716) 通过。挂载 DMG 后检查 arm64 和 x86_64 两个切片、签名及内置资源，复制到运行器的临时应用目录并经 Launch Services 启动。由原生 WKWebView 加载 Rust 核心，验算低通幅相、示波器数据和 simple_led.fzz 调阻后的电流。仅在该运行器上启动，尚未分别在两种实体 Mac 上验证。使用临时签名，没有 Developer ID 公证，系统可能阻止运行。
+
 ## 验证记录与边界
 
 - 共享文件桥测试使用 `node --test native/android/tests/bridge.mjs`。7 项通过，覆盖空文件、跨块往返、中文文件名、取消、并发、超限、截断和非本地页面。JS 测试使用模拟的消息端口和 WebKit 处理器。
