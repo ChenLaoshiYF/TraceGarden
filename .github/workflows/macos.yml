@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   universal:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -40,7 +40,7 @@ jobs:
           cat "$output"
           if ! grep -Fxq 'TraceGarden PASS' "$output"; then
             tail -n 30 "$RUNNER_TEMP/errors.txt"
-            /usr/bin/log show --last 90s --style compact --predicate 'process == "TraceGarden" OR (process == "sandboxd" AND eventMessage CONTAINS "TraceGarden")' | tail -n 50
+            /usr/bin/log show --last 90s --style compact --predicate 'process == "TraceGarden" OR (process == "sandboxd" AND eventMessage CONTAINS "TraceGarden") OR (process CONTAINS "WebContent" AND messageType == error)' | tail -n 100
             exit 1
           fi
           shasum -a 256 "$RUNNER_TEMP/TraceGarden-macOS.dmg"
