@@ -1,0 +1,8 @@
+* text=auto eol=lf
+data/** -text
+*.apk binary
+*.msi binary
+*.png binary
+*.ico binary
+*.fzz binary
+*.sh text eol=lf
