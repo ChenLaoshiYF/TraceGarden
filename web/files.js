@@ -38,6 +38,13 @@ async function importFile(file){
   if(warnings.length)modal('导入完成 · 请核对',`<p>${q.parts.length} 个对象 · ${q.wires.length} 条导线</p>`+warnings.slice(0,20).map(s=>`<p>${esc(s)}</p>`).join('')+'<button class="primary wide" data-do="arrange">自动整理面包板布局</button><button class="wide" data-do="close">保留导入坐标</button>');
   return
  }
+ if(Formats.supports(file.name)&&(!/\.json$/i.test(file.name)||JSON.parse(await file.text()).version!==1)){
+  const {project:q,warnings,view:v}=await Formats.read(file);
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(file.size<=8*1024*1024)q.original={ext,data:encodeBytes(await file.arrayBuffer())};
+  q.breadboard=false;replace(q);changeView(v||'pcb');
+  modal('转换报告 · '+ext.toUpperCase(),'<p>'+q.parts.length+' 个对象 · '+q.wires.length+' 条逻辑线。封装与层信息需复核。编辑后可能不再显示原始走线。</p>'+warnings.slice(0,24).map(t=>'<p>'+esc(t)+'</p>').join(''));return
+ }
  const q=JSON.parse(await file.text());
  if(q.version!==1)throw Error('无法识别版本，请打开迹光 .tgarden 或 Fritzing 工程。');
  replace(q);show('已打开 '+project.name)
@@ -96,7 +103,11 @@ async function exportFile(kind){
   case 'fzz':name+='.fzz';blob=await Fritzing.write(project);break;
   case 'original':name+='-original.'+project.original.ext;blob=new Blob([Uint8Array.from(atob(project.original.data),c=>c.charCodeAt(0))]);break;
   case 'fzpz':name+='-'+component().id+'.fzpz';blob=await Fritzing.writePart(component());break;
+  case 'kicad_pcb':case 'kicad_sch':case 'netlist':{
+   let ext=kind==='netlist'?'net':kind;name+='.'+ext;blob=await Formats.write(project,ext);break
+  }
   case 'fab':{
+   if(project.eda)throw Error('导入工程存在非标准焊盘或图层，无法安全使用简化生产输出。');
    const positions=pinPositions(project,'pcb');
    if(!project.parts.some(p=>p.pins.length))throw Error('没有可导出的焊盘。');
    if(computed.wires.some(w=>w.unrouted||w.implicit))throw Error('请先在 PCB 视图自动布线或显式连接所有飞线。');
@@ -111,7 +122,7 @@ function exportsDialog(){
  modal('导出',action('save','save','迹光工程','.tgarden')+action('svg','image','当前图纸','SVG')+action('png','image','高清图片','PNG')+action('csv','list','物料清单','CSV')+action('net','wire','网表与直流读数','JSON')+action('ino','code','Arduino 源码','.ino')+
  (project.original?action('original','folder','还原导入时的原件','不含修改'):'')+
  '<p>以下为实验性转换。符号和封装为近似表示，请在目标软件中复核，禁止直接投产。</p>'+
- action('cir','bolt','SPICE 直流网表','.cir')+action('fzz','folder','Fritzing 工程','.fzz')+(component()?.pins.length?action('fzpz','box','选中元件','.fzpz'):'')+action('fab','pcb','Gerber 与钻孔预览','ZIP'))
+ action('kicad_pcb','pcb','KiCad 电路板','.kicad_pcb')+action('kicad_sch','sch','KiCad 原理图','.kicad_sch')+action('netlist','wire','KiCad 网表','.net')+action('cir','bolt','SPICE 直流网表','.cir')+action('fzz','folder','Fritzing 工程','.fzz')+(component()?.pins.length?action('fzpz','box','选中元件','.fzpz'):'')+action('fab','pcb','Gerber 与钻孔预览','ZIP'))
 }
 function examples(){
  modal('Fritzing 示例 · '+EXAMPLES.length+' 份',`<p>上游原始工程，由 Fritzing 及各贡献者提供。载入后可撤销。部分元件、封装和走线将简化。</p><input id="findDemo" placeholder="搜索示例名"><div id="demos"></div>`);
