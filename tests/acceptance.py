@@ -26,6 +26,7 @@ def main():
         tmp = Path(folder)
         check(sys.executable, "tools/inventory.py")
         check(sys.executable, "tests/inventory.py")
+        check(sys.executable, "tests/continuity.py")
         check(sys.executable, "tests/release.py")
         check("cargo", "test", "--manifest-path", "core/Cargo.toml", "--locked", "--offline",
               "--target-dir", tmp / "rust")

@@ -2,7 +2,7 @@
 
 **0.9.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.9-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.8.0 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/705ee2933f84f5c5b3758b934ba9c4fcb9118e57/packages/TraceGarden-0.8-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.9-Android.apk?raw=true)　·　[版本验收](docs/09.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.9-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.9-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.9-Android.apk?raw=true)　·　[版本验收](docs/09.md)　·　[格式支持](docs/formats.md)
 
 ![原理图与实接双通道探头](docs/images/bench07.png)
 
@@ -34,7 +34,7 @@
 
 ## 信号分析
 
-选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[105 项已有范围明确的实现](docs/ideas.md)，45 项待完成。
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[105 项已有范围明确的实现](docs/ideas.md)，45 项待完成。查看[项目目标与连续验收](docs/continuity.md)了解回归方法和后续重点。
 
 ![幅相与实测曲线](docs/images/signals06.png)
 

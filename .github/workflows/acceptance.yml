@@ -14,6 +14,7 @@ on:
       - 'tools/**'
       - 'packages/**'
       - 'docs/files*.json'
+      - 'docs/*.md'
       - '.github/workflows/acceptance.yml'
 permissions:
   contents: read

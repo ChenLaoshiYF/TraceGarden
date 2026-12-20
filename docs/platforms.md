@@ -45,6 +45,10 @@ macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在�
 
 脚本分别编译 Apple Silicon 与 Intel 版本，使用 `lipo` 合并、生成图标、验证本机临时签名并创建和校验磁盘映像。脚本会打印临时 `.app` 路径和目标 `.dmg` 路径。目标文件已存在时请传入另一个文件名。磁盘映像应包含应用和 Applications 快捷方式。公开分发前仍需正式签名、公证及在两类 Mac 上验证。
 
+## 0.9.1 镜像验证
+
+[macOS 26 构建与运行](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50659393134) 已检查 arm64 和 x86_64 切片、签名、DMG 挂载及复制后启动，包内测试增加了分压器多通道复制的隔离检查。此处验证限运行器。应用使用临时签名，尚未公证。
+
 ## 0.8.0 镜像验证
 
 [macOS 26 构建与验证](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50657354863) 已在运行器上验证通用二进制的两个架构和签名，从挂载镜像复制应用后启动，在 WKWebView 加载实际包内资源，验算 Fritzing、RC 和示波器读数，并验证丝印检索及信号流分列。镜像仍使用临时签名，未公证，未分别在两种架构的实体设备上验收。
