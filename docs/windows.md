@@ -1,11 +1,11 @@
-# TraceGarden EDA 0.8.0 · Windows x64
+# TraceGarden EDA 0.9.1 · Windows x64
 
 本版是使用 Windows Installer 安装的桌面应用。主程序为 WinForms 窗口，菜单和文件选择器由 Windows 提供。电路编辑器、元件索引和 Rust 编译的 WebAssembly 包含在 EXE 的资源中。程序通过系统 WebView2 控件绘制界面，无需外部浏览器、HTML 文件或本地服务器。
 
 ## 安装与使用
 
 1. 在 Windows 10/11 x64 上确认已安装 .NET Framework 4.8 和 [Microsoft Edge WebView2 Runtime x64](https://developer.microsoft.com/microsoft-edge/webview2/)。安装包内含 WebView2 接口库和加载器，渲染引擎由系统提供。缺少运行库的离线电脑可从微软官网另行获取离线安装程序。
-2. 双击 `TraceGarden-0.8-Windows-x64-Setup.msi`，点击 Install。安装向导为英文，编辑器及原生菜单为中文。安装限当前用户，位于 `%LOCALAPPDATA%\Programs\TraceGarden`。开始菜单有 TraceGarden EDA 入口，桌面快捷方式默认关闭，可在安装时选择。本地构建的安装包和 EXE 尚未代码签名。
+2. 双击 `TraceGarden-0.9-Windows-x64-Setup.msi`，点击 Install。安装向导为英文，编辑器及原生菜单为中文。安装限当前用户，位于 `%LOCALAPPDATA%\Programs\TraceGarden`。开始菜单有 TraceGarden EDA 入口，桌面快捷方式默认关闭，可在安装时选择。本地构建的安装包和 EXE 尚未代码签名。
 3. 从开始菜单进入编辑器。用「文件 → 打开或导入」选择项目，修改后用「另存工程」保存。也可把支持的文件作为启动参数，或使用系统「打开方式」选择安装目录中的 `TraceGarden.exe`。安装程序不会更改默认文件关联。
 4. 旧版浏览器草稿不会自动迁移。请先在旧版另存 `.tgarden`，然后在新版打开。新版本地草稿保存在独立的 `%LOCALAPPDATA%\TraceGarden\WebView2` 配置中。重要工程请单独保存到项目目录。
 5. 升级前关闭旧窗口，再运行版本号更高的新 MSI。卸载通过 Windows「设置 → 应用 → 已安装的应用 → TraceGarden EDA」进行，保留工程及草稿。升级与卸载均不会扫描用户项目目录。
@@ -24,11 +24,11 @@
 ```powershell
 python tools/build.py
 & ./native/windows/build.ps1 -Python python
-python native/windows/validate.py ../TraceGarden-0.8-Windows-x64-Setup.msi
+python native/windows/validate.py ../TraceGarden-0.9-Windows-x64-Setup.msi
 & ./native/windows/test.ps1
 ```
 
-`build.ps1` 默认读取 `../TraceGarden.html`，生成 `../TraceGarden-0.8-Windows-x64-Setup.msi`，构建缓存位于 `build/windows`。可使用 `-Editor`、`-Output` 和 `-Work` 修改路径。测试脚本需使用相同的 `-Work` 和对应的 `-Package`。可通过 `-SdkPackage` 指定本地 [Microsoft.Web.WebView2 1.0.4402.50](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) 原包。首次构建若无缓存将访问 NuGet，构建前校验 SHA-256。SDK 许可证和声明随程序安装。
+`build.ps1` 默认读取 `../TraceGarden.html`，生成 `../TraceGarden-0.9-Windows-x64-Setup.msi`，构建缓存位于 `build/windows`。可使用 `-Editor`、`-Output` 和 `-Work` 修改路径。测试脚本需使用相同的 `-Work` 和对应的 `-Package`。可通过 `-SdkPackage` 指定本地 [Microsoft.Web.WebView2 1.0.4402.50](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) 原包。首次构建若无缓存将访问 NuGet，构建前校验 SHA-256。SDK 许可证和声明随程序安装。
 
 对外发布新版本时应同时更新 `App.cs`、`App.manifest`、`package.py` 中的版本号和安装包文件名。保留 UpgradeCode，使用递增的三段 MSI 版本。复用版本号的测试构建不能用作自动升级。
 

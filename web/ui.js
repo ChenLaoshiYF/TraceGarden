@@ -8,7 +8,7 @@ function stored(k,otherwise){
 function storeLocal(k,v){try{localStorage.setItem(storeKey+k,JSON.stringify(v));return true}catch{return false}}
 function show(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3200)}
 function modal(title,content){
- $('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));$('#modal').showModal();$('#content').scrollTop=0
+ $('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));if(!$('#modal').open)$('#modal').showModal();$('#content').scrollTop=0
 }
 function failure(e){
  if(e.name==='AbortError')return;
@@ -157,7 +157,12 @@ function details(){
  }else{
   html=`<div class="parttitle">${esc(project.name)}<small>${project.parts.length} 个对象 · ${project.wires.length} 条导线</small></div>`;
   if(view==='pcb')html+='<div class="block"><h3>双层板 · 毫米</h3>'+field('宽度','width',Number((project.board.w*.254).toFixed(3)))+field('高度','height',Number((project.board.h*.254).toFixed(3)))+row('顶层 / 底层','<b style="color:#c94242">红色</b> / <b style="color:#16739d">蓝色</b>')+'<button class="primary wide" data-do="route">双层自动布线</button><button class="wide" data-do="fillTraces">只补未布线</button></div>';
-  if(view==='bb')html+=row('面包板孔组导通',`<input type="checkbox" data-field="breadboard" ${project.breadboard?'checked':''}>`)+'<p class="muted">同列 a–e、f–j 分组导通，四条横向电源轨各自导通。移动元件会更新网络。</p>';
+  if(view==='bb')html+=row('面包板孔组导通',`<input type="checkbox" data-field="breadboard" ${project.breadboard?'checked':''}>`)+'<p class="muted">同列 a–e、f–j 分组导通。电源轨默认连续，可按实物在 15 和 16 孔之间分段。</p>';
+  if(view==='bb'&&project.breadboard)for(const [i,y] of rails9.entries()){
+   const split=project.railCuts?.includes(y)
+   html+=row(railLabels9[i]+' 中断',`<input type="checkbox" data-field="rail${y}" ${split?'checked':''}>`)
+   if(split)html+='<p class="muted">'+railInfo9(project,y,analysis).text+'</p>'
+  }
   if(view==='code')html+='<p class="muted">代码随工程保存，可导入与导出 .ino。此版本不编译或烧录固件。</p>';
   html+='<div class="block"><h3>网络</h3><div class="pinlist">'+analysis.nets.slice(0,160).map(n=>`<button data-focus="${n.pins[0]}"><span>${n.id} · ${n.pins.length} 脚</span><small>${running?unit(n.voltage,'V'):'查看'}</small></button>`).join('')+'</div></div><button class="wide" data-do="bom">查看物料清单</button>'
  }
@@ -186,13 +191,14 @@ function refresh(){
  $('#run').innerHTML=icon(running?'stop':'play',15,true)+'<span>'+(running?'停止':'仿真')+'</span>';$('#run').classList.toggle('active',running);
  const sep='<b class="sep"></b>',p=component();
  $('#tools').innerHTML=['select','hand','wire','note'].map((t,i)=>button(t,t,['选择 V','平移 H','连线 W','注释 T'][i],tool===t)).join('')+sep+
+ button('boxSelect','box','框选子电路 B',tool==='box')+button('inkSettings','pen','批注图层 P',tool==='ink')+sep+
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
  (view==='pcb'?sep+button('route','bolt','双层自动布线'):'')+sep+Wiring.routeLabel();
  $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid);
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';
- $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'拖引脚接线 · 拖线段改形 · 滚轮缩放';
+ $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='ink'?'批注 · Esc 退出 · Ctrl+Z 撤笔':tool==='box'?'框选元件中心 · 双指指定对角':tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'拖引脚接线 · 拖线段改形 · 滚轮缩放';
  details();draw()
 }
 function action(key,ico,name,desc=''){
@@ -201,7 +207,7 @@ function action(key,ico,name,desc=''){
 function menu(){
  const a=$('#file').getBoundingClientRect(),m=$('#popup');
  m.hidden=!m.hidden;m.style.left=Math.min(a.left,innerWidth-235)+'px';m.style.top=(a.bottom+8)+'px';
- m.innerHTML=action('instruments','bolt','示波器 / 信号源','两通道 · 函数激励')+action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
+ m.innerHTML=action('instruments','bolt','示波器 / 信号源','两通道 · 函数激励')+action('modules','box','子电路库','框选 B · 多通道')+action('inkSettings','pen','批注图层','书写 P · 显示 / 清除')+action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
 }
 function showChecks(){
  modal('设计检查 · '+vNames[view],(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
@@ -213,6 +219,10 @@ function changeField(key,input){
  const p=component(),w=wire(),text=input.value.trim();
  commit(()=>{
   if(key==='breadboard')project.breadboard=input.checked;
+  if(key.startsWith('rail')){
+   const y=Number(key.slice(4))
+   project.railCuts=rails9.filter(n=>n===y?input.checked:project.railCuts?.includes(n))
+  }
   if(key==='width'||key==='height'){
    const n=Number(text);
    if(!(n>=5&&n<=2000))throw Error('板长宽范围 5–2000 mm。');
@@ -259,12 +269,12 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.8.0 · 工作区指南',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.9.1 · 工作区指南',`<h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
- <p>V 选择　H 平移　W 接线　R 旋转　T 注释　0 适配<br>Ctrl+Z 撤销　Ctrl+Y 重做　Ctrl+D 复制　Ctrl+S 保存</p>
- <h3>测量与制板</h3><p>双击示波器或信号源进行测量。PCB 检查器可固定器件、锁定已布线网络、只拆一条线或只补未布线。锁定仅限制自动操作，手动调整仍需复核。</p><h3>兼容范围</h3><p>支持 Fritzing、Multisim、KiCad、EAGLE、SPICE 等格式的部分内容。兼容导出和 PCB 文件均为实验预览，封装、符号与电气模型需要人工复核。此版尚不能直接用于生产制板。</p>
+ <p>V 选择　H 平移　W 接线　R 旋转　T 注释　B 框选　P 批注　0 适配<br>Ctrl+Z 撤销　Ctrl+Y 重做　Ctrl+D 复制　Ctrl+S 保存</p>
+ <h3>模块与批注</h3><p>按 B 拖动矩形，或双指触摸两个对角，选中元件中心即可存为子电路或展开多路。按 P 书写，Esc 退出。手机可横向滑动工具栏，从工程名打开模块库和批注图层。面包板点击空白处后，在属性里按实物设置电源轨断点。</p><h3>测量与制板</h3><p>双击示波器或信号源进行测量。PCB 检查器可固定器件、锁定已布线网络、只拆一条线或只补未布线。锁定仅限制自动操作，手动调整仍需复核。</p><h3>兼容范围</h3><p>支持 Fritzing、Multisim、KiCad、EAGLE、SPICE 等格式的部分内容。兼容导出和 PCB 文件均为实验预览，封装、符号与电气模型需要人工复核。此版尚不能直接用于生产制板。</p>
  <p>独立实现 · ${Engine.available?'Rust / WebAssembly 已加载':'Rust 核心未加载'}<br>元件元数据由 Fritzing 及各贡献者提供 · ${PARTS.length} 条定义 · CC BY-SA 3.0 · github.com/fritzing/fritzing-parts</p>`)
 }
 let pcbGrid=5

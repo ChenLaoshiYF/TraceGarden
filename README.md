@@ -1,8 +1,8 @@
 # TraceGarden · 迹光 EDA
 
-**0.8.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.9.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.8-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.8-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.8-Android.apk?raw=true)　·　[版本验收](docs/08.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.9-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.8.0 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/705ee2933f84f5c5b3758b934ba9c4fcb9118e57/packages/TraceGarden-0.8-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.9-Android.apk?raw=true)　·　[版本验收](docs/09.md)　·　[格式支持](docs/formats.md)
 
 ![原理图与实接双通道探头](docs/images/bench07.png)
 
@@ -18,6 +18,12 @@
 
 支持导入 Multisim 压缩 XML 的部分元件和网络。实测 118 个 .ms14 样例，116 个恢复了逻辑连线，1 个取得了无未知器件的直流解。格式转换、仿真和制板各有适用范围。
 
+## 重复电路与评审
+
+按 B 框选元件中心，选择「直接展开多份」或「存入本机模块库」。每个通道有独立网络。共地和其他跨界端口需要重新接线，PCB 新增连线需要重新布设。用 P 在当前视图做手写批注，按 Esc 退出。手机和平板还可从工程名进入子电路库和批注图层。
+
+在面包板空白处点击，展开属性，按实物选择要在 15 / 16 孔间断开的电源轨。两段都有接点时会检查是否用跳线跨接。
+
 ## 选型与识图
 
 选中器件，从「选型替代 · 库存与实测」对照同系列封装、引脚与电气读数。电阻可按库存、封装和偏差找替代值，应用之前先预演。
@@ -28,7 +34,7 @@
 
 ## 信号分析
 
-选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[100 项已有范围明确的实现](docs/ideas.md)，50 项待完成。
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[105 项已有范围明确的实现](docs/ideas.md)，45 项待完成。
 
 ![幅相与实测曲线](docs/images/signals06.png)
 

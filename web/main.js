@@ -19,6 +19,7 @@ async function act(k){
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
+  ink:Review.arm,inkSettings:Review.options,modules:Modules.library,boxSelect:()=>{if(view==='code')changeView('sch');document.body.classList.remove('inspect','parts');cancelWire();tool='box';refresh();show('拖动框选，或双指指定对角')},
   resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
   programs:()=>{
@@ -150,6 +151,7 @@ canvas.addEventListener('pointerdown',e=>{
  e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
  $('#popup').hidden=true;
  touches.set(e.pointerId,e);
+ if(tool==='box'&&touches.size===2&&drag?.kind==='box'){Modules.move(clientPt(e));return}
  if(touches.size>1){stopDrag(true);cancelWire();return}
  if(innerWidth<=1050&&(document.body.classList.contains('parts')||document.body.classList.contains('inspect'))){document.body.classList.remove('parts','inspect');return}
  const at=clientPt(e),el=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]'),d=el?.dataset||{};
@@ -160,6 +162,8 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===1||tool==='hand'||spaceDown){
    drag={kind:'pan',cx,cy,x:e.clientX,y:e.clientY};return
   }
+  if(tool==='ink'){Review.begin(at);return}
+  if(tool==='box'){Modules.begin(at);return}
   if(Wiring.down(e,d,at))return
   if(tool==='note'){noteAt=at;openInput('添加注释');return}
   if(d.bend!==undefined&&wire()){
@@ -190,6 +194,8 @@ canvas.addEventListener('pointerdown',e=>{
 });
 canvas.onpointermove=e=>{
  if(touches.has(e.pointerId)){
+  if(drag?.kind==='ink'){Review.move(clientPt(e));return}
+  if(drag?.kind==='box'){touches.set(e.pointerId,e);Modules.move(clientPt(e));return}
   if(touches.size===2){
    let prev=pinch();touches.set(e.pointerId,e);let next=pinch(),a=clientPt(prev.mid);
    if(prev.d>2&&next.d>2){zoom(next.d/prev.d,a);const b=clientPt(next.mid);cx+=a.x-b.x;cy+=a.y-b.y;draw()}
@@ -213,7 +219,15 @@ canvas.onpointermove=e=>{
  }
  draw()
 };
-canvas.onpointerup=e=>{touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
+canvas.onpointerup=e=>{
+ if(drag?.kind==='ink'&&touches.has(e.pointerId)){
+  touches.delete(e.pointerId);try{Review.move(clientPt(e));Review.finish()}catch(err){failure(err)}return
+ }
+ if(drag?.kind==='box'&&touches.has(e.pointerId)){
+  touches.set(e.pointerId,e);Modules.move(clientPt(e));touches.clear();
+  try{Modules.finish()}catch(err){failure(err)}return
+ }
+ touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
 canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(routeStart){cancelWire();tool='select';refresh()}if(drag)stopDrag(true)};
 canvas.oncontextmenu=e=>{e.preventDefault();cancelWire();tool='select';refresh()};
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017),clientPt(e))},{passive:false});
@@ -233,7 +247,7 @@ document.addEventListener('keydown',e=>{
  if(k==='/'){e.preventDefault();document.body.classList.add('parts');$('#query').focus();return}
  if(view==='code')return;
  if(k===' '&&!e.target.closest('button')){spaceDown=true;e.preventDefault()}
- const a=({r:'rotate',delete:'trash',backspace:'trash',h:'hand',v:'select',w:'wire',t:'note','0':'fit','+':'inZoom','-':'outZoom'})[k];
+ const a=({p:'ink',b:'boxSelect',r:'rotate',delete:'trash',backspace:'trash',h:'hand',v:'select',w:'wire',t:'note','0':'fit','+':'inZoom','-':'outZoom'})[k];
  if(a){e.preventDefault();runAction(a)}
 });
 document.addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});

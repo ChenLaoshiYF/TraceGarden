@@ -79,6 +79,10 @@ import Foundation
         if(Math.abs(Signals.summary(rows)[1].pp-1.408)>.005) throw Error('scope')
         if(!Recognition.marks('NE555P').length) throw Error('part markings')
         const d=demo(2)
+        const pair=Modules.collect(d,new Set(['R1','R2']))
+        const copies=Modules.expand(d,pair.circuit,'CH',1,2)
+        const signals=Engine.analyze(conductive(copies.out)).pinNet
+        if(copies.created.length!==4||signals['CH1_R1:1']===signals['CH2_R1:1']) throw Error('copied channels')
         Layout.partition(d,'sch')
         if(d.parts[0].sch.x>=d.parts[1].sch.x) throw Error('flow')
         return 'TraceGarden PASS'

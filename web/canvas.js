@@ -9,6 +9,10 @@ function analyze(){
  computed=conductive(project);
  analysis=Engine.analyze({...computed,parts:computed.parts.filter(p=>p.type!=='note')});
  problems=analysis.issues.slice();
+ if(project.breadboard)for(const y of project.railCuts||[]){
+  const s=railInfo9(project,y,analysis)
+  if(s.open)problems.push({level:'warning',message:railLabels9[rails9.indexOf(y)]+' '+s.text})
+ }
  if(view==='pcb'){
   problems.push(...Engine.check(computed,pinPositions(project,'pcb'),analysis));
   const left=computed.wires.filter(w=>w.unrouted||w.implicit).length;
@@ -182,6 +186,10 @@ function renderScene(v,clean=false){
  const b=project.board;
  pins=pinPositions(project,v);
  let html=v==='bb'&&project.breadboard?bbArt:'';
+ if(v==='bb'&&project.breadboard)for(const y of project.railCuts||[]){
+  const y0=y+([92,364].includes(y)?-12:12)
+  html+=rect(391,y0-3,18,6,0,'#ebf0ef')+path('M394 '+(y0+3)+'l4 -6m4 6l4 -6','#b7401d',1.6)
+ }
  if(v==='pcb'){
   html+=rect(b.x,b.y,b.w,b.h,0,'#142b37','stroke="#d9bd79" stroke-width="1.1" filter="url(#shadow)"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
   html+=label(b.x+b.w/2,b.y-13,unit(b.w*.254,'mm')+' × '+unit(b.h*.254,'mm'),12,'#b4c8d6')
@@ -192,7 +200,7 @@ function renderScene(v,clean=false){
   .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
  labelPlan=v==='sch'?planLabels(project.parts,lines,pins):new Map()
- return html+lines.map(w=>paintWire(w,v,clean)).join('')+project.parts.map(p=>paintPart(p,v,clean)).join('')
+ return html+lines.map(w=>paintWire(w,v,clean)).join('')+project.parts.map(p=>paintPart(p,v,clean)).join('')+(clean?'':Review.render(v))
 }
 function draw(){
  if(view==='code')return;

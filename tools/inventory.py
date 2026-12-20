@@ -30,7 +30,7 @@ def manifest(root):
     return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
 
 if __name__ == '__main__':
-    inventory = json.loads((ROOT/'docs/files08.json').read_text('utf8'))
+    inventory = json.loads((ROOT/'docs/files09.json').read_text('utf8'))
     missing, changed = inspect(ROOT, inventory)
     print('Files',len(inventory),'Missing',missing,'Modified',changed)
     if missing or changed:

@@ -26,3 +26,9 @@ assert.ok(testEdits([{id:'R1',value:-1}]).isError)
 circuit.parts[1].placeLock=true
 assert.ok(testEdits([{id:'R1',x:50,y:100}]).isError)
 assert.equal(circuit.parts[1].value,1000)
+const withInk=demo(2)
+withInk.ink=[{view:'pcb',points:[[0,0],[5,5]],color:'#cc394d',width:3}]
+const inspectInk=()=>send('tools/call',{name:'preview_changes',arguments:{project:withInk,edits:[{id:'R1',value:820}]}})
+assert.ok(!inspectInk().isError)
+withInk.ink[0].points[0][0]=null
+assert.ok(inspectInk().isError)

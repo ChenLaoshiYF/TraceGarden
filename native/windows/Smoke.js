@@ -40,6 +40,10 @@
       const scope=Signals.summary(traces)
       check(Math.abs(scope[1].pp-1.408)<.005,'RC oscilloscope')
       const d=demo(2)
+      const div=Modules.collect(d,new Set(['R1','R2']))
+      const copies=Modules.expand(d,div.circuit,'CH',1,2)
+      const channelNets=Engine.analyze(conductive(copies.out)).pinNet
+      check(div.ports.length===2&&copies.created.length===4&&channelNets['CH1_R1:1']===channelNets['CH1_R2:0']&&channelNets['CH1_R1:1']!==channelNets['CH2_R1:1'],'isolated channels')
       const offers=Substitute.stock('999,2,THT',d.parts[1],1)
       check(offers.length===1&&offers[0].value===999,'available resistor')
       const glyph=Array.from({length:256},(_,j)=>Number(j%16===4||j%16===11||Math.floor(j/16)===7&&(j%16<4||j%16>11)))
@@ -78,7 +82,7 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      window.tgReport={directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      window.tgReport={copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

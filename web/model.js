@@ -108,6 +108,15 @@ function demo(n=1){
  }
  return q
 }
+const rails9=[92,108,364,380],railLabels9=['上排正轨','上排负轨','下排正轨','下排负轨']
+function railInfo9(q,y,a){
+ const sides=[null,null]
+ for(const [id,pt] of Object.entries(pinPositions(q,'bb'))){
+  if(pt.y===y&&pt.x>=168&&pt.x<=632&&(pt.x-168)%16===0&&a.pinNet[id])sides[Number(pt.x>400)]=a.pinNet[id]
+ }
+ const open=!!(sides[0]&&sides[1]&&sides[0]!==sides[1])
+ return {open,text:!sides[0]||!sides[1]?'15 / 16 断开，至少一侧空置。':open?'15 / 16 断开，两段分属 '+sides.join(' 和 ')+'。如需共电源请跨接。':'15 / 16 断开，已有其他路径跨接 '+sides[0]+'。'}
+}
 function conductive(q){
  const wires=q.wires.slice(),groups=new Map(),positions=pinPositions(q,'bb');
  const edges=new Set(wires.map(w=>[w.a,w.b].sort().join('|')));
@@ -129,7 +138,7 @@ function conductive(q){
  }
  if(q.breadboard)for(const [id,{x,y}] of Object.entries(positions)){
   if(x>=168&&x<=632&&(x-168)%16===0){
-   if([92,108,364,380].includes(y))join('rail'+y,id);
+   if([92,108,364,380].includes(y))join('rail'+y+(q.railCuts?.includes(y)&&x>400?'r':''),id);
    if((y>=148&&y<=212||y>=260&&y<=324)&&(y-148)%16===0)join((y<240?'a':'f')+x,id)
   }
  }
@@ -139,6 +148,8 @@ function validate(q){
  const fail=t=>{throw Error('工程数据无效 · '+t)};
  if(!q||!Array.isArray(q.parts)||!Array.isArray(q.wires)||q.parts.length>1000||q.wires.length>5000)fail('最多 1000 个元件和 5000 条导线');
  window.Formats?.validate(q);
+ if(q.railCuts!==undefined&&(!Array.isArray(q.railCuts)||q.railCuts.length>4||!q.railCuts.every(y=>rails9.includes(y))||new Set(q.railCuts).size!==q.railCuts.length))fail('电源轨断点')
+ if(q.ink!==undefined&&(typeof Review==='undefined'||!Review.valid(q)))fail('手写批注')
  const ids=new Set(),pins=new Set(),views=['bb','sch','pcb'];
  if(q.original&&(!['ms10', 'ms11', 'ms12', 'ms13', 'ms14', 'ms15', 'ms16', 'ms17', 'ms18', 'ms19', 'fz', 'fzz', 'kicad_pcb', 'kicad_sch', 'brd', 'sch', 'cir', 'sp', 'spice', 'net', 'asc', 'json', 'gbr', 'gtl', 'gbl', 'gko', 'gm1', 'gts', 'gbs', 'gto', 'gbo', 'drl'].includes(q.original.ext)||typeof q.original.data!=='string'||!/^[a-z0-9+/]*={0,2}$/i.test(q.original.data)))fail('源文件副本');
  const testId=id=>{if(typeof id!=='string'||!/^[\w-]{1,100}$/.test(id)||id.startsWith('_link')||ids.has(id)||id in Object.prototype)fail('重复或无效编号 '+id);ids.add(id)};

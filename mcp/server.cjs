@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
 const c=vm.createContext({PARTS:[],atob,console,structuredClone});
 c.window=c;
-for(const k of ['art','model','layout','weights','lab'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
+for(const k of ['art','model','review','layout','weights','lab'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
 const page=fs.readFileSync(path.join(root,'harmony/entry/src/main/resources/rawfile/index.html'),'utf8');
 c.CORE_WASM=page.match(/const CORE_WASM='([a-zA-Z0-9+/=]+)'/)[1];
 vm.runInContext(fs.readFileSync(path.join(root,'web/engine.js'),'utf8'),c);
@@ -79,7 +79,7 @@ function answer(line){
   if(line.length>4000000)throw Error('Request too large');
   const msg=JSON.parse(line);if(!Object.hasOwn(msg,'id'))return;
   id=msg.id;let result;
-  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.8.0'}};
+  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.9.1'}};
   else if(msg.method==='tools/list')result={tools:defs};
   else if(msg.method==='ping')result={};
   else if(msg.method==='tools/call'){

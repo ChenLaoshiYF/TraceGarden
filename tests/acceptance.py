@@ -40,7 +40,7 @@ def main():
               "native/android/tests/bridge.mjs", "harmony/tests/bridge.test.mjs",
               env=dict(os.environ, TRACE_CHECK_BUNDLE="1"))
         check("node", "tests/compat-bin.cjs", "data/bins")
-        names = ("routing locks instruments multisim substitute vision zones quality "
+        names = ("routing locks instruments multisim substitute modules review vision zones quality "
                  "advanced signals migration editor integration sweep formats compat "
                  "board mcp workbench engineering desk").split()
         for name in names:
