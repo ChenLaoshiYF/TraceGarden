@@ -32,7 +32,17 @@ jobs:
           cmp "$app/Contents/Resources/editor.html" harmony/entry/src/main/resources/rawfile/index.html
           cmp "$app/Contents/Resources/bridge.js" native/android/bridge.js
           xcrun lipo "$app/Contents/MacOS/TraceGarden" -verify_arch arm64 x86_64
-          "$app/Contents/MacOS/TraceGarden" --self-test
+          installed="$RUNNER_TEMP/TraceGarden.app"
+          ditto "$app" "$installed"
+          codesign --verify --strict "$installed"
+          output="$RUNNER_TEMP/smoke.txt"
+          open -n -W --stdout "$output" --stderr "$RUNNER_TEMP/errors.txt" "$installed" --args --self-test
+          cat "$output"
+          if ! grep -Fxq 'TraceGarden PASS' "$output"; then
+            tail -n 30 "$RUNNER_TEMP/errors.txt"
+            /usr/bin/log show --last 90s --style compact --predicate 'process == "TraceGarden" OR (process == "sandboxd" AND eventMessage CONTAINS "TraceGarden")' | tail -n 50
+            exit 1
+          fi
           shasum -a 256 "$RUNNER_TEMP/TraceGarden-macOS.dmg"
       - uses: actions/upload-artifact@v6
         with:
