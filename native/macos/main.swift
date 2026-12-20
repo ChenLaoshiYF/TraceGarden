@@ -1,0 +1,210 @@
+import AppKit
+import WebKit
+import Foundation
+
+// The editor is a bundle resource. Neither navigation nor file paths come from
+// project data. Native open/save panels are the only access to external files.
+@MainActor final class TraceApplication: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+    private var window: NSWindow!
+    private var web: WKWebView!
+    private let entry = Bundle.main.url(forResource: "editor", withExtension: "html")!
+    private let maxBytes = 16 * 1024 * 1024
+    private let chunk = 48 * 1024
+    private let inputs = Set("tgarden json fz fzz fzp fzpz fzb fzbz ino kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
+    private let outputs = Set("tgarden svg csv json zip fz fzz fzpz ino png cir kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
+    private var data = Data()
+    private var cursor = 0
+    private var length = 0
+    private var name: String?
+    private var busy = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let config = WKWebViewConfiguration()
+        let adapter = Bundle.main.url(forResource: "bridge", withExtension: "js")!
+        guard let js = try? String(contentsOf: adapter, encoding: .utf8) else {
+            let alert = NSAlert()
+            alert.messageText = "缺少 TraceGarden 文件桥。请重新安装。"
+            alert.runModal()
+            NSApp.terminate(nil)
+            return
+        }
+        config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "tracegarden")
+        config.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
+        config.defaultWebpagePreferences.allowsContentJavaScript = true
+        web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = self
+        web.allowsBackForwardNavigationGestures = false
+        let frame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = NSRect(x: 0, y: 0, width: min(1500, frame.width * 0.93), height: min(960, frame.height * 0.9))
+        window = NSWindow(contentRect: size, styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        window.minSize = NSSize(width: 780, height: 560)
+        window.title = "TraceGarden"
+        window.contentView = web
+        window.center()
+        window.setFrameAutosaveName("TraceGardenEditor")
+        window.isReleasedWhenClosed = false
+        installMenus()
+        web.loadFileURL(entry, allowingReadAccessTo: entry)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func installMenus() {
+        let bar = NSMenu()
+        NSApp.mainMenu = bar
+        func menu(_ title: String) -> NSMenu {
+            let item = NSMenuItem()
+            bar.addItem(item)
+            let sub = NSMenu(title: title)
+            item.submenu = sub
+            return sub
+        }
+        let app = menu("TraceGarden")
+        app.addItem(withTitle: "关于 TraceGarden", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(withTitle: "隐藏 TraceGarden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "退出 TraceGarden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let file = menu("文件")
+        func command(_ group: NSMenu, _ title: String, _ name: String, _ key: String) {
+            let item = group.addItem(withTitle: title, action: #selector(editorCommand(_:)), keyEquivalent: key)
+            item.target = self
+            item.representedObject = name
+        }
+        command(file, "新建工程", "blank", "n")
+        command(file, "打开或导入…", "open", "o")
+        command(file, "另存工程…", "save", "s")
+        command(file, "导出…", "export", "e")
+        let edit = menu("编辑")
+        command(edit, "撤销", "undo", "z")
+        command(edit, "重做", "redo", "y")
+        edit.addItem(.separator())
+        for (title, action, key) in [("剪切", "cut:", "x"), ("拷贝", "copy:", "c"), ("粘贴", "paste:", "v"), ("全选", "selectAll:", "a")] {
+            edit.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key)
+        }
+        let view = menu("视图")
+        command(view, "适合画布", "fit", "0")
+        command(view, "放大", "inZoom", "=")
+        command(view, "缩小", "outZoom", "-")
+        let win = menu("窗口")
+        win.addItem(withTitle: "最小化", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m")
+        win.addItem(withTitle: "关闭", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        NSApp.windowsMenu = win
+        command(menu("帮助"), "使用指南", "help", "?")
+    }
+
+    @objc private func editorCommand(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String,
+              ["blank","open","save","export","undo","redo","fit","inZoom","outZoom","help"].contains(key)
+        else { return }
+        web.evaluateJavaScript("if(typeof runAction==='function'&&!document.querySelector('dialog[open]'))runAction('\(key)');")
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let local = action.targetFrame?.isMainFrame == true && action.request.url?.standardizedFileURL == entry.standardizedFileURL
+        decisionHandler(local ? .allow : .cancel)
+    }
+    private func valid(_ text: String, _ allowed: Set<String>) -> Bool {
+        let forbidden = CharacterSet(charactersIn: "\\/:*?\"<>|").union(.controlCharacters)
+        return !text.isEmpty && text.utf8.count <= 255 &&
+            text.rangeOfCharacter(from: forbidden) == nil &&
+            allowed.contains((text as NSString).pathExtension.lowercased())
+    }
+    private func reset() {
+        cursor = 0
+        length = 0
+        data = Data()
+        name = nil
+    }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        func result(_ status: String, _ extra: [String: Any] = [:]) {
+            var body = extra
+            body["status"] = status
+            replyHandler(body, nil)
+        }
+        guard message.name == "tracegarden", message.frameInfo.isMainFrame,
+              message.frameInfo.request.url?.standardizedFileURL == entry.standardizedFileURL,
+              message.webView === web, let request = message.body as? [String: Any],
+              let op = request["op"] as? String else { result("format"); return }
+        guard !busy else { result("busy"); return }
+        switch op {
+        case "clear":
+            reset()
+            result("ok")
+        case "open":
+            reset()
+            busy = true
+            let panel = NSOpenPanel()
+            panel.canChooseDirectories = false
+            panel.allowsMultipleSelection = false
+            panel.beginSheetModal(for: window) { [self] choice in
+                defer { busy = false }
+                guard choice == .OK, let url = panel.url else { result("cancel"); return }
+                guard valid(url.lastPathComponent, inputs) else { result("format"); return }
+                let granted = url.startAccessingSecurityScopedResource()
+                defer { if granted { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                        result("read"); return
+                    }
+                    let file = try FileHandle(forReadingFrom: url)
+                    defer { try? file.close() }
+                    var bytes = Data()
+                    while let next = try file.read(upToCount: chunk), !next.isEmpty {
+                        guard bytes.count + next.count <= maxBytes else { result("size"); return }
+                        bytes.append(next)
+                    }
+                    data = bytes
+                    length = data.count
+                    result("ok", ["name":url.lastPathComponent, "size":length])
+                } catch { result("read") }
+            }
+        case "read":
+            guard name == nil, let offset = request["offset"] as? Int, offset == cursor else { result("transfer"); return }
+            let end = min(length,cursor+chunk)
+            let part = data.subdata(in: cursor..<end)
+            cursor = end
+            result("ok", ["data":part.base64EncodedString()])
+        case "start":
+            reset()
+            guard let bytes = request["size"] as? Int, (0...maxBytes).contains(bytes) else { result("size"); return }
+            guard let filename = request["name"] as? String, valid(filename,outputs) else { result("format"); return }
+            length = bytes
+            name = filename
+            result("ok")
+        case "write":
+            guard name != nil, let offset = request["offset"] as? Int, offset == cursor,
+                  let text = request["data"] as? String, text.utf8.count <= chunk/3*4,
+                  let part = Data(base64Encoded: text), part.count == min(chunk,length-cursor)
+            else { result("transfer"); return }
+            data.append(part)
+            cursor = data.count
+            result("ok")
+        case "save":
+            guard let filename = name, data.count == length else { result("transfer"); return }
+            busy = true
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = filename
+            panel.canCreateDirectories = true
+            panel.beginSheetModal(for: window) { [self] choice in
+                defer { busy = false; reset() }
+                guard choice == .OK, let url = panel.url else { result("cancel"); return }
+                guard valid(url.lastPathComponent,outputs) else { result("format"); return }
+                let granted = url.startAccessingSecurityScopedResource()
+                defer { if granted { url.stopAccessingSecurityScopedResource() } }
+                do { try data.write(to:url,options:.atomic); result("ok") }
+                catch { result("write") }
+            }
+        default: result("format")
+        }
+    }
+}
+
+let app = NSApplication.shared
+let delegate = TraceApplication()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

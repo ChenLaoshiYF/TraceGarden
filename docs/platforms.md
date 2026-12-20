@@ -1,0 +1,51 @@
+# Android 与 macOS 客户端
+
+两端都随应用安装编辑器、Rust/Wasm 内核、器件索引与示例。Android 使用原生 Activity 和系统 WebView，macOS 使用 AppKit 和 WKWebView。它们不启动本地服务器，也不需要另行打开浏览器。界面和计算引擎与桌面版共用。小屏设备把器件库和检查器收进抽屉，大屏可同时查看画布和侧栏。
+
+## Android 试用包
+
+将 `TraceGarden-0.2-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
+
+- 点工程名进入「打开 / 导入」。点保存按钮会显示系统文件选择器，请保留文件扩展名。项目交换使用 `.tgarden`，自动草稿只在当前应用和设备内可见。
+- Android 返回键依次关闭对话框、菜单、侧栏或连线工具。在主画布按返回会把应用切到后台。
+- 应用清单未申请网络、相机或共享存储读写权限。原生层拦截内部资源地址，只加载随包编辑器。文件访问经系统选择器限定到用户选择的单个文档，应用请求仅显示本地文件。设计参考 [Android 本地内容加载](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content) 和 [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)。
+- 原生文件桥每次传输 48 KiB，单文件最大 16 MiB。编辑器对压缩包解压、层数和对象数量另有限制。扩展名通过文件桥检查不代表支持该格式全部语义，详见 [格式说明](formats.md)。
+- 本地试用签名仅供直接安装。换签名时旧包不能直接覆盖安装，卸载应用会删除私有草稿，请先导出工程。正式发行需要单独管理发布密钥。
+
+### 重建 APK
+
+从源代码根目录运行。准备 Python 3.10+、Rust 与 `wasm32-unknown-unknown` 目标、JDK、Android SDK platform 34 和 build-tools 34.0.0。此版本使用 JDK 21 和独立 R8 8.7.18 验证。若使用其他 JDK，可先试用 SDK 内置 D8，省略 `--r8`。构建脚本仅调用本机工具。
+
+以下 PowerShell 示例假设已设置 `ANDROID_SDK_ROOT`、`JAVA_HOME`，并在 SDK 根目录放置了 `r8.jar`。指定 `--work` 的目录必须位于源码树以外，并仅限本机开发者访问。脚本在其中创建或复用本地试用密钥 `review.p12` 及其口令文件 `review.password`。两者都不得打包、上传或提交到版本库。
+
+```powershell
+python tools/build.py
+$env:CARGO_TARGET_DIR = "$PWD/../../work/platforms/wasm-compat"
+$env:RUSTFLAGS = "-C target-feature=-reference-types,-multivalue -C link-arg=--compress-relocations -C link-arg=--strip-debug"
+cargo build --manifest-path core/Cargo.toml --offline --release --target wasm32-unknown-unknown
+python native/android/build.py --work ../../work/platforms/android-build --r8 "$env:ANDROID_SDK_ROOT/r8.jar" --wasm "$env:CARGO_TARGET_DIR/wasm32-unknown-unknown/release/trace_engine.wasm"
+```
+
+请在独立的终端中运行，以便关闭后恢复原有 Rust 构建环境。`--wasm` 指定同一份内核源码的兼容构建，用于较旧 WebView。APK 生成过程还会加入文件桥、异步加载、部分旧版 JS 和 CSS 适配、压缩格式兼容以及内联脚本摘要检查。构建脚本验证 APK 签名、对齐、ZIP 完整性、随包编辑器和许可声明后，输出到源码根目录的上一级。可用 `--editor` 和 `--output` 单独指定输入和输出。
+
+## macOS 工程
+
+目前提供 Swift 源码和打包脚本。Windows 上完成了 Swift 语法解析、plist 和 shell 语法检查，尚未在 macOS 上编译、运行或公证，因此没有已验证的 Mac 安装包。
+
+目标为 macOS 14 及更高版本，使用 [WKWebView 限定本地文件读取](https://developer.apple.com/documentation/webkit/wkwebview/loadfileurl(_:allowingreadaccessto:)) 和 [WKScriptMessageHandlerWithReply](https://developer.apple.com/documentation/webkit/wkscriptmessagehandlerwithreply) 通信。只允许应用自带的主文档发送文件请求。通过 NSOpenPanel 和 NSSavePanel 选择文档，App Sandbox 仅声明用户选中文件的读写能力。文件上限同 Android。
+
+在配有 Xcode 命令行工具和 macOS 14 或更新 SDK 的 Mac 上，从源代码根目录运行。已有同版本 `../TraceGarden.html` 时可省略首行。
+
+```sh
+python3 tools/build.py
+bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.2-macOS.dmg
+```
+
+脚本分别编译 Apple Silicon 与 Intel 版本，使用 `lipo` 合并、生成图标、验证本机临时签名并创建和校验磁盘映像。脚本会打印临时 `.app` 路径和目标 `.dmg` 路径。目标文件已存在时请传入另一个文件名。磁盘映像应包含应用和 Applications 快捷方式。公开分发前仍需正式签名、公证及在两类 Mac 上验证。
+
+## 验证记录与边界
+
+- 共享文件桥测试使用 `node --test native/android/tests/bridge.mjs`。7 项通过，覆盖空文件、跨块往返、中文文件名、取消、并发、超限、截断和非本地页面。JS 测试使用模拟的消息端口和 WebKit 处理器。
+- 独立 Android 11 x86_64 模拟器试验覆盖安装、冷启动、手机竖屏、平板横屏、原理图与 PCB 切换。双灯示例仿真结果分别显示 4.977 mA 和 2.719 mA。经系统保存的中文名工程可重新打开，恢复 6 个元件、7 条导线、5 个网络。内置 `555TouchSwitch.fzz` 导入后显示 7 个对象、14 条导线及转换提示。
+- Android 系统文档选择器导入 `data/sketches/core/Timer.fzz`，再通过「还原导入时的原件」保存 `Timer-original.fzz`，两者长度均为 64,250 字节，SHA-256 均为 `17607b1efd74c79c19d76ffc823f9f109fa0b986371903cf77b4d078c28fb55c`。该测试验证了跨块传输和原件保留，编辑后重新生成的 Fritzing 文件另受转换限制。
+- 以上是开发期间的抽样验证，未覆盖全部格式、全部系统版本或真实手机与平板。应用商店审核、macOS 实机测试及正式签名仍需另行完成。
