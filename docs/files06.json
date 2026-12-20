@@ -250,7 +250,7 @@
   "native/macos/build.sh": "de8ba293709f0afdb6a4a5e36aac08acfa1b97814dbd6f9ea4178cc91c415b99",
   "native/macos/Icon.swift": "997fcd5201a4b42b5165fca5bfef4a249dac4a3b6445970f4a76f006779812ea",
   "native/macos/Info.plist": "a25732ce2b5b00623870f9761e921186effd2bdc65c94d00a0de3903bc4fd0c5",
-  "native/macos/main.swift": "27b2460605b6d4210bac1b876fff0517140f0bb37274b25dc828174e39ab07be",
+  "native/macos/main.swift": "a9e1eaabafb79a441ea0e2f68c51f88030d68d19be4d3087ce3050e20c20c70b",
   "native/macos/Sandbox.entitlements": "a3458dabaae46d815f7cb0381dcb0e7f0be51ec8f0e54c64d03274883023676f",
   "native/windows/App.cs": "1d64863908aaf851df1f655d286818bd4b75ec62f29e1a85593c172c728c3996",
   "native/windows/App.manifest": "d5b595498aa3d48287033d594db3861af593c2eeaacb92129b41ef9a9ead44c0",

@@ -45,17 +45,22 @@ import Foundation
         window.setFrameAutosaveName("TraceGardenEditor")
         window.isReleasedWhenClosed = false
         installMenus()
-        web.loadFileURL(entry, allowingReadAccessTo: entry)
+        window.makeKeyAndOrderFront(nil)
+        web.loadFileURL(entry, allowingReadAccessTo: entry.deletingLastPathComponent())
         if CommandLine.arguments.contains("--self-test") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 55) { exit(3) }
+            print("Testing bundled editor")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 55) { [self] in
+                print("Timed out. Loading:",web.isLoading,"progress:",web.estimatedProgress)
+                exit(3)
+            }
             return
         }
-        window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard CommandLine.arguments.contains("--self-test") else { return }
+        print("Navigation complete. Checking RC response and FZZ import.")
         let test = """
         const q = Signals.example()
         const a = Engine.analyze(q)
@@ -80,6 +85,28 @@ import Foundation
                 exit(1)
             }
         }
+    }
+
+    private func navigationError(_ error: Error) {
+        if CommandLine.arguments.contains("--self-test") {
+            print("Navigation failed", error)
+            exit(4)
+        }
+        let alert = NSAlert(error: error)
+        alert.runModal()
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        navigationError(error)
+    }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        navigationError(error)
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if CommandLine.arguments.contains("--self-test") {
+            print("Content process terminated")
+            exit(5)
+        }
+        webView.reload()
     }
 
     private func installMenus() {
@@ -142,7 +169,10 @@ import Foundation
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        let local = action.targetFrame?.isMainFrame == true && action.request.url?.standardizedFileURL == entry.standardizedFileURL
+        let url = action.request.url
+        let local = action.targetFrame?.isMainFrame == true && url?.isFileURL == true &&
+            url?.resolvingSymlinksInPath().standardizedFileURL.path == entry.resolvingSymlinksInPath().standardizedFileURL.path
+        if CommandLine.arguments.contains("--self-test") { print("Bundle entry allowed",local) }
         decisionHandler(local ? .allow : .cancel)
     }
     private func valid(_ text: String, _ allowed: Set<String>) -> Bool {
