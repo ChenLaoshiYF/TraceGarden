@@ -95,7 +95,7 @@
   }
 
   function analyze(project) {
-    const response = {nets:[],pinNet:dict(),readings:dict(),issues:[],ok:false};
+    const response = {nets:[],pinNet:dict(),readings:dict(),issues:[],unmodeled:[],ok:false};
     try {
       const {parts,wires} = project;
       const model = indexProject(project);
@@ -137,6 +137,7 @@
       while (cursor < result.length) {
         const code = result[cursor++], i = result[cursor++], detail = result[cursor++];
         const id = code === 9 || code === 10 ? '' : (code >= 4 && code <= 6 ? wires : parts)[i].id;
+        if(code===1)response.unmodeled.push(id);
         const [level,label] = explanations[code];
         response.issues.push(problem(label(detail),id,level));
       }

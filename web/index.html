@@ -17,6 +17,7 @@
 <div id="ribbon">
  <nav id="views"></nav>
  <div id="commands">
+  <button data-do="desk" style="color:#075bb5;font-weight:650">工程分析</button>
   <button data-do="open"><i data-icon="folder"></i>打开</button>
   <button data-do="examples">示例库</button>
   <button data-do="bom"><i data-icon="list"></i>物料清单</button>
@@ -34,7 +35,7 @@
  </section>
  <aside id="library">
  <div class="panelhead"><h2>元件库</h2><button style="margin-left:auto;margin-right:6px" data-do="bins" title="Fritzing 元件箱"><i data-icon="box"></i></button><button data-do="newpart" title="新建自定义元件"><i data-icon="plus"></i></button></div>
- <label id="find"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索元件或型号" autocomplete="off"><kbd>/</kbd></label>
+ <label id="find"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索 / pin:接地 / pins:4-8" title="按名称搜索，或输入 pin:复位、pins:4-8" autocomplete="off"><kbd>/</kbd></label>
  <div class="seg" id="categories"></div>
  <div class="scroll" id="catalog"></div>
  <div class="bottom"><button data-do="open"><i data-icon="folder"></i>打开工程 / 导入元件</button></div>

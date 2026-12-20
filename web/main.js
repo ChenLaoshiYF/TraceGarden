@@ -19,7 +19,7 @@ async function act(k){
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
-  compare:comparePart,
+  desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
   programs:()=>{
    modal('程序示例 · '+PROGRAMS.length+' 份','<p>来自 Fritzing Creator Kit。选择名称查看源码。PDE 为 Processing 程序，仅供阅读。导入 INO 将替换当前代码，可撤销。</p><select id="programs">'+PROGRAMS.map(([path],i)=>'<option value="'+i+'">'+(path.includes('kit-de')?'DE':'EN')+' · '+esc(path.split('/').at(-1))+'</option>').join('')+'</select><textarea readonly id="sourcePreview" rows="12" style="margin-top:10px;font:12px/1.6 Consolas,monospace"></textarea><button class="primary wide" data-do="useProgram">使用此 INO 程序</button>');
@@ -51,7 +51,7 @@ async function act(k){
    if(running){
     if(!analysis.ok||!Object.keys(analysis.readings).length)showChecks();
     else if(innerWidth<=1050||view==='code')readouts();
-    else show('直流仿真已启动 · 改动会实时重算')
+    else show(analysis.unmodeled.length?'部分模型 · '+analysis.unmodeled.length+' 个元件按开路处理':'直流仿真已启动 · 改动会实时重算')
    }
   },
   toggleSwitch:()=>{if(p?.type==='switch')commit(()=>p.value=p.value?0:1)},
@@ -65,7 +65,7 @@ async function act(k){
    if(noteAt){addPart(template('note',t),noteAt);noteAt=null}
    else commit(()=>project.name=t)
   },
-  newpart:()=>modal('新建元件','<p>按引脚顺序输入名称，用逗号分隔。将生成通用双排封装，可导出为 FZPZ。</p><input id="customName" maxlength="90" placeholder="元件名"><textarea id="customPins" rows="4" style="margin-top:10px" placeholder="VCC, IN, OUT, GND"></textarea><button class="wide primary" data-do="makePart">添加到元件库与画布</button>'),
+  newpart:()=>modal('新建元件','<p>按引脚顺序输入名称，用逗号分隔。将生成通用双排封装，可导出为 FZPZ。</p><input id="customName" maxlength="90" placeholder="元件名"><label><input type="checkbox" id="useTable"> 解析数据表（每行脚号、名称，用逗号或 Tab 分隔，连续编号从 1 开始）</label><textarea id="customPins" rows="4" style="margin-top:10px" placeholder="VCC, IN, OUT, GND"></textarea><button class="wide primary" data-do="makePart">添加到元件库与画布</button>'),
   makePart:()=>{customPart();$('#modal').close()},
   open:async()=>{if(window.traceFiles)await importFile(await window.traceFiles.open());else $('#pick').click()},
   bom:()=>modal('物料清单',bomRows().slice(1).map(([ids,n,name,val])=>row(ids,`<b>${esc(name)} · ${esc(val)} × ${n}</b>`)).join('')+action('csv','out','导出 CSV'))

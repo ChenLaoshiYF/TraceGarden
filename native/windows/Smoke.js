@@ -37,6 +37,11 @@
       const pins = pinPositions(project,'pcb');
       const issues = Engine.check(computed,pins,analysis);
       check(!issues.length && computed.wires.length===4 && computed.wires.every(w=>!w.unrouted),'routing');
+      await act('desk')
+      check(document.querySelectorAll('.thermal span').length===16,'board traffic grid')
+      const trial=Engineering.experiment(computed,'VCC1','R1','LED1',5,42)
+      check(trial.samples.length===128 && Math.abs(trial.grid[3][3]-1000*after)<1e-7,'tolerance sweep')
+      document.querySelector('#modal').close()
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');

@@ -64,7 +64,7 @@ async function run(){
   assert.deepEqual(await read(()=>project),JSON.parse(saved));
   await page.reload();assert.deepEqual(await read(()=>project),JSON.parse(saved));
   console.log('drag, connect, rotation, deletion, undo, redo, save, import and autosave OK');
-  await click('#file');await click('[data-do=examples]');await page.fill('#findDemo','Button.fzz');await click('[data-demo]');
+  await click('#file');await click('#popup [data-do=examples]');await page.fill('#findDemo','Button.fzz');await click('[data-demo]');
   await page.waitForFunction(()=>project.original);
   await click('dialog [data-do=close]');
   assert.ok((await download('original')).equals(fs.readFileSync(path.join(__dirname,'../data/sketches/core/Button.fzz'))));

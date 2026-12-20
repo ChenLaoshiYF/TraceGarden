@@ -1,10 +1,16 @@
 # TraceGarden · 迹光 EDA
 
-**0.4**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.5**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.4-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.4-Android.apk?raw=true)　·　[版本验收](docs/04.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.5-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.5-Android.apk?raw=true)　·　[版本验收](docs/05.md)　·　[格式支持](docs/formats.md)
 
 ![布线层、网格、属性与设计检查](docs/images/pcb04.png)
+
+## 工程分析
+
+在命令栏或工程菜单打开「工程分析」。七个工作页覆盖原型接线、板图、公差仿真、测试巡检、采购备料、网络审查和器件核对。先在「网络审查」查看候选板框尺寸和未布线数，再决定是否应用。巡检与采购数据需点「记录到工程」并另存工程文件。
+
+[构建与验收环境](docs/build05.md) · [逐项功能边界](docs/05.md) · [124 份原件批量审查结果](docs/corpus05.json)
 
 ## 从电路到双层板
 

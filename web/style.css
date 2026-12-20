@@ -133,3 +133,28 @@ h2{font-size:13px;font-weight:650}
 @media(max-width:860px){#quickRoute{display:flex;color:var(--mint);font-size:12px;padding:0 6px;height:30px}}
 body.collapsed #tools{padding-right:54px}
 body.collapsed #inspectToggle{top:2px;right:6px;height:33px}
+#modal:has(#desk){width:min(96vw,1040px)}
+#deskTabs,.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+#deskTabs{border-bottom:1px solid #dae3ef;gap:0;margin-top:0}
+#deskTabs .active{background:#edf6ff;color:#075bb5;box-shadow:inset 0 -3px #1469bd}
+#desk .op{background:#195eaa;color:white;font-size:12px;height:33px}
+#desk .op:hover{background:#134579}
+#desk .bar label,#desk td label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#desk input:not([type=checkbox]),#desk select{width:105px;padding:6px;background:white;font:13px 'Segoe UI',sans-serif}
+#desk .bar input[type=range]{width:230px}
+#desk .tableBox{overflow:auto;max-height:42vh;border:1px solid var(--rule)}
+#desk table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+#desk th{position:sticky;top:0;z-index:1;background:#e7eff7}
+#desk td,#desk th{padding:7px 10px;border-bottom:1px solid #dde5ee;text-align:left}
+#desk tr:nth-child(even){background:#f6f9fc}
+#desk strong,#deskError:not(:empty){display:block;padding:9px 12px;margin:10px 0;background:#ecf5ff;color:#1257a5}
+#deskError:not(:empty){background:#fff0dc;color:#963a17}
+#desk .heat{display:block;padding:8px;text-align:right}
+#desk svg{display:block;width:100%;max-height:38vh;margin:10px auto}
+.boardCharts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.hist,.thermal{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:10px 0}
+.hist{grid-template-columns:repeat(16,1fr)}
+.hist span,.thermal span{text-align:center;line-height:28px;font:12px/28px Consolas,monospace}
+.hist span{line-height:118px}
+@media(max-width:740px){.boardCharts{grid-template-columns:1fr}.bar{gap:5px}#deskTabs button{padding:0 6px;font-size:12px}#desk .tableBox{max-height:36vh}#modal:has(#desk) #content{padding:6px 10px 12px}}
+#liveProbes,.partialModel{padding:10px;margin:8px 0;background:#e9f3ff;color:#0a5395;font-size:12px}.partialModel{background:#fff2db;color:#894302;overflow-wrap:anywhere}

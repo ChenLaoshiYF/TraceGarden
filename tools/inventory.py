@@ -1,0 +1,37 @@
+"""Check the release inputs and the exact packaged binaries without credentials."""
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def digest(root, path):
+    data = path.read_bytes()
+    if path.relative_to(root).parts[0] != 'data' and path.suffix.lower() not in ('.apk','.msi','.ico','.png') and b'\0' not in data:
+        data = data.replace(b'\r\n', b'\n')
+    return hashlib.sha256(data).hexdigest()
+
+def inspect(root, inventory):
+    missing, changed = [], []
+    for name, expected in inventory.items():
+        path = root / name
+        if not path.is_file():
+            missing.append(name)
+        elif digest(root, path) != expected:
+            changed.append(name)
+    return missing, changed
+
+def manifest(root):
+    files = [root / name for name in ('NOTICE.md','LICENSE.CC-BY-SA','LICENSE.GPL3','mcp/server.cjs',
+                                      'tools/build.py','tools/inventory.py','core/Cargo.toml','core/Cargo.lock')]
+    for folder in ('web','core/src','data','harmony','native','packages'):
+        files.extend(p for p in (root / folder).rglob('*') if p.is_file() and
+                     '__pycache__' not in p.parts and p.suffix not in ('.pyc','.keystore','.jks','.p12','.pem','.pfx'))
+    return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
+
+if __name__ == '__main__':
+    inventory = json.loads((ROOT/'docs/files05.json').read_text('utf8'))
+    missing, changed = inspect(ROOT, inventory)
+    print('Files',len(inventory),'Missing',missing,'Modified',changed)
+    if missing or changed:
+        raise SystemExit(1)

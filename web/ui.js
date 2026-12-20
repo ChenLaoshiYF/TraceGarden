@@ -97,7 +97,7 @@ function library(){
  else if(cat!=='常用'||text)rows.push(...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
  if(cat==='收藏'&&currentBin)rows.push(...currentBin.parts.filter(p=>!byModule.has(p.moduleId)));
  if(cat==='收藏')rows=rows.filter(d=>favorites.includes(libKey(d)));
- if(text)rows=rows.filter(p=>[p.name,p.type,p.moduleId,p.family,p.file,...(p.tags||[])].join(' ').toLowerCase().includes(text));
+ if(text)rows=rows.filter(libraryMatch(text));
  listed=rows.slice(0,pageSize).map(d=>d.type?d:fromRecord(d));
  $('#catalog').innerHTML=`<div class="group"><span>${text?'检索结果':cat==='分组'?esc(currentBin.name.slice(0,18)):cat==='常用'?'基础元件':cat==='全部'?'可添加元件':'我的收藏'}</span><span>${rows.length}</span></div><div class="tiles">`+listed.map((p,i)=>{
   const on=favorites.includes(libKey(p));
@@ -148,6 +148,18 @@ function details(){
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
+ if(running){
+  const records=project.workshop?.inspection?.records
+  if(records){
+   const live=analysis.nets.map(n=>{
+    const rec=records[n.pins.slice().sort().join('|')]
+    if(!rec||!n.pins.includes(rec.probe))return ''
+    return row(rec.probe+' · '+n.id,'<b>'+esc(Number.isFinite(n.voltage)?unit(n.voltage,'V'):'无读数')+'</b>')
+   }).join('')
+   if(live)html='<section id="liveProbes"><b>固定探针 · 仿真电压</b>'+live+'</section>'+html
+  }
+  if(analysis.unmodeled.length)html='<div class="partialModel">部分模型 · '+analysis.unmodeled.length+' 个元件按开路处理</div>'+html
+ }
  $('#details').innerHTML=html;
  const num=problems.filter(t=>t.level!=='info').length;
  $('#checker').innerHTML=`<button data-do="check" class="${num?'warn':''}">${icon('check')}${num?'检查 · '+num+' 项待处理':'检查 · 未发现异常'}${icon('right',15)}</button>`
@@ -164,7 +176,7 @@ function refresh(){
  $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid);
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';
- $('#hint').textContent=routeStart?'点空白加折点 · 点引脚完成':running?'直流工作点 · '+(analysis.ok?'已求解':'查看检查结果'):tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'点引脚连线 · 滚轮缩放';
+ $('#hint').textContent=routeStart?'点空白加折点 · 点引脚完成':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'点引脚连线 · 滚轮缩放';
  details();draw()
 }
 function action(key,ico,name,desc=''){
@@ -173,13 +185,13 @@ function action(key,ico,name,desc=''){
 function menu(){
  const a=$('#file').getBoundingClientRect(),m=$('#popup');
  m.hidden=!m.hidden;m.style.left=Math.min(a.left,innerWidth-235)+'px';m.style.top=(a.bottom+8)+'px';
- m.innerHTML=action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
+ m.innerHTML=action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
 }
 function showChecks(){
  modal('设计检查 · '+vNames[view],(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
 }
 function readouts(){
- modal('直流工作点',Object.entries(analysis.readings).map(([id,r])=>row(id,`<b>${unit(r.voltage,'V')}　${unit(r.current,'A')}　${unit(r.power,'W')}</b>`)).join('')+'<p>电流正方向为第一脚到第二脚。二极管与 LED 使用近似模型，读数供学习参考。无模型的元件按开路处理。</p>'+action('check','check','查看设计检查'))
+ modal(analysis.unmodeled.length?'直流工作点 · 部分模型':'直流工作点',Object.entries(analysis.readings).map(([id,r])=>row(id,`<b>${unit(r.voltage,'V')}　${unit(r.current,'A')}　${unit(r.power,'W')}</b>`)).join('')+'<p>电流正方向为第一脚到第二脚。二极管与 LED 使用近似模型，读数供学习参考。无模型的元件按开路处理。</p>'+action('check','check','查看设计检查'))
 }
 function changeField(key,input){
  const p=component(),w=wire(),text=input.value.trim();
@@ -207,7 +219,7 @@ function changeField(key,input){
  })
 }
 function customPart(){
- const n=$('#customName').value.trim(),pins=$('#customPins').value.split(/[,，\n]/).map(s=>s.trim()).filter(Boolean);
+ const n=$('#customName').value.trim(),pins=$('#useTable').checked?importPinTable($('#customPins').value):$('#customPins').value.split(/[,，\n]/).map(s=>s.trim()).filter(Boolean);
  if(!n||!pins.length||pins.length>256)throw Error('请填写元件名和 1–256 个引脚。');
  const p=template('custom',n,pins);registerPart(p)
 }
@@ -219,7 +231,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.4 · 工作区指南',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.5 · 工作区指南',`<h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。点一个引脚开始接线，在空白处添加折点，再点另一引脚完成。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

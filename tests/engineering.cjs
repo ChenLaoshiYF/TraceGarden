@@ -1,0 +1,77 @@
+const assert=require('node:assert/strict')
+const path=require('node:path')
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
+ try{
+  const p=await b.newPage()
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
+  const result=await p.evaluate(()=>{
+   const ok=(v,msg)=>{if(!v)throw Error(msg)}
+   const fail=f=>{let caught=false;try{f()}catch{caught=true}ok(caught,'missing rejection')}
+   const E=Engineering
+   fail(()=>importPinTable('1,A\n3,B'))
+   fail(()=>importPinTable('1,A\n1,C'))
+   ok(importPinTable('Pin,Name\n2,B\n1,A').join()==='A,B','sort pins')
+   ok(libraryMatch('pin:复位')(standard.find(p=>p.name==='NE555')),'alias')
+   ok(libraryMatch('pins:4-8')({pins:Array(8)})&&!libraryMatch('pins:4-8')({pins:Array(9)}),'range')
+   ok(bandCandidates([1,0,0,1,1])[0].ohms===1000,'5 bands')
+   ok(bandCandidates([10,2,0,1])[0].ohms===1000,'reverse')
+   ok(bandCandidates([1,0,1,2]).length===2,'ambiguous')
+   ok(bandCandidates([0,0,0,0]).length===0,'invalid')
+   const q=demo(2),base=JSON.stringify(q)
+   const c=conductive(q),trial=E.experiment(c,'BT1','R1','R1',10,88)
+   for(const [v,r,i] of trial.samples)ok(Math.abs(1000*v/(r+2000)-i)<1e-8,'sample')
+   trial.grid.forEach((row,j)=>row.forEach((current,i)=>ok(Math.abs(current-1000*trial.x[i]/(trial.y[j]+2000))<1e-8,'grid')))
+   const result=E.board(c)
+   ok(result.zones.reduce((a,b)=>a+b)===6,'density')
+   const pos=pinPositions(q,'pcb')
+   const length=q.wires.reduce((sum,w)=>{
+    const a=[pos[w.a],...w.pcb,pos[w.b]]
+    for(let i=1;i<a.length;i++)sum+=.254*Math.hypot(a[i].x-a[i-1].x,a[i].y-a[i-1].y)
+    return sum
+   },0)
+   ok(Math.abs(length-result.traffic.reduce((a,b)=>a+b))<1e-7,'wire length conservation')
+   const [before,after]=E.rotation(c,'R1')
+   ok(Math.abs(before-after)>.1,'rotation')
+   ok(JSON.stringify(q)===base,'mutation')
+   const crossed=demo(2)
+   crossed.wires=[{a:'R1:0',b:'R2:1',bb:[]},{a:'R1:1',b:'R2:0',bb:[]}]
+   const plan=E.assembly(crossed,10)
+   ok(plan.score===100&&plan.intersections===1,'occlusion')
+   const initial=E.plan(c,Engine.analyze(c))
+   ok(initial.length===3&&initial.every(n=>n.pairs.length===1),'test plan')
+   const alt=demo(2);alt.wires[0].unrouted=true
+   ok(E.review(alt).findings.some(f=>f.message==='未布线'),'unrouted')
+   return [trial.samples.length,trial.grid.flat().length]
+  })
+  assert.deepEqual(result,[128,49])
+  await p.fill('#query','pin:复位')
+  assert.match(await p.innerText('#catalog'),/NE555/)
+  await p.fill('#query','pins:8-8')
+  assert.equal(await p.evaluate(()=>listed.every(p=>p.pins.length===8)&&listed.length>1),true)
+  await p.click('[data-do=newpart]')
+  await p.fill('#customName','SensorX');await p.check('#useTable')
+  await p.fill('#customPins','编号,名称\n3,GND\n1,VCC\n2,OUT')
+  await p.click('[data-do=makePart]')
+  assert.deepEqual(await p.evaluate(()=>component().pins),['VCC','OUT','GND'])
+  await p.evaluate(()=>act('run'))
+  assert.ok(await p.locator('.partialModel').count()>0)
+  await p.evaluate(()=>act('demo1'))
+  await p.evaluate(()=>act('optimize'))
+  assert.ok(await p.locator('#ranks .line').count()>1)
+  await p.evaluate(async()=>{document.querySelector('#modal').close();await openDemo(EXAMPLES.findIndex(x=>x[0].endsWith('/simple_led.fzz')));document.querySelector('#modal').close()})
+  const before=await p.evaluate(()=>JSON.stringify(project))
+  await p.click('#commands [data-do=desk]');await p.click('[data-page="5"]');await p.click('#fixPcb')
+  assert.equal(await p.evaluate(()=>JSON.stringify(project)),before)
+  await p.click('#commitPcb')
+  assert.equal(await p.evaluate(()=>Engine.check(computed,pinPositions(project,'pcb'),analysis).length),0)
+  await p.evaluate(()=>undo())
+  assert.equal(await p.evaluate(()=>JSON.stringify(project)),before)
+  assert.deepEqual(errors,[])
+  console.log('PASS pin imports, search, bands, 177 analytic DC checks, lengths, rotation, occlusion, test plan and ranking')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
