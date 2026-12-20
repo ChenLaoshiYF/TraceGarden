@@ -1,3 +1,13 @@
+# TraceGarden 0.2 · 迹光 EDA
+
+[Windows 安装包](packages/TraceGarden-0.2-Windows-x64-Setup.msi) · [Android 安装包](packages/TraceGarden-0.2-Android.apk) · [新版说明和兼容性](docs/0.2.md) · [150 项提案](docs/ideas.md)
+
+![工程界面](docs/images/workbench.png)
+
+---
+
+## 0.1 历史记录
+
 # 迹光 TraceGarden
 
 **0.1 本地审阅版** · 中文电路编辑器 · Windows x64 / 离线 HTML / HarmonyOS 工程
@@ -65,3 +75,4 @@ node tests/compat-bin.cjs data/bins
 ```
 
 另见[直流引擎](docs/engine.md)、[参数扫描](docs/sweep.md)、[工程交换与损失统计](docs/compat.md)、[PCB 输出](docs/pcb-preview.md)和[上游来源](NOTICE.md)。本地审阅包不含 GitHub 仓库、上传脚本、账号或签名材料。
+
