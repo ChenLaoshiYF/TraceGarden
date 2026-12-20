@@ -19,7 +19,7 @@ async function act(k){
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
-  linked:Linked.open,transfer:Transfer.open,signals:Signals.open,demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
+  resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
   programs:()=>{
    modal('程序示例 · '+PROGRAMS.length+' 份','<p>来自 Fritzing Creator Kit。选择名称查看源码。PDE 为 Processing 程序，仅供阅读。导入 INO 将替换当前代码，可撤销。</p><select id="programs">'+PROGRAMS.map(([path],i)=>'<option value="'+i+'">'+(path.includes('kit-de')?'DE':'EN')+' · '+esc(path.split('/').at(-1))+'</option>').join('')+'</select><textarea readonly id="sourcePreview" rows="12" style="margin-top:10px;font:12px/1.6 Consolas,monospace"></textarea><button class="primary wide" data-do="useProgram">使用此 INO 程序</button>');
@@ -55,6 +55,16 @@ async function act(k){
    }
   },
   toggleSwitch:()=>{if(p?.type==='switch')commit(()=>p.value=p.value?0:1)},
+  holdPart:()=>commit(()=>{p.placeLock=!p.placeLock}),
+  snapEdge:()=>commit(()=>Layout.edgeSnap(project,p)),
+  holdNet:()=>{
+   const group=project.wires.filter(t=>analysis.pinNet[t.a]===analysis.pinNet[w.a])
+   const lock=!w.routeLock
+   if(lock&&group.some(t=>t.unrouted))throw Error('请先完成这个网络的 PCB 走线。')
+   commit(()=>{for(const t of group)t.routeLock=lock})
+  },
+  ripup:()=>{if(!w.routeLock)commit(()=>{w.unrouted=true;w.pcb=[]})},
+  reroute:()=>localRoute(w.id),fillTraces:()=>localRoute(),
   straight:()=>{if(w)commit(()=>{w[activeView()]=[];if(view==='pcb')w.unrouted=false})},
   inspectClose:()=>{document.body.classList.remove('inspect');if(innerWidth>1050)document.body.classList.add('collapsed')},
   partsToggle:()=>{document.body.classList.remove('inspect');document.body.classList.toggle('parts')},
@@ -83,7 +93,7 @@ document.addEventListener('click',e=>{
  try{
   if(d.do)runAction(d.do);
   else if(d.view){document.body.classList.remove('parts','inspect');changeView(d.view)}
-  else if(d.cat){cat=d.cat;pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0}
+  else if(d.cat){family7='';cat=d.cat;pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0}
   else if(d.star!==undefined){
    const k=libKey(listed[d.star]);favorites=favorites.includes(k)?favorites.filter(a=>a!==k):[...favorites,k];storeLocal('stars',favorites);library()
   }else if(d.add!==undefined)addPart(listed[d.add]);
@@ -110,15 +120,6 @@ stage.ondrop=e=>{
  if(e.dataTransfer.files.length)importFile(e.dataTransfer.files[0]).catch(failure);
  else{const k=e.dataTransfer.getData('text/trace-index');if(k!=='')try{addPart(listed[k],clientPt(e))}catch(err){failure(err)}}
 };
-function connect(k){
- if(!routeStart){routeStart=k;corners=[];focusNet=analysis.pinNet[k];tool='wire';refresh();return}
- const a=routeStart;
- if(a===k){cancelWire();refresh();return}
- if(project.wires.some(w=>w.a===a&&w.b===k||w.a===k&&w.b===a)){show('这两个引脚已直接相连');cancelWire();refresh();return}
- const w={id:newID('w'),a,b:k,bb:[],sch:[],pcb:[],color:colors[project.wires.length%colors.length],layer:netLayer,unrouted:view!=='pcb'};
- w[view]=corners;
- commit(()=>{project.wires.push(w);selected=w.id;cancelWire();tool='select'})
-}
 const touches=new Map();
 function pinch(){
  const [a,b]=touches.values();
@@ -133,6 +134,11 @@ function stopDrag(cancel=false){
  drag=null;refresh()
 }
 let lastTap={};
+// Legacy Android WebViews can start scrolling the parent of a nested SVG and
+// deliver pointercancel despite touch-action:none. Only the canvas owns drags.
+for(const type of ['touchstart','touchmove'])canvas.addEventListener(type,e=>{
+ if(e.cancelable)e.preventDefault()
+},{passive:false})
 canvas.addEventListener('pointerdown',e=>{
  if(e.button===2)return;
  e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
@@ -148,8 +154,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===1||tool==='hand'||spaceDown){
    drag={kind:'pan',cx,cy,x:e.clientX,y:e.clientY};return
   }
-  if(d.pin){connect(d.pin);return}
-  if(routeStart){corners.push(snap(at));pending();return}
+  if(Wiring.down(e,d,at))return
   if(tool==='note'){noteAt=at;openInput('添加注释');return}
   if(d.bend!==undefined&&wire()){
    drag={kind:'bend',start:at,obj:wire()[view][+d.bend],prev:JSON.stringify(project)};return
@@ -165,11 +170,12 @@ canvas.addEventListener('pointerdown',e=>{
      const delta=Math.hypot(at.x-a.x-t*dx,at.y-a.y-t*dy);if(delta<dist){index=i-1;dist=delta}
     }
     commit(()=>{w[view].splice(index,0,snap(at));if(view==='pcb')w.unrouted=false})
-   }
+   }else if(wire())drag=Wiring.segment(wire(),at)
    return
   }
   if(d.part){
    choose(d.part);const p=component();
+   if(double&&(p.generator||p.scope)){runAction('instruments');return}
    if(double&&p.type==='switch'){runAction('toggleSwitch');return}
    drag={kind:'move',start:at,x:p[view].x,y:p[view].y,obj:p[view],prev:JSON.stringify(project)};return
   }
@@ -187,7 +193,7 @@ canvas.onpointermove=e=>{
  }
  const a=clientPt(e);pointer=a;
  $('#coordinates').textContent=view==='pcb'?`X ${((a.x-project.board.x)*.254).toFixed(2)}   Y ${((project.board.h-a.y+project.board.y)*.254).toFixed(2)} mm`:`X ${Math.round(a.x)}   Y ${Math.round(a.y)}`;
- if(!drag){if(routeStart)pending();return}
+ if(!drag){if(routeStart)Wiring.move(e,a);return}
  if(drag.kind==='pan'){
   cx=drag.cx-(e.clientX-drag.x)/scale;cy=drag.cy-(e.clientY-drag.y)/scale;hasFit=false
  }else{
@@ -195,12 +201,14 @@ canvas.onpointermove=e=>{
   if(!drag.moved&&Math.hypot(dx,dy)*scale<4)return;
   const target=drag.kind==='move'?{x:drag.x+dx,y:drag.y+dy}:a;
   const pt=e.altKey?{x:Math.round(target.x),y:Math.round(target.y)}:snap(target,component());
-  Object.assign(drag.obj,pt);drag.moved=true
+  if(drag.kind==='segment')Wiring.shift(drag,pt)
+  else Object.assign(drag.obj,pt)
+  drag.moved=true
  }
  draw()
 };
-canvas.onpointerup=e=>{touches.delete(e.pointerId);if(drag)stopDrag()};
-canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(drag)stopDrag(true)};
+canvas.onpointerup=e=>{touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
+canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(routeStart){cancelWire();tool='select';refresh()}if(drag)stopDrag(true)};
 canvas.oncontextmenu=e=>{e.preventDefault();cancelWire();tool='select';refresh()};
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017),clientPt(e))},{passive:false});
 document.addEventListener('keydown',e=>{
@@ -210,6 +218,8 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select')){if(k==='enter'&&e.target.tagName==='INPUT')e.target.blur();return}
  if(e.target.matches('[data-add]')&&k==='enter'){e.target.click();return}
  if(k==='escape'){cancelWire();tool='select';if(drag)stopDrag(true);$('#popup').hidden=true;document.body.classList.remove('inspect','parts');refresh();return}
+ if(routeStart&&(k==='backspace'||ctrl&&k==='z')){e.preventDefault();Wiring.back();return}
+ if(routeStart&&k===' '){e.preventDefault();Wiring.flipSide();return}
  if(ctrl){
   const a=({s:'save',o:'open',n:'blank',d:'copy',z:e.shiftKey?'redo':'undo',y:'redo'})[k];
   if(a){e.preventDefault();runAction(a)}return

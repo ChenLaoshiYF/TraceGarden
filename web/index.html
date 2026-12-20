@@ -19,6 +19,7 @@
  <div id="commands">
   <button data-do="desk" style="color:#075bb5;font-weight:650">工程分析</button>
   <button data-do="open"><i data-icon="folder"></i>打开</button>
+  <button data-do="instruments">示波器 / 信号源</button>
   <button data-do="signals"><i data-icon="bolt"></i>信号分析</button>
   <button data-do="linked">交叉探查</button>
   <button data-do="examples">示例库</button>
@@ -39,7 +40,7 @@
  <div class="panelhead"><h2>元件库</h2><button style="margin-left:auto;margin-right:6px" data-do="bins" title="Fritzing 元件箱"><i data-icon="box"></i></button><button data-do="newpart" title="新建自定义元件"><i data-icon="plus"></i></button></div>
  <label id="find"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索 / pin:接地 / pins:4-8" title="按名称搜索，或输入 pin:复位、pins:4-8" autocomplete="off"><kbd>/</kbd></label>
  <div class="seg" id="categories"></div>
- <div class="scroll" id="catalog"></div>
+ <div id="groups7"></div><div class="scroll" id="catalog"></div>
  <div class="bottom"><button data-do="open"><i data-icon="folder"></i>打开工程 / 导入元件</button></div>
  </aside>
  <aside id="properties">
@@ -54,7 +55,7 @@
 <div id="popup" hidden></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="modal"><div class="panelhead"><h2></h2><button data-do="close" title="关闭"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
-<input type="file" id="pick" accept=".tgarden,.json,.fz,.fzz,.fzp,.fzpz,.fzb,.fzbz,.ino,.kicad_pcb,.kicad_sch,.brd,.sch,.cir,.sp,.spice,.net,.asc,.json,.gbr,.gtl,.gbl,.gko,.gm1,.gts,.gbs,.gto,.gbo,.drl,.jpg,.png,.jpeg,.webp" hidden>
+<input type="file" id="pick" accept=".tgarden,.json,.fz,.fzz,.fzp,.fzpz,.fzb,.fzbz,.ino,.ms10,.ms11,.ms12,.ms13,.ms14,.ms15,.ms16,.ms17,.ms18,.ms19,.kicad_pcb,.kicad_sch,.brd,.sch,.cir,.sp,.spice,.net,.asc,.json,.gbr,.gtl,.gbl,.gko,.gm1,.gts,.gbs,.gto,.gbo,.drl,.jpg,.png,.jpeg,.webp" hidden>
 <noscript>请使用支持 JavaScript 和 WebAssembly 的浏览器。</noscript>
 <script>/*DATA*/</script>
 <!--SCRIPTS-->

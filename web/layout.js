@@ -123,6 +123,50 @@
       across+=r.depth+gap+12;
     }
   }
+  function frozen(q){
+    const ids=new Set(q.parts.filter(p=>p.placeLock).map(p=>p.id))
+    for(const w of q.wires)if(w.routeLock){
+      ids.add(partId(w.a));ids.add(partId(w.b))
+    }
+    return ids
+  }
+  function localBoard(q,items,locked){
+    const b=q.board,occupied=[],edge=10
+    const store=a=>occupied.push({x:a.p.pcb.x,y:a.p.pcb.y,w:a.w,h:a.h})
+    items.filter(a=>locked.has(a.p.id)).forEach(store)
+    const rest=items.filter(a=>!locked.has(a.p.id)&&a.p.type!=='note').sort((a,b)=>b.h-a.h||b.w-a.w)
+    let budget=3000000
+    for(const a of rest){
+      let found=false
+      for(let y=b.y+a.h+edge;y<=b.y+b.h-edge-a.h;y+=10){
+        if(--budget<0)throw Error('局部布局规模过大，请减少器件数。')
+        let x=b.x+a.w+edge
+        while(x<=b.x+b.w-edge-a.w){
+          if((budget-=occupied.length+1)<0)throw Error('局部布局超过计算量限制。')
+          const hit=occupied.find(o=>Math.abs(o.y-y)<o.h+a.h+8&&Math.abs(o.x-x)<o.w+a.w+8)
+          if(!hit){Object.assign(a.p.pcb,{x,y});store(a);found=true;break}
+          x=hit.x+hit.w+a.w+8
+        }
+        if(found)break
+      }
+      if(!found)throw Error('在固定位置周围放不下 '+a.p.id+'，请扩大板框或解锁。')
+    }
+    for(const w of q.wires)if(!w.routeLock){w.pcb=[];w.unrouted=true}
+    delete q.busRoutes
+    return {message:'已固定 '+locked.size+' 个元件，局部重排 '+rest.length+' 个。请重新布线并检查净距。'}
+  }
+  function edgeSnap(q,p){
+    if(!p||!p.pins.length||frozen(q).has(p.id))throw Error('请先解锁元件和对应走线。')
+    const b=q.board,pos=p.pcb,pins=Object.values(pinPositions({parts:[p]},'pcb'))
+    const x=pins.map(t=>t.x-pos.x),y=pins.map(t=>t.y-pos.y)
+    const l=b.x+6-Math.min(...x),r=b.x+b.w-6-Math.max(...x),t=b.y+6-Math.min(...y),d=b.y+b.h-6-Math.max(...y)
+    if(l>r||t>d)throw Error('板框小于焊盘跨度。')
+    const [axis,v]=[['x',l],['x',r],['y',t],['y',d]].sort(([a,u],[b,v])=>Math.abs(pos[a]-u)-Math.abs(pos[b]-v))[0]
+    pos[axis]=v;pos.x=Math.min(r,Math.max(l,pos.x));pos.y=Math.min(d,Math.max(t,pos.y))
+    p.placeLock=true
+    for(const w of q.wires)if([partId(w.a),partId(w.b)].includes(p.id))w.unrouted=true
+    delete q.busRoutes
+  }
   function board(q,items) {
     const b=q.board, margin=15, gap=10;
     let area=0, min=0;
@@ -250,6 +294,7 @@
     if (!q.parts.length) return {message:'画布上还没有元件。'};
     const items=graph(q,v,compact);
     if(v==='pcb') {
+      const locked=frozen(q);if(locked.size)return localBoard(q,items,locked);
       const expanded=board(q,items);
       return {message:(expanded?'已扩大板框并整理元件':'已整理 PCB 元件')+'，请重新布线并检查。'};
     }
@@ -257,5 +302,5 @@
     traces(q,items,v);
     return {message:'已整理当前视图的 '+items.length+' 个对象，保留引脚连接。'};
   }
-  window.Layout={arrange};
+  window.Layout={arrange,edgeSnap,frozen};
 })();

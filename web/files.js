@@ -18,7 +18,7 @@ async function importFile(file){
  if(/\.fzbz?$/i.test(file.name)){
   const bin=await Fritzing.bin(file);
   if(!bin.parts.length)throw Error('此分组中没有可解析的带引脚元件。');
-  currentBin=bin;cat='分组';pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0;
+  family7='';currentBin=bin;cat='分组';pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0;
   document.body.classList.add('parts');document.body.classList.remove('inspect');
   show('临时分组 · '+bin.parts.length+' 个元件 · 跳过 '+bin.missing+' 项');return
  }
@@ -35,7 +35,7 @@ async function importFile(file){
    q.original={ext:file.name.toLowerCase().endsWith('.fzz')?'fzz':'fz',data:encodeBytes(await file.arrayBuffer())};
    warnings.unshift('原文件副本已保留在 .tgarden 工程内。通过导出菜单可找回未经转换的文件。')
   }else warnings.unshift('原文件超过 8 MiB，工程中未保留原件，请自行保管。');
-  if(q.sourceInfo)warnings.unshift('Fritzing 源版本 '+q.sourceInfo.version+' · 路径提示 '+q.sourceInfo.pathAlerts+' 处');
+  if(q.sourceInfo)warnings.unshift(q.sourceInfo.format+' · 版本 / Schema '+q.sourceInfo.version+(q.sourceInfo.pathAlerts?' · 路径提示 '+q.sourceInfo.pathAlerts+' 处':''));
   q.breadboard=false;replace(q);
   if(warnings.length)modal('导入完成 · 请核对',`<p>${q.parts.length} 个对象 · ${q.wires.length} 条导线</p>`+warnings.slice(0,20).map(s=>`<p>${esc(s)}</p>`).join('')+'<button class="primary wide" data-do="arrange">自动整理面包板布局</button><button class="wide" data-do="close">保留导入坐标</button>');
   return
@@ -44,7 +44,7 @@ async function importFile(file){
   const {project:q,warnings,view:v}=await Formats.read(file);
   const ext=file.name.split('.').pop().toLowerCase();
   if(file.size<=8*1024*1024)q.original={ext,data:encodeBytes(await file.arrayBuffer())};
-  if(q.sourceInfo)warnings.unshift('Fritzing 源版本 '+q.sourceInfo.version+' · 路径提示 '+q.sourceInfo.pathAlerts+' 处');
+  if(q.sourceInfo)warnings.unshift(q.sourceInfo.format+' · 版本 / Schema '+q.sourceInfo.version+(q.sourceInfo.pathAlerts?' · 路径提示 '+q.sourceInfo.pathAlerts+' 处':''));
   q.breadboard=false;replace(q);changeView(v||'pcb');
   modal('转换报告 · '+ext.toUpperCase(),'<p>'+q.parts.length+' 个对象 · '+q.wires.length+' 条逻辑线。封装与层信息需复核。编辑后可能不再显示原始走线。</p>'+warnings.slice(0,24).map(t=>'<p>'+esc(t)+'</p>').join(''));return
  }
@@ -58,7 +58,7 @@ function csvText(rows){
 }
 function bomRows(){
  const parts=new Map();
- for(const p of project.parts)if(!['note','ground'].includes(p.type)){
+ for(const p of project.parts)if(!['note','ground','junction'].includes(p.type)){
   const key=[p.name,caption(p),p.moduleId,p.type==='led'?p.color:''].join('/');
   if(!parts.has(key))parts.set(key,[[],p.name,caption(p),p.moduleId||'',p.type==='led'?p.color:'']);
   parts.get(key)[0].push(p.id)
@@ -67,15 +67,19 @@ function bomRows(){
 }
 function spice(){
  const ground=project.parts.find(p=>p.type==='ground')||project.parts.find(p=>p.type==='battery');
- if(project.parts.some(p=>p.pulse))throw Error('直流网表不支持脉冲源，请保留原工程。')
  if(!ground)throw Error('请先放置接地或电源。');
  const g=analysis.pinNet[ground.id+':'+(ground.type==='ground'?0:1)];
  const net=k=>analysis.pinNet[k]===g?'0':analysis.pinNet[k];
  const lines=['* TraceGarden DC export / LEDs approximated with piecewise linear sources'];
  for(const p of project.parts){
-  if(['note','ground'].includes(p.type))continue;
+  if(['note','ground','junction'].includes(p.type))continue;
   const a=net(p.id+':0'),b=net(p.id+':1'),v=p.value;
-  if(['npn','pnp'].includes(p.type)){
+  if(p.type==='battery'&&p.pulse){
+   const m=p.pulse
+   const params=[m.low,m.high,m.delay,m.rise,m.fall,m.width,m.period]
+   if(m.cycles)params.push(m.cycles)
+   lines.push(['V'+p.id,a,b,'DC',v,'PULSE('+params.join(' ')+')'].join(' '))
+  }else if(['npn','pnp'].includes(p.type)){
    const model='TG_'+p.id
    lines.push(['Q'+p.id,net(p.id+':2'),b,a,model].join(' '),'.model '+model+' '+p.type.toUpperCase()+' (BF='+v+')')
   }else if(p.type==='vcvs')lines.push(['E'+p.id,a,b,net(p.id+':2'),net(p.id+':3'),v].join(' '))
@@ -149,6 +153,22 @@ async function openDemo(i){
  const [n,d]=EXAMPLES[i];
  await importFile(new File([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],n.split('/').at(-1)))
 }
+function localRoute(target){
+ const moves=w=>target?w.id===target:!!w.unrouted||!!w.implicit
+ const wires=computed.wires.map(w=>({...w,routeLock:w.routeLock||(!moves(w)&&!w.implicit)}))
+ const result=Engine.route({...computed,wires},pinPositions(project,'pcb'))
+ if(result.error)throw Error(result.error)
+ const solved=computed.wires.filter(w=>moves(w)&&!w.routeLock&&result.routes[w.id])
+ if(!solved.length){show('未找到可增量布线的通路，现有走线已保留');return}
+ commit(()=>{
+  for(const w of solved){
+   const r=result.routes[w.id]
+   if(w.derived)(project.busRoutes??={})[[w.a,w.b].sort().join('|')]=r
+   else Object.assign(w,r,{unrouted:false})
+  }
+ })
+ show('已局部布线 '+solved.length+' 条，其余走线保持原位。请复核净距。')
+}
 function route(){
  if(!Engine.available)throw Error('Rust 计算核心不可用。');
  const q=Engine.route(computed,pinPositions(project,'pcb'));
@@ -156,6 +176,7 @@ function route(){
  commit(()=>{
   project.busRoutes={};
   for(const w of computed.wires){
+   if(w.routeLock)continue;
    const route=q.routes[w.id];
    if(w.derived){
     if(route)project.busRoutes[[w.a,w.b].sort().join('|')]=route;

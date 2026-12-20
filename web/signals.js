@@ -29,7 +29,7 @@ const Signals=(()=>{
 
  function astable(q){
   const a=Engine.analyze(q)
-  const parts=q.parts.filter(p=>!['note','ground'].includes(p.type)&&!isScope(p))
+  const parts=q.parts.filter(p=>!['note','ground','junction'].includes(p.type)&&!isScope(p)&&!p.msScope)
   const u=parts.find(p=>p.type==='custom'&&/555/i.test(p.moduleId+' '+p.name))
   const net=(p,i)=>a.pinNet[p.id+':'+i]
   if(!u||u.pins.length!==8)fail('需要八脚 555，支持标准无稳态 RC 拓扑。')
@@ -58,27 +58,44 @@ const Signals=(()=>{
   return {rows,f:1/period,duty:high/period,high,low}
  }
  function isScope(p){
-  return p.type==='custom'&&p.moduleId==='4ChannelV1OscilloscopeModuleID'&&p.pins.length===5
+  return p.scope||p.type==='custom'&&p.moduleId==='4ChannelV1OscilloscopeModuleID'&&p.pins.length===5
  }
 
- function network(q,probe,scale=1,pulse=false){
-  const parts=q.parts.filter(p=>!['note','ground'].includes(p.type)&&!isScope(p))
+ function network(q,probe,scale=1,pulse=false,second=null,common=null){
+  const parts=q.parts.filter(p=>!['note','ground','junction'].includes(p.type)&&!isScope(p)&&!p.msScope)
   const sources=parts.filter(p=>p.type==='battery')
-  if(sources.length!==1)fail('请选择只有一个独立电压源的 RLC 回路。')
-  const src=sources[0],a=Engine.analyze(q),node=(p,i)=>a.pinNet[p.id+':'+i]
+  const drivers=sources.filter(p=>p.generator||p.pulse)
+  if(!sources.length||sources.length>1&&drivers.length!==1)fail('请选择一个电压激励源。多电源电路需用一个函数源，其余为直流偏置。')
+  const src=drivers[0]||sources[0],a=Engine.analyze(q),node=(p,i)=>a.pinNet[p.id+':'+i]
   const pos=node(src,0),ref=node(src,1)
   if(!ref||!pos||pos===ref)fail('电源端点无效或已短接。')
   const relevant=new Set(parts.flatMap(p=>p.pins.map((_,i)=>node(p,i))))
+  if(second!==null&&![probe,second,common].every(id=>relevant.has(id)))fail('探头未接入电路，请连接 CH1、CH2 和 COM，或直接选择测量网络。')
   const unknown=a.nets.map(n=>n.id).filter(k=>relevant.has(k)&&k!==pos&&k!==ref)
   if(unknown.length>32||parts.length>256)fail('交流与上电计算限制为 32 个未知节点、256 个器件。')
   const idx=k=>k===ref?-1:k===pos?-2:unknown.indexOf(k)
   if(!unknown.includes(probe)&&![pos,ref].includes(probe))fail('请选择输出网络。')
-  const n=unknown.length,branches=[]
+  const branches=[],aux=[]
+  const rails=new Map([[ref,0]])
+  for(const p of sources)if(p!==src){
+   const a=node(p,0),b=node(p,1)
+   if(a===b||a!==ref&&b!==ref||[a,b].includes(pos))fail('偏置电源应单独连接到激励源的负端参考。')
+   rails.set(a===ref?b:a,a===ref?-p.value:p.value)
+  }
   for(const p of parts)if(p!==src){
+   if(p.opamp||p.type==='vcvs'||p.type==='battery'){
+    const pins=p.pins.map((_,i)=>node(p,i)),op=p.opamp
+    if(op&&!(rails.get(pins[3])>rails.get(pins[2])))fail(p.id+' 的 VS+ 和 VS− 应连接到已知的直流电源轨或参考端。')
+    const [a,b,c,d]=op?[pins[4],ref,pins[0],pins[1]]:pins
+    aux.push({p,i:idx(a),j:idx(b),a:idx(c),b:idx(d),last:0,lo:rails.get(pins[2]),hi:rails.get(pins[3])})
+    continue
+   }
    if(!['resistor','capacitor','inductor',...(pulse?['diode','led']:[])].includes(p.type)||p.pins.length!==2||!(p.value>0))
     fail(p.id+' 超出线性 RLC 分析范围，请使用直流/温度分析或切换至 RC 示例。')
    branches.push({i:idx(node(p,0)),j:idx(node(p,1)),type:p.type,v:p.value*(p.type==='capacitor'?scale:1),last:0})
   }
+  const n=unknown.length+aux.length
+  if(n>40)fail('信号分析未知量超过 40。')
   function step(f,dt,level=src.value,attempt=0){
    if(attempt>12)fail('脉冲回路二极管迭代未收敛。')
    const ac=f>0,m=ac?2*n:n,drive=ac?1:level,w=2*Math.PI*f
@@ -87,6 +104,24 @@ const Signals=(()=>{
     if(col>=0)a[row][col]+=x
     else if(col===-2)a[row][m]-=x*drive
    }
+   // Extra MNA rows for bias rails, controlled sources and single-pole amplifiers.
+   aux.forEach(({p,i,j,a:plus,b:minus,last},k)=>{
+    const r=unknown.length+k,op=p.opamp,tau=op?op.gain/(2*Math.PI*op.gbw):0
+    const gain=op?op.gain:p.value
+    const stamp=(row,col,v,imag=0)=>{
+     if(row<0)return
+     add(row,col,v)
+     if(ac){
+      add(n+row,col,imag)
+      if(col>=0){add(n+row,n+col,v);add(row,n+col,-imag)}
+     }
+    }
+    stamp(i,r,1);stamp(j,r,-1)
+    const memory=ac?0:tau/dt
+    stamp(r,i,1+memory,w*tau);stamp(r,j,-1-memory,-w*tau)
+    if(p.type==='battery'){if(!ac)a[r][m]+=p.value}
+    else {stamp(r,plus,-gain);stamp(r,minus,gain);a[r][m]+=memory*last}
+   })
    for(const b of branches){
     const {i,j,type,v}=b
     let g=0,s=0,h=0
@@ -117,12 +152,20 @@ const Signals=(()=>{
     }
     if(changed)return step(f,dt,level,attempt+1)
    }
+   if(!ac)for(const s of aux)if(s.p.opamp){
+    s.last=at(s.i)-at(s.j)
+    if(s.last<s.lo-1e-7||s.last>s.hi+1e-7)fail(s.p.id+' 输出超出电源轨，当前运放仅支持线性区。')
+   }
    if(!ac)for(const b of branches){
     const u=at(b.i)-at(b.j)
     if(b.type==='capacitor')b.last=u
     if(b.type==='inductor')b.last+=dt*u/b.v
    }
    const k=idx(probe)
+   if(second!==null){
+    const zero=at(idx(common))
+    return [at(k)-zero,at(idx(second))-zero]
+   }
    return [at(k),ac&&k>=0?x[n+k]:0]
   }
   return step
@@ -209,16 +252,51 @@ const Signals=(()=>{
   return q
  }
 
- function open(){
+ function bench(){
+  const q=example()
+  q.name='RC 低通 · 双通道测量'
+  Object.assign(q.parts[0],{generator:{...generatorDefault,hz:160},name:'函数信号发生器',value:0})
+  q.parts.push({...structuredClone(standard.find(p=>p.scope)),id:'XSC1',bb:pos(676,300),sch:pos(782,259),pcb:pos(415,265)})
+  for(const [i,to,color,sch] of [[0,'C1:1','#374657',[[630,284],[630,300]]],[1,'R1:0','#15997d',[[663,234],[663,68],[310,68]]],[2,'C1:0','#c47f1a',[[598,259],[598,220]]]]){
+   q.wires.push({id:'w'+(i+4),a:'XSC1:'+i,b:to,color,layer:0,bb:[[[624,378],[504,378]],[[676,399],[788,399],[788,85],[248,85]],[[728,426],[740,426],[740,230],[472,230]]][i].map(([x,y])=>({x,y})),pcb:[],sch:sch.map(([x,y])=>({x,y}))})
+  }
+  return q
+ }
+ function excitation(g,t){
+  const f=g.hz*t+g.phase/360,u=f-Math.floor(f)
+  const wave=g.shape==='square'?(u<g.duty*.01?1:-1):
+   g.shape==='triangle'?1-4*Math.abs(u-.5):g.shape==='ramp'?2*u-1:Math.sin(u*2*Math.PI)
+  return g.offset+wave*g.amplitude
+ }
+ function trace(q,ch1,ch2,com,g,cycles){
+  checkGenerator(g)
+  if(!(Number.isInteger(cycles)&&cycles>=1&&cycles<=12))fail('显示周期数应为 1–12 的整数。')
+  const run=network(q,ch1,1,true,ch2,com),rows=[],steps=800,dt=1/(steps*g.hz)
+  // Use a fixed numerical step per period. Display one sample every four steps.
+  for(let i=1;i<=steps*cycles;i++){
+   const t=i*dt,pair=run(0,dt,excitation(g,t))
+   if(i%4===0)rows.push([t,...pair])
+  }
+  return rows
+ }
+ function summary(rows){
+  return [1,2].map(i=>{
+   const y=rows.slice(-200).map(r=>r[i])
+   return {pp:Math.max(...y)-Math.min(...y),rms:Math.sqrt(y.reduce((v,y)=>v+y*y,0)/y.length)}
+  })
+ }
+ function open(initial){
   const q=computed,options=(list,key)=>list.map(([k,v])=>`<option value="${esc(k)}" ${k===key?'selected':''}>${esc(v)}</option>`).join('')
-  const hasNonlinear=q.parts.some(p=>!['note','ground','resistor','battery','capacitor','inductor'].includes(p.type))
-  const target=q.parts.find(p=>p.type==='capacitor')||q.parts.find(p=>p.type==='resistor')
-  const modes={timer:['555 振荡器','s','V','V','输出','定时电容'],pulse:['脉冲响应','s','V','V','测量点','激励'],ac:['交流幅相','Hz','dB','°','增益','相位'],step:['上电响应','s','V','V','标称值','改变电容'],temp:['温度扫描','°C','V','mA','端电压','电流'],z:['去耦阻抗','Hz','Ω','Ω','电容 A','电容 B']}
+  const hasNonlinear=q.parts.some(p=>!['note','ground','junction','resistor','battery','capacitor','inductor'].includes(p.type))
+  const target=q.parts.find(p=>p.opamp)||q.parts.find(p=>p.type==='capacitor')||q.parts.find(p=>p.type==='resistor')
+  const src=q.parts.find(p=>p.generator||p.pulse)||q.parts.find(p=>p.type==='battery'),scope=q.parts.find(p=>p.id===selected&&isScope(p))||q.parts.find(isScope)
+  const pinNet=(p,i)=>p?analysis.pinNet[p.id+':'+i]:''
+  const modes={scope:['双通道示波器','s','V','V','CH1','CH2'],timer:['555 振荡器','s','V','V','输出','定时电容'],pulse:['脉冲响应','s','V','V','测量点','激励'],ac:['交流幅相','Hz','dB','°','增益','相位'],step:['上电响应','s','V','V','标称值','改变电容'],temp:['温度扫描','°C','V','mA','端电压','电流'],z:['去耦阻抗','Hz','Ω','Ω','电容 A','电容 B']}
   const fields=(pairs)=>pairs.map(([id,key,v])=>`<label>${key}<input id="${id}" type="number" step="any" value="${v}"></label>`).join('')
   modal('信号分析',`<div id="scope" class="instrument">
-   <div class="iband"><select aria-label="分析模式" id="mode6">${options(Object.entries(modes).map(([k,m])=>[k,m[0]]),q.parts.some(p=>p.pulse)?'pulse':q.parts.some(p=>p.type==='custom'&&/555/i.test(p.moduleId+' '+p.name))?'timer':hasNonlinear?'temp':'ac')}</select><select id="probe6" aria-label="测量点"></select><button data-do="demoRC">载入 RC 示例</button><button id="csv6">导出 CSV</button></div>
-   <div id="settings6"></div><div id="notice6" role="alert"></div>
-   <div id="screen6"><div id="meter6"></div><div id="plot6"></div>
+   <div class="iband"><select aria-label="分析模式" id="mode6">${options(Object.entries(modes).map(([k,m])=>[k,m[0]]),initial==='scope'||src?.generator?'scope':q.parts.some(p=>p.pulse)?'pulse':q.parts.some(p=>p.type==='custom'&&/555/i.test(p.moduleId+' '+p.name))?'timer':hasNonlinear?'temp':'ac')}</select><select id="probe6" aria-label="测量点"></select><button data-do="demoGen" id="demoGen7">示波器示例</button><button data-do="demoRC">载入 RC 示例</button><button id="csv6">导出 CSV</button></div>
+   <div class="iband" id="channels7"></div><div id="settings6"></div><div id="notice6" role="alert"></div>
+   <div id="screen6"><div id="meter6"></div><div id="plot6"></div><div id="stats7"></div>
    <div class="iband"><button id="play6">播放</button><input type="range" min="0" max="240" aria-label="游标" id="cursor6"></div></div>
    <div class="iband"><button id="calc6" class="primary">重新计算</button><small id="model6"></small></div>
    <details><summary>叠加仪器实测数据</summary><p id="format6"></p><textarea rows="4" id="paste6" aria-label="CSV 数据"></textarea><div class="iband"><button id="attach6">叠加 CSV</button><button id="remove6">清除实测</button></div></details>
@@ -232,25 +310,55 @@ const Signals=(()=>{
    mode=pick.value
    const m=modes[mode]
    log=mode==='ac'||mode==='z';same=m[2]===m[3]
-   header=({pulse:'s,V',timer:'s,V',ac:'Hz,dB',step:'s,V',temp:'C,V',z:'Hz,ohm'})[mode]
+   header=({scope:'s,V',pulse:'s,V',timer:'s,V',ac:'Hz,dB',step:'s,V',temp:'C,V',z:'Hz,ohm'})[mode]
    $('#format6').textContent='粘贴两列数据，首行 '+header+'，横坐标递增。实测曲线使用左轴，显示当前范围内的数据。'
    extra=[];$('#paste6').value=''
    probe.hidden=mode==='z'||mode==='timer'
-   const scope=q.parts.find(isScope)
-   const pin=mode==='pulse'&&scope?analysis.pinNet[scope.id+':1']:target?analysis.pinNet[target.id+(target.type==='capacitor'?':0':':1')]:''
+   $('#demoGen7').hidden=mode!=='scope'
+   $('#channels7').innerHTML='';$('#stats7').textContent=''
+   const pin=mode==='pulse'&&scope?analysis.pinNet[scope.id+':1']:target?analysis.pinNet[target.id+(target.opamp?':4':target.type==='capacitor'?':0':':1')]:''
    probe.innerHTML=mode==='temp'?options(Object.keys(analysis.readings).map(id=>[id,id+' · '+q.parts.find(p=>p.id===id)?.name]),selected):options(analysis.nets.map(n=>[n.id,n.id+' · '+n.pins.slice(0,3).join(' ')]),pin)
-   const range=['timer','pulse'].includes(mode)?[]:mode==='temp'?[['low6','起点 °C',-20],['high6','终点 °C',85],['ppm6','电阻 ppm/°C',100],['mv6','二极管 mV/°C',-2]]:
+   const range=['scope','timer','pulse'].includes(mode)?[]:mode==='temp'?[['low6','起点 °C',-20],['high6','终点 °C',85],['ppm6','电阻 ppm/°C',100],['mv6','二极管 mV/°C',-2]]:
      mode==='step'?[['high6','终点 s',.005],['ratio6','电容倍率',2]]:
      [['low6','起点 Hz',mode==='ac'?1:1000],['high6','终点 Hz',mode==='ac'?1e5:1e9]]
    if(mode==='z')range.push(['capA6','A / nF',target?.type==='capacitor'?fmt(target.value*1e9):100],['capB6','B / nF',10],['esr6','ESR / mΩ',25],['esl6','ESL / nH',1])
    $('#settings6').innerHTML=fields(range)
-   $('#model6').textContent=({timer:'555 双电阻无稳态 · 理想阈值',pulse:'矩形脉冲 · 三周期 · 理想源 · 支持 RLC 和分段二极管 · 仅输出负端参考',ac:'单电源 RLC · 相对电源负端 · 线性小信号 · 下限 −300 dB',step:'单电源 RLC · 初始储能为零 · 后向欧拉 1200 步 · 所有电容同步变化',temp:'以 25 °C 为基准，仅修正电阻、电位器和 LED / 二极管，其余参数固定。',z:'独立元件串联 RLC 模型 · 两条曲线共用 ESR 与 ESL · 对数纵轴'})[mode]
+   if(mode==='scope'){
+    const g=src?.generator||generatorDefault,netOptions=id=>options(analysis.nets.map(n=>[n.id,n.id+' · '+n.pins.slice(0,2).join(' ')]),id)
+    probe.innerHTML=options(analysis.nets.map(n=>[n.id,'CH1  '+n.id+' · '+n.pins.slice(0,2).join(' ')]),scope?pinNet(scope,1):pinNet(src,0))
+    $('#channels7').innerHTML='<label>CH2 <select id="second7">'+netOptions(scope?pinNet(scope,2):pin)+'</select></label>'+
+     '<label>COM <select id="com7">'+netOptions(scope?pinNet(scope,0):pinNet(src,1))+'</select></label>'+
+     '<button id="saveGen7">保存到 '+esc(src?.id||'信号源')+'</button>'
+    $('#settings6').innerHTML='<label>激励波形<select id="shape7">'+options([['sine','正弦'],['square','方波'],['triangle','三角'],['ramp','锯齿']],g.shape)+'</select></label>'+
+     fields([['hz7','频率 Hz',g.hz],['amplitude7','峰值 V',g.amplitude],['offset7','偏置 V',g.offset],['duty7','占空比 %',g.duty],['phase7','相位 °',g.phase],['cycles7','显示周期',4]])
+    $('#saveGen7').disabled=!src||!!src.pulse||(!src.generator&&q.parts.filter(p=>p.type==='battery').length!==1)
+    $('#saveGen7').onclick=()=>{
+     try{
+      const g=generator()
+      checkGenerator(g)
+      commit(()=>{
+       const p=project.parts.find(p=>p.id===src.id)
+       p.generator=g;p.value=g.offset
+      })
+      $('#modal').close();show('已保存波形，直流分析采用偏置电压。')
+     }catch(e){note.textContent=e.message}
+    }
+   }
+   $('#model6').textContent=({scope:'单激励 · RLC、线性运放与分段二极管 · 零初态 · 探头无限阻抗 · 直流源可临时替换为函数激励',timer:'555 双电阻无稳态 · 理想阈值',pulse:'矩形脉冲 · 三周期 · 理想源 · 支持 RLC 和分段二极管 · 仅输出负端参考',ac:'单激励 RLC / 线性运放 · 相对电源负端 · 线性小信号 · 下限 −300 dB',step:'单电源 RLC · 初始储能为零 · 后向欧拉 1200 步 · 所有电容同步变化',temp:'以 25 °C 为基准，仅修正电阻、电位器和 LED / 二极管，其余参数固定。',z:'独立元件串联 RLC 模型 · 两条曲线共用 ESR 与 ESL · 对数纵轴'})[mode]
    calc()
+  }
+  function generator(){
+   return {shape:$('#shape7').value,amplitude:val('amplitude7'),hz:val('hz7'),offset:val('offset7'),duty:val('duty7'),phase:val('phase7')}
   }
   function calc(){
    stop();note.textContent=''
    try{
-    if(mode==='timer'){
+    if(mode==='scope'){
+     const g=generator()
+     $('#duty7').disabled=g.shape!=='square'
+     rows=trace(q,probe.value,$('#second7').value,$('#com7').value,g,val('cycles7'))
+     $('#stats7').textContent=unit(val('cycles7')/(8*g.hz),'s')+'/格　末周期　'+summary(rows).map((s,i)=>'CH'+(i+1)+'  '+unit(s.pp,'V')+'pp  '+unit(s.rms,'V')+' RMS').join('　│　')
+    }else if(mode==='timer'){
      const model=astable(q)
      rows=model.rows
      $('#model6').textContent='555 稳态 · 理想阈值 ⅓ / ⅔ VCC · '+unit(model.f,'Hz')+' · 占空比 '+fmt(model.duty*100)+'% · 高 '+unit(model.high,'s')+' / 低 '+unit(model.low,'s')
@@ -306,7 +414,7 @@ const Signals=(()=>{
     slider.oninput()
    },65)
   }
-  $('#csv6').onclick=()=>saveFile('trace-'+mode+'.csv',new Blob([[header+','+(same?'B_':'')+modes[mode][3],...rows.map(r=>r.join(','))].join('\r\n')],{type:'text/csv'})).catch(failure)
+  $('#csv6').onclick=()=>saveFile('trace-'+mode+'.csv',new Blob([[mode==='scope'?'s,CH1_V,CH2_V':header+','+(same?'B_':'')+modes[mode][3],...rows.map(r=>r.join(','))].join('\r\n')],{type:'text/csv'})).catch(failure)
   $('#attach6').onclick=()=>{
    try{
     const input=measured($('#paste6').value,header,log)
@@ -315,8 +423,8 @@ const Signals=(()=>{
    }catch(e){note.textContent=e.message}
   }
   $('#remove6').onclick=()=>{extra=[];calc()}
-  pick.onchange=init;probe.onchange=calc;$('#settings6').onchange=calc;$('#calc6').onclick=calc
+  $('#channels7').onchange=calc;pick.onchange=init;probe.onchange=calc;$('#settings6').onchange=calc;$('#calc6').onclick=calc
   init()
  }
- return {open,timer:astable,pulseResponse,example,network,response,thermal,impedance,measured}
+ return {open,trace,bench,summary,excitation,timer:astable,pulseResponse,example,network,response,thermal,impedance,measured}
 })()

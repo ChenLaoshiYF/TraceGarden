@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def digest(root, path):
     data = path.read_bytes()
-    if path.relative_to(root).parts[0] != 'data' and path.suffix.lower() not in ('.apk','.msi','.ico','.png') and b'\0' not in data:
+    if path.relative_to(root).parts[0] != 'data' and path.suffix.lower() not in ('.apk','.dmg','.msi','.ico','.png') and b'\0' not in data:
         data = data.replace(b'\r\n', b'\n')
     return hashlib.sha256(data).hexdigest()
 
@@ -30,7 +30,7 @@ def manifest(root):
     return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
 
 if __name__ == '__main__':
-    inventory = json.loads((ROOT/'docs/files06.json').read_text('utf8'))
+    inventory = json.loads((ROOT/'docs/files07.json').read_text('utf8'))
     missing, changed = inspect(ROOT, inventory)
     print('Files',len(inventory),'Missing',missing,'Modified',changed)
     if missing or changed:

@@ -14,7 +14,7 @@ except ImportError:
     raise SystemExit("Use x64 CPython 3.11 or 3.12 on Windows (msilib required)")
 
 NAME = "TraceGarden EDA"
-VERSION = "0.6.0"
+VERSION = "0.7.1"
 FAMILY = uuid.UUID("034182ee-6f5a-47e7-bf10-2a79c14af61b")
 UPGRADE = "{" + str(FAMILY).upper() + "}"
 def guid(tag):
@@ -50,8 +50,7 @@ def resources(db, payload: Path, icon: Path, tmp: Path):
         ("ARPPRODUCTICON", "TraceGarden.ico"),
         ("ARPNOMODIFY","1"),
         ("INSTALLLEVEL","1"),
-        ("DefaultUIFont","Normal"),
-        ("DESKTOPICON","1"))
+        ("DefaultUIFont","Normal"))
     add("Upgrade",
         (UPGRADE,None,VERSION,None,0,None,"PREVIOUSVERSIONS"),
         (UPGRADE,VERSION,None,None,2,None,"NEWERVERSION"))

@@ -50,6 +50,22 @@ const assert=require('node:assert/strict')
   assert.equal(result.ic,result.ic2)
   assert.ok(Math.abs(result.vout+3)<1e-8)
   assert.equal(result.skip[0].line,7)
+  const pulse=await page.evaluate(async()=>{
+   const input='* Pulse RC\nV1 a 0 DC 1 PULSE(0 5 0 0 0 10ms 30m 3)\nR1 a b 220\nC1 b 0 8u\n.end'
+   const {project:q}=await Formats.read(new File([input],'pulse.cir'))
+   replace(q)
+   const circuit=spice()
+   const net=(await Formats.read(new File([circuit],'next.cir'))).project
+   const fzz=(await Fritzing.read(new File([await Fritzing.write(project)],'roundtrip.fzz'))).project
+   const v=t=>t.parts.find(o=>o.pulse)
+   const c=q.parts.find(p=>p.type==='capacitor')
+   const x=Signals.pulseResponse(computed,analysis.pinNet[c.id+':0'])
+   return {first:v(q).pulse,second:v(net).pulse,third:v(fzz).pulse,dc:v(net).value,on:x[101][1]}
+  })
+  assert.deepEqual(pulse.first,pulse.second)
+  assert.deepEqual(pulse.first,pulse.third)
+  assert.equal(pulse.dc,1);assert.equal(pulse.first.width,.01);assert.equal(pulse.first.cycles,3)
+  assert.ok(pulse.on>4.98&&pulse.on<5)
   assert.deepEqual(errors,[])
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

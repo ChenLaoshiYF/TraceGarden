@@ -7,6 +7,7 @@ const meta={
  battery:['直流电源','BT',3,['+ 正极','− 负极'],'V','电压','battery'],
  diode:['整流二极管','D',0.7,['A','K'],'V','正向压降','diode'],
  inductor:['电感','L',0.001,['1','2'],'H','电感量','inductor'],
+ junction:['连接点','JX',0,['J'],'','','Junction'],
  ground:['接地','G',0,['GND'],'','','ground'],
  npn:['NPN 三极管','Q',100,['E','B','C'],'β','电流增益','BJT · NPN'],
  pnp:['PNP 三极管','Q',100,['E','B','C'],'β','电流增益','BJT · PNP'],
@@ -26,6 +27,16 @@ const standard=['resistor','led','capacitor','switch','battery','diode','inducto
 standard.push(template('custom','NE555',['GND','TRIG','OUT','RST','CTRL','THR','DIS','VCC']),
  template('custom','LM358',['OUT1','IN1−','IN1+','GND','IN2+','IN2−','OUT2','VCC']),
  ...['npn','pot','pnp','ohmmeter','voltmeter','ammeter','current','vcvs'].map(t=>template(t)));
+const generatorDefault={shape:'sine',amplitude:1,hz:1000,offset:0,duty:50,phase:0}
+function checkGenerator(g){
+ if(!g||!['sine','triangle','square','ramp'].includes(g.shape)||
+    !['amplitude','hz','offset','duty','phase'].every(k=>Number.isFinite(g[k]))||
+    !(g.amplitude>0&&g.amplitude<=1e6&&g.hz>=1e-6&&g.hz<=1e9&&Math.abs(g.offset)<=1e6&&g.duty>=1&&g.duty<=99&&Math.abs(g.phase)<=360))
+  throw Error('请检查峰值 (0 至 1 MV)、频率 (1 µHz 至 1 GHz)、偏置 (±1 MV)、占空比 (1–99%) 或相位 (±360°)。')
+}
+standard.push({...template('battery','函数信号发生器',null,0),generator:generatorDefault},
+ {...template('custom','双通道示波器',['COM','CH1','CH2']),scope:true})
+standard.push({...template('custom','单极点运放',['IN+','IN-','VS-','VS+','OUT']),opamp:{gain:100000,gbw:1000000}})
 const byModule=new Map();
 for(const d of PARTS)if(!byModule.has(d.moduleId))byModule.set(d.moduleId,d);
 window.lookupPart=id=>byModule.get(id);
@@ -129,7 +140,7 @@ function validate(q){
  if(!q||!Array.isArray(q.parts)||!Array.isArray(q.wires)||q.parts.length>1000||q.wires.length>5000)fail('最多 1000 个元件和 5000 条导线');
  window.Formats?.validate(q);
  const ids=new Set(),pins=new Set(),views=['bb','sch','pcb'];
- if(q.original&&(!['fz', 'fzz', 'kicad_pcb', 'kicad_sch', 'brd', 'sch', 'cir', 'sp', 'spice', 'net', 'asc', 'json', 'gbr', 'gtl', 'gbl', 'gko', 'gm1', 'gts', 'gbs', 'gto', 'gbo', 'drl'].includes(q.original.ext)||typeof q.original.data!=='string'||!/^[a-z0-9+/]*={0,2}$/i.test(q.original.data)))fail('源文件副本');
+ if(q.original&&(!['ms10', 'ms11', 'ms12', 'ms13', 'ms14', 'ms15', 'ms16', 'ms17', 'ms18', 'ms19', 'fz', 'fzz', 'kicad_pcb', 'kicad_sch', 'brd', 'sch', 'cir', 'sp', 'spice', 'net', 'asc', 'json', 'gbr', 'gtl', 'gbl', 'gko', 'gm1', 'gts', 'gbs', 'gto', 'gbo', 'drl'].includes(q.original.ext)||typeof q.original.data!=='string'||!/^[a-z0-9+/]*={0,2}$/i.test(q.original.data)))fail('源文件副本');
  const testId=id=>{if(typeof id!=='string'||!/^[\w-]{1,100}$/.test(id)||id.startsWith('_link')||ids.has(id)||id in Object.prototype)fail('重复或无效编号 '+id);ids.add(id)};
  const point=v=>{if(!v||![v.x,v.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))fail('坐标超限')};
  const checkColor=p=>{if(typeof p.color!=='string'||!/^#[\da-fA-F]{6}$/.test(p.color))p.color=colors[0]};
@@ -137,9 +148,13 @@ function validate(q){
   testId(p.id);checkColor(p);
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
+  if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
+  if(p.opamp&&(p.type!=='custom'||p.pins.length!==5||![p.opamp.gain,p.opamp.gbw].every(v=>Number.isFinite(v)&&v>=1&&v<=1e10)))fail('运放模型')
+  if(p.msScope&&(p.msScope!==true||p.type!=='custom'||p.pins.length!==6))fail('仪器引脚')
+  if(p.scope&&(p.scope!==true||p.type!=='custom'||p.pins.length!==3))fail('示波器引脚')
   if(p.pulse&&(p.type!=='battery'||!['low','high','period','width','delay','rise','fall','cycles'].every(k=>Number.isFinite(p.pulse[k]))))fail('脉冲数据')
   if(p.type==='pot'&&p.tap!==undefined&&(!Number.isFinite(p.tap)||p.tap<0||p.tap>1))fail('电位器位置');
-  const size=({npn:3,pnp:3,pot:3,voltmeter:3,ammeter:3,ohmmeter:3,vcvs:4,current:2})[p.type]
+  const size=({npn:3,pnp:3,pot:3,voltmeter:3,ammeter:3,ohmmeter:3,vcvs:4,current:2,junction:1})[p.type]
   if(size&&p.pins.length!==size)fail('模型引脚数')
   p.pins.forEach((_,i)=>pins.add(p.id+':'+i));
   if(p.buses&&(!Array.isArray(p.buses)||!p.buses.every(b=>Array.isArray(b)&&b.length<=1200)||!Array.isArray(p.connectorIds)))fail('总线');

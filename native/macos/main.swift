@@ -10,8 +10,8 @@ import Foundation
     private let entry = Bundle.main.url(forResource: "editor", withExtension: "html")!
     private let maxBytes = 16 * 1024 * 1024
     private let chunk = 48 * 1024
-    private let inputs = Set("tgarden json fz fzz fzp fzpz fzb fzbz ino kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
-    private let outputs = Set("tgarden svg csv json zip fz fzz fzpz ino png cir kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
+    private let inputs = Set("tgarden json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
+    private let outputs = Set("tgarden svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
     private var data = Data()
     private var cursor = 0
     private var length = 0
@@ -73,6 +73,10 @@ import Foundation
         parts.parts.find(p=>p.id==='R1').value=470
         const dc = Engine.analyze(conductive(parts))
         if (!dc.ok || Math.abs(dc.readings.LED1.current-1/471)>1e-8) throw Error('FZZ or DC')
+        const bench=Signals.bench()
+        const p=Engine.analyze(bench).pinNet
+        const rows=Signals.trace(bench,p['XSC1:1'],p['XSC1:2'],p['XSC1:0'],bench.parts[0].generator,4)
+        if(Math.abs(Signals.summary(rows)[1].pp-1.408)>.005) throw Error('scope')
         return 'TraceGarden PASS'
         """
         webView.callAsyncJavaScript(test, arguments: [:], in: nil, in: .page) { result in
@@ -137,6 +141,7 @@ import Foundation
         command(file, "文件迁移与预检…", "transfer", "")
         let analysis = menu("分析")
         command(analysis, "工程分析", "desk", "")
+        command(analysis, "示波器与信号源", "instruments", "")
         command(analysis, "信号分析", "signals", "")
         command(analysis, "交叉探查", "linked", "")
         command(analysis, "直流仿真", "run", "")
@@ -161,7 +166,7 @@ import Foundation
 
     @objc private func editorCommand(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String,
-              ["blank","open","save","export","undo","redo","fit","inZoom","outZoom","help","transfer","signals","desk","linked","run","check"].contains(key)
+              ["blank","open","save","export","undo","redo","fit","inZoom","outZoom","help","transfer","signals","instruments","desk","linked","run","check"].contains(key)
         else { return }
         web.evaluateJavaScript("if(typeof runAction==='function'&&!document.querySelector('dialog[open]'))runAction('\(key)');")
     }

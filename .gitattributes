@@ -1,6 +1,7 @@
 * text=auto eol=lf
 data/** -text
 *.apk binary
+*.dmg binary
 *.msi binary
 *.png binary
 *.ico binary

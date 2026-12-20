@@ -191,7 +191,8 @@ function repair(q){
   Layout.arrange(arranged,'pcb')
   function candidate(angle,order,source=arranged){
    const copy=JSON.parse(JSON.stringify(source))
-   for(const p of copy.parts)if(p.pins.length===3)p.pcb.r=(p.pcb.r+angle)%360
+   const locked=Layout.frozen(copy)
+   for(const p of copy.parts)if(p.pins.length===3&&!locked.has(p.id))p.pcb.r=(p.pcb.r+angle)%360
    copy.busRoutes={}
    const c=conductive(copy)
    const positions=pinPositions(c,'pcb')
@@ -203,6 +204,7 @@ function repair(q){
    const routed=Engine.route({...c,wires},positions)
    if(routed.error)throw Error(routed.error)
    for(const w of c.wires){
+    if(w.routeLock)continue
     const path=routed.routes[w.id]
     if(w.derived){
      if(path)copy.busRoutes[[w.a,w.b].sort().join('|')]=path

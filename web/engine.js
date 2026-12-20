@@ -8,7 +8,7 @@
   } catch (error) {
     console.warn('TraceGarden 无法载入 Rust 计算核心', error);
   }
-  const kinds = new Map(['battery','resistor','led','diode','switch','capacitor','inductor','ground','npn','pnp','pot','voltmeter','ammeter','current','vcvs','ohmmeter']
+  const kinds = new Map(['battery','resistor','led','diode','switch','capacitor','inductor','ground','npn','pnp','pot','voltmeter','ammeter','current','vcvs','ohmmeter','junction']
     .map((name,i) => [name,i+1]));
   const dict = () => Object.create(null);
   const problem = (message,id='',level='error') => ({level,id,message});
@@ -105,7 +105,7 @@
         const input = [parts.length,wires.length];
         for (const p of parts) {
           const value = p.value === '' || p.value == null ? NaN : Number(p.value);
-          input.push(kinds.get(p.type) ?? 0,p.pins.length,value);
+          input.push(p.scope ? 18 : kinds.get(p.type) ?? 0,p.pins.length,value);
           if(p.type==='pot')input.push(p.tap??.5);
         }
         for (const w of wires) input.push(index(w.a),index(w.b));
@@ -149,7 +149,7 @@
         if(code===1)response.unmodeled.push(id);
         const [level,label] = explanations[code];
         const explanation=code===3&&parts[i]?.type==='ohmmeter'?'欧姆表使用 1 V 测试源，请移除外部激励和其他欧姆表。':label(detail)
-        response.issues.push(problem(explanation,id,level));
+        response.issues.push({...problem(explanation,id,level),code});
       }
     } catch (error) {
       response.ok = false;
@@ -172,6 +172,13 @@
         input.push(p.x,p.y);
       }
       for (const w of wires) input.push(index(w.a),index(w.b),w.layer === 1 ? 1 : 0);
+      const keep = wires.map((w,i)=>w.routeLock&&!w.unrouted?i:-1).filter(i=>i>=0);
+      input.push(keep.length);
+      for(const i of keep){
+        const points=wires[i].pcb||[];
+        input.push(i,points.length);
+        for(const point of points) input.push(point.x,point.y);
+      }
       const result = run(2,input);
       let cursor = 1;
       for (const w of wires) {

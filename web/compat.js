@@ -164,6 +164,7 @@
     capacitor: ['C', 'capacitance', 1e-7, '#3285a6'],
     inductor: ['L', 'inductance', 0.001, '#ce7b39'],
     battery: ['V', 'voltage', 5, '#297b6c'],
+    junction:['JX','',0,'#168578'],
     ground: ['GND', '', 0, '#385a52'],
     switch: ['SW', 'state', 0, '#667589'],
     npn:['Q','beta',100,'#415260'],pnp:['Q','beta',100,'#415260'],
@@ -183,6 +184,7 @@
     const family = (def.family || '').toLowerCase();
     const id = (def.moduleId || '').toLowerCase(), n = def.pins.length;
     const tg = def.props?.['tg type'];
+    if(tg==='junction'&&n===1)return tg
     if(n===3){
       if(['npn','pnp','pot','ammeter','voltmeter','ohmmeter'].includes(tg))return tg
       const roles=def.pins.join('|').toLowerCase()
@@ -221,8 +223,15 @@
     const ledColors = {red:'#e85542',blue:'#3188e2',yellow:'#f5b323',green:'#18ae7b',orange:'#e8892f',white:'#ecefe8'};
     const led = (props.color || def.props?.color || '').toLowerCase().split(' ')[0];
     const tone = type === 'led' && Object.hasOwn(ledColors,led) ? ledColors[led] : shade;
+    const tgPulse=def.props?.['tg pulse']
+    let pulse
+    if(type==='battery'&&tgPulse){
+      const [low,high,delay,rise,fall,width,period,cycles]=tgPulse.split(',').map(Number)
+      if([low,high,delay,rise,fall,width,period,cycles].every(Number.isFinite))pulse={low,high,delay,rise,fall,width,period,cycles}
+    }
     const id = label(title, 40).replace(/[^a-zA-Z0-9_]/g, '') || prefix + '1';
     return {
+      ...(pulse?{pulse}:{}),
       ...(type==='pot'?{tap:Math.min(1,Math.max(0,scalar(props['knob status']??def.props?.['knob status'],50)/100))}:{}),
       id, type, name: label(def.name || title || def.moduleId), value,
       pins, connectorIds, moduleId: label(def.moduleId, 256), color: color(props['tg color'], tone),
@@ -673,7 +682,7 @@
       location[v] = {x:origin.x-dx,y:origin.y-dy};
       offsets[v] = pins.map(({x,y}) => ({x:n(x+dx),y:n(y+dy)}));
     }
-    const fingerprint = JSON.stringify({p, offsets, dims,tap:part.tap});
+    const fingerprint = JSON.stringify({p, offsets, dims,tap:part.tap,pulse:part.pulse});
     const moduleId = 'tg_' + hashes(fingerprint) + '_' + hashes([...fingerprint].reverse().join(''));
     const file = 'part.' + moduleId + '.fzp';
     const images = {icon:'icon',bb:'breadboard',sch:'schematic',pcb:'pcb'};
@@ -711,7 +720,9 @@
       });
       return `<connector id="connector${i}" type="male" name="${escape(pin)}"><description>${escape(pin)}</description><views>${map}</views></connector>`;
     }).join('');
-    const props = `<property name="knob status">${(part.tap??.5)*100}%</property><property name="tg type">${p.type}</property><property name="tg value">${p.value}</property><property name="tg color">${p.color}</property>`;
+    const pulse=part.pulse
+    const waveform=pulse?'<property name="tg pulse">'+escape([pulse.low,pulse.high,pulse.delay,pulse.rise,pulse.fall,pulse.width,pulse.period,pulse.cycles].join(','))+'</property>':''
+    const props = waveform+`<property name="knob status">${(part.tap??.5)*100}%</property><property name="tg type">${p.type}</property><property name="tg value">${p.value}</property><property name="tg color">${p.color}</property>`;
     const buses = (part.buses || []).map((bus,i) => {
       const ids = bus.map(id => part.connectorIds?.indexOf(id) ?? -1).filter(j => j>=0 && j<p.pins.length);
       return ids.length < 2 ? '' : `<bus id="bus${i}">${ids.map(j=>`<nodeMember connectorId="connector${j}"/>`).join('')}</bus>`;

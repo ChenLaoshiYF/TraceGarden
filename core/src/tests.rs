@@ -247,3 +247,38 @@ fn ohmmeter_uses_one_volt_only_when_unpowered() {
     let r = analyze(&[(16, 3, 1.), (1, 2, 5.)], &[(0, 4), (1, 3)]);
     assert!(!r.solved);
 }
+
+#[test]
+fn tee_preserves_branch_currents() {
+    let r = analyze(
+        &[(1, 2, 5.), (17, 1, 0.), (2, 2, 1000.), (2, 2, 2000.)],
+        &[(0, 2), (2, 3), (2, 5), (1, 4), (1, 6)],
+    );
+    assert!(r.solved);
+    near(r.readings[0][1], -0.0075);
+}
+
+#[test]
+fn preserve_copper_and_route_across_on_reverse_layer() {
+    let mut data = vec![
+        0., 0., 100., 100., 4., 2., 10., 50., 90., 50., 50., 10., 50., 90., 0., 1., 0., 2., 3., 0.,
+        1., 0., 2., 32., 38., 68., 62.,
+    ];
+    let r = router::route(&mut Input(data.iter())).unwrap();
+    assert_eq!(&r[..7], &[2., 0., 2., 32., 38., 68., 62.]);
+    assert_eq!(r[7], 1.);
+    data.pop();
+    assert!(router::route(&mut Input(data.iter())).is_none());
+}
+
+#[test]
+fn scope_does_not_load_or_join_probes() {
+    let a = analyze(
+        &[(1, 2, 6.), (2, 2, 1000.), (2, 2, 2000.), (18, 3, 0.)],
+        &[(0, 2), (3, 4), (1, 5), (6, 1), (7, 0), (8, 3)],
+    );
+    assert!(a.solved && !a.codes.contains(&1));
+    assert_ne!(a.nets[6], a.nets[7]);
+    assert_ne!(a.nets[7], a.nets[8]);
+    assert!((a.readings[2][0] - 4.).abs() < 1e-8);
+}

@@ -34,6 +34,17 @@
       await sample('oscilloscope_pulse_test')
       const held=Signals.pulseResponse(computed,analysis.pinNet['Oscilloscope1:2'])[202][1]
       check(held>4.2&&held<4.3,'pulse hold')
+      const bench=Signals.bench()
+      const pick=Engine.analyze(bench).pinNet
+      const traces=Signals.trace(bench,pick['XSC1:1'],pick['XSC1:2'],pick['XSC1:0'],bench.parts[0].generator,4)
+      const scope=Signals.summary(traces)
+      check(Math.abs(scope[1].pp-1.408)<.005,'RC oscilloscope')
+      const failed=demo(2)
+      failed.wires.push({...failed.wires[0],id:'fault',a:'BT1:0',b:'BT1:1'})
+      const minimal=Quality.isolate(failed)
+      check(minimal.q.parts.length===1&&minimal.q.wires.length===1&&minimal.issue.code===8,'fault isolation')
+      const low=Quality.confidence('1 2 3 4 5').low
+      check(Math.abs(low-1.03675)<.0001,'confidence')
       const example = EXAMPLES.findIndex(x=>x[0].endsWith('/simple_led.fzz'));
       check(example>=0,'missing Fritzing fixture');
       await openDemo(example);
@@ -59,7 +70,7 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      window.tgReport={ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      window.tgReport={scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

@@ -19,6 +19,8 @@ const AMMETER: usize = 13;
 const CURRENT: usize = 14;
 const VCVS: usize = 15;
 const OHMMETER: usize = 16;
+const JUNCTION: usize = 17;
+const SCOPE: usize = 18;
 const UNKNOWN: usize = 0;
 const MAX_PINS: usize = 32768;
 const MAX_UNKNOWNS: usize = 192;
@@ -109,7 +111,7 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
     let mut parts = Vec::with_capacity(part_count);
     let mut total = 0;
     for _ in 0..part_count {
-        let kind = input.index(OHMMETER)?;
+        let kind = input.index(SCOPE)?;
         let count = input.index(MAX_PINS - total)?;
         let value = input.number()?;
         parts.push(Part {
@@ -167,8 +169,8 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
             continue;
         }
         let required = match p.kind {
-            GROUND => 1,
-            NPN | PNP | POT | VOLTMETER | AMMETER | OHMMETER => 3,
+            GROUND | JUNCTION => 1,
+            NPN | PNP | POT | VOLTMETER | AMMETER | OHMMETER | SCOPE => 3,
             VCVS => 4,
             _ => 2,
         };
@@ -187,7 +189,7 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
         if loose != 0 {
             issue(7, i, loose as f64);
         }
-        if p.kind == GROUND {
+        if matches!(p.kind, GROUND | JUNCTION | SCOPE) {
             continue;
         }
         let valid = p.value.is_finite()

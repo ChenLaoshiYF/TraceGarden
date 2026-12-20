@@ -13,3 +13,5 @@
 Fritzing 与各元件、示例作者保留其材料的署名和权利。上游 [README 的许可说明](https://github.com/fritzing/fritzing-app/tree/5aa56a510183c23084990a6b4481708cad24c15b#licensing) 将源代码列为 GNU GPL v3，文档与元件设计列为 CC BY-SA 3.0 Unported。上游材料保留各自的许可和声明。请参阅随包的 [GPL v3](LICENSE.GPL3)、[CC BY-SA 3.0](LICENSE.CC-BY-SA) 与 [元件库原始声明](data/LICENSE.parts.txt)。
 
 正式发布之前，应逐项复核示例内嵌程序、素材及第三方声明的再分发条件，确认新代码的发布许可、名称与包名。当前包中的上游许可证用于保留既有材料的条款。
+
+The PKWARE DCL tables in web/multisim.js come from [node-pkware 5.9.1](https://github.com/arx-tools/node-pkware) under the MIT license. The copyright and license text are embedded in that source and the offline editor. NI example projects and proprietary device libraries are not distributed.

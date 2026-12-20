@@ -29,7 +29,7 @@ try:
     for action in ("LaunchConditions","CostInitialize","FileCost","CostFinalize"):
         check(msi.MsiDoActionW(h,action),action)
     assert Path(read("INSTALLDIR",path=True)) == Path(read("LocalAppDataFolder",path=True))/"Programs"/"TraceGarden"
-    assert read("DESKTOPICON")=="1"
+    assert read("DESKTOPICON")==""
     assert all(read(folder,path=True) for folder in ("DesktopFolder","ProgramMenuFolder"))
     installed, requested = c.c_int(), c.c_int()
     check(msi.MsiGetFeatureStateW(h,"Complete",c.byref(installed),c.byref(requested)),"feature")

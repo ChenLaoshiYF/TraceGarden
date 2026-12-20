@@ -8,7 +8,7 @@ function stored(k,otherwise){
 function storeLocal(k,v){try{localStorage.setItem(storeKey+k,JSON.stringify(v));return true}catch{return false}}
 function show(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3200)}
 function modal(title,content){
- $('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').showModal();$('#content').scrollTop=0
+ $('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));$('#modal').showModal();$('#content').scrollTop=0
 }
 function failure(e){
  if(e.name==='AbortError')return;
@@ -48,7 +48,7 @@ function choose(id){
  if(innerWidth>1050)document.body.classList.remove('collapsed');
  refresh()
 }
-function cancelWire(){routeStart='';corners=[];focusNet=''}
+function cancelWire(){Wiring.reset();routeStart='';corners=[];focusNet=''}
 function newID(prefix){
  let i=1;
  while(project.parts.some(p=>p.id===prefix+i)||project.wires.some(w=>w.id===prefix+i))i++;
@@ -57,7 +57,7 @@ function newID(prefix){
 function addPart(d,target){
  if(!d)return;
  if(view==='code')changeView('bb');
- const id=newID(meta[d.type][1]);
+ const id=newID(d.scope?'XSC':d.generator?'XFG':meta[d.type][1]);
  const b=project.board,i=project.parts.length;
  const p=structuredClone(d);
  p.id=id;
@@ -97,9 +97,10 @@ function library(){
  else if(cat!=='常用'||text)rows.push(...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
  if(cat==='收藏'&&currentBin)rows.push(...currentBin.parts.filter(p=>!byModule.has(p.moduleId)));
  if(cat==='收藏')rows=rows.filter(d=>favorites.includes(libKey(d)));
- if(text)rows=rows.filter(libraryMatch(text));
+ if(family7&&cat==='全部')rows=rows.filter(p=>Catalog.group(p)[0]===family7)
+ if(text)rows=rows.filter(Catalog.match(text));
  listed=rows.slice(0,pageSize).map(d=>d.type?d:fromRecord(d));
- $('#catalog').innerHTML=`<div class="group"><span>${text?'检索结果':cat==='分组'?esc(currentBin.name.slice(0,18)):cat==='常用'?'基础元件':cat==='全部'?'可添加元件':'我的收藏'}</span><span>${rows.length}</span></div><div class="tiles">`+listed.map((p,i)=>{
+ $('#catalog').innerHTML=Catalog.sidebar(family7,text)+`<div class="group"><span>${text?'检索结果':cat==='分组'?esc(currentBin.name.slice(0,18)):cat==='常用'?'基础元件':cat==='全部'?'可添加元件':'我的收藏'}</span><span>${rows.length}</span></div><div class="tiles">`+listed.map((p,i)=>{
   const on=favorites.includes(libKey(p));
   return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
  }).join('')+'</div>'+(rows.length>pageSize?'<button class="wide" data-do="more">加载更多</button>':'')+
@@ -122,7 +123,9 @@ function details(){
   html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':'名称','name',p.name,'maxlength="200"');
   if(p.type==='switch')html+=row('状态',`<button data-do="toggleSwitch">${p.value?'闭合 · ON':'断开 · OFF'}</button>`);
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
-  else if(m[4])html+=field(m[5],'value',caption(p));
+  else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
+  html+=Catalog.enter(p)
+  if(p.opamp)html+=field('开环增益','gain7',p.opamp.gain)+field('增益带宽 Hz','gbw7',p.opamp.gbw)+'<button class="wide primary" data-do="signals">运放信号分析</button><p class="muted">仅用于交流、阶跃与时域。接好正负电源并以激励负端为参考。</p>'
   if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
   if(['npn','pnp'].includes(p.type))html+='<p class="muted">简化直流模型 · VCE / IC。导通拐点 0.65 V，饱和拐点 0.15 V。忽略反向放大与击穿。</p>'
   if(p.type==='pot')html+='<p class="muted">读数为滑臂相对 1 脚电压及该段电流。0% 靠近 1 脚。</p>'
@@ -131,6 +134,7 @@ function details(){
   if(p.type==='ohmmeter')html+=row('1 V 测试源 · 电阻','<b>'+(!analysis.ok?'检查电源':unit(analysis.readings[p.id]?.ohms,'Ω'))+'</b>')
   if(p.type==='led')html+='<div class="block"><h3>发光颜色</h3>'+palette(p)+'</div>';
   if(p.type==='custom')html+='<button data-do="pins" class="wide">编辑引脚名称</button>';
+  if(v==='pcb'&&p.pins.length)html+='<button data-do="holdPart" class="wide">'+(p.placeLock?'解除布局固定':'自动布局时固定')+'</button><button data-do="snapEdge" class="wide">吸附最近板边并固定</button>'
   if(v==='pcb' && p.pins.length && !project.eda)html+='<div id="edgeReadout"></div>';
   if(p.pins.length && !project.eda)html+='<button data-do="compare" class="wide">符号与封装对照</button>';
   if(running&&analysis.readings[p.id]){
@@ -146,9 +150,10 @@ function details(){
   if(d)html+=`<p class="muted">${esc(d.file)}<br>${esc(d.author)} · Fritzing contributors<br>CC BY-SA 3.0</p>`;
  }else if(w){
   html=`<div class="parttitle">导线 ${w.id}<small>${w.a} → ${w.b} · ${analysis.pinNet[w.a]}</small></div><h3>面包板线色</h3>${palette(w)}<div class="block">`+row('PCB 层',`<select data-field="layer"><option value="0">顶层</option><option value="1" ${w.layer?'selected':''}>底层</option></select>`)+row('折点',`<button data-do="straight">拉直 · ${w[v].length}</button>`)+'</div><p class="muted">双击导线添加折点，拖动圆点改变走向。</p>'
+  if(v==='pcb')html+='<button data-do="holdNet" class="wide">'+(w.routeLock?'解除网络锁定':'自动布线时锁定整网')+'</button>'+(w.routeLock?'':'<button data-do="reroute" class="wide">只重布这条线</button><button data-do="ripup" class="wide">拆线并保留网络</button>')
  }else{
   html=`<div class="parttitle">${esc(project.name)}<small>${project.parts.length} 个对象 · ${project.wires.length} 条导线</small></div>`;
-  if(view==='pcb')html+='<div class="block"><h3>双层板 · 毫米</h3>'+field('宽度','width',Number((project.board.w*.254).toFixed(3)))+field('高度','height',Number((project.board.h*.254).toFixed(3)))+row('顶层 / 底层','<b style="color:#c94242">红色</b> / <b style="color:#16739d">蓝色</b>')+'<button class="primary wide" data-do="route">双层自动布线</button></div>';
+  if(view==='pcb')html+='<div class="block"><h3>双层板 · 毫米</h3>'+field('宽度','width',Number((project.board.w*.254).toFixed(3)))+field('高度','height',Number((project.board.h*.254).toFixed(3)))+row('顶层 / 底层','<b style="color:#c94242">红色</b> / <b style="color:#16739d">蓝色</b>')+'<button class="primary wide" data-do="route">双层自动布线</button><button class="wide" data-do="fillTraces">只补未布线</button></div>';
   if(view==='bb')html+=row('面包板孔组导通',`<input type="checkbox" data-field="breadboard" ${project.breadboard?'checked':''}>`)+'<p class="muted">同列 a–e、f–j 分组导通，四条横向电源轨各自导通。移动元件会更新网络。</p>';
   if(view==='code')html+='<p class="muted">代码随工程保存，可导入与导出 .ino。此版本不编译或烧录固件。</p>';
   html+='<div class="block"><h3>网络</h3><div class="pinlist">'+analysis.nets.slice(0,160).map(n=>`<button data-focus="${n.pins[0]}"><span>${n.id} · ${n.pins.length} 脚</span><small>${running?unit(n.voltage,'V'):'查看'}</small></button>`).join('')+'</div></div><button class="wide" data-do="bom">查看物料清单</button>'
@@ -179,11 +184,11 @@ function refresh(){
  $('#tools').innerHTML=['select','hand','wire','note'].map((t,i)=>button(t,t,['选择 V','平移 H','连线 W','注释 T'][i],tool===t)).join('')+sep+
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
- (view==='pcb'?sep+button('route','bolt','双层自动布线'):'');
+ (view==='pcb'?sep+button('route','bolt','双层自动布线'):'')+sep+Wiring.routeLabel();
  $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid);
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';
- $('#hint').textContent=routeStart?'点空白加折点 · 点引脚完成':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'点引脚连线 · 滚轮缩放';
+ $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'拖引脚接线 · 拖线段改形 · 滚轮缩放';
  details();draw()
 }
 function action(key,ico,name,desc=''){
@@ -192,7 +197,7 @@ function action(key,ico,name,desc=''){
 function menu(){
  const a=$('#file').getBoundingClientRect(),m=$('#popup');
  m.hidden=!m.hidden;m.style.left=Math.min(a.left,innerWidth-235)+'px';m.style.top=(a.bottom+8)+'px';
- m.innerHTML=action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
+ m.innerHTML=action('instruments','bolt','示波器 / 信号源','两通道 · 函数激励')+action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
 }
 function showChecks(){
  modal('设计检查 · '+vNames[view],(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
@@ -210,6 +215,7 @@ function changeField(key,input){
    project.board[key[0]]=n/.254
   }
   if(key==='name'&&p&&text)p.name=text;
+  if((key==='gain7'||key==='gbw7')&&p?.opamp)p.opamp[key.slice(0,-1)]=parseUnit(text)
   if(key==='tap'&&p?.type==='pot'){
    if(!text||!(+text>=0&&+text<=100))throw Error('滑臂范围 0 至 100%')
    p.tap=Number(text)/100
@@ -249,12 +255,12 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.6 · 工作区指南',`<h3>从一盏灯开始</h3>
- <p>点击或拖动左侧元件加入画布。点一个引脚开始接线，在空白处添加折点，再点另一引脚完成。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
+ modal('迹光 TraceGarden · 0.7.1 · 工作区指南',`<h3>从一盏灯开始</h3>
+ <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
  <p>V 选择　H 平移　W 接线　R 旋转　T 注释　0 适配<br>Ctrl+Z 撤销　Ctrl+Y 重做　Ctrl+D 复制　Ctrl+S 保存</p>
- <h3>兼容范围</h3><p>支持导入 .fz / .fzz / .fzp / .fzpz，兼容导出和 PCB 文件均为实验预览，封装、符号与电气模型需要人工复核。此版尚不能直接用于生产制板。</p>
+ <h3>测量与制板</h3><p>双击示波器或信号源进行测量。PCB 检查器可固定器件、锁定已布线网络、只拆一条线或只补未布线。锁定仅限制自动操作，手动调整仍需复核。</p><h3>兼容范围</h3><p>支持 Fritzing、Multisim、KiCad、EAGLE、SPICE 等格式的部分内容。兼容导出和 PCB 文件均为实验预览，封装、符号与电气模型需要人工复核。此版尚不能直接用于生产制板。</p>
  <p>独立实现 · ${Engine.available?'Rust / WebAssembly 已加载':'Rust 核心未加载'}<br>元件元数据由 Fritzing 及各贡献者提供 · ${PARTS.length} 条定义 · CC BY-SA 3.0 · github.com/fritzing/fritzing-parts</p>`)
 }
 let pcbGrid=5

@@ -84,6 +84,43 @@ impl Grid {
         Some(())
     }
 
+    // A continuous locked segment may cross between grid vertices. Inflating by
+    // half a pitch covers both arbitrary bends and diagonal crossings.
+    fn reserve(
+        &self,
+        used: &mut [usize],
+        a: Point,
+        b: Point,
+        net: usize,
+        budget: &mut usize,
+    ) -> Option<()> {
+        let radius = TRACE_TRACE + PITCH / 2.;
+        let xs = self.x.partition_point(|&v| v < a.0.min(b.0) - radius);
+        let xe = self.x.partition_point(|&v| v <= a.0.max(b.0) + radius);
+        let ys = self.y.partition_point(|&v| v < a.1.min(b.1) - radius);
+        let ye = self.y.partition_point(|&v| v <= a.1.max(b.1) + radius);
+        *budget = budget.checked_sub((xe - xs) * (ye - ys))?;
+        let dx = b.0 - a.0;
+        let dy = b.1 - a.1;
+        let len = (dx * dx + dy * dy).max(1e-18);
+        for y in ys..ye {
+            for x in xs..xe {
+                let u = self.x[x] - a.0;
+                let v = self.y[y] - a.1;
+                let t = ((u * dx + v * dy) / len).clamp(0., 1.);
+                if (u - t * dx).powi(2) + (v - t * dy).powi(2) < radius * radius {
+                    let cell = &mut used[y * self.x.len() + x];
+                    *cell = if *cell == EMPTY || *cell == net {
+                        net
+                    } else {
+                        BLOCKED
+                    };
+                }
+            }
+        }
+        Some(())
+    }
+
     fn distance(&self, a: usize, b: usize) -> u32 {
         let Point(ax, ay) = self.point(a);
         let Point(bx, by) = self.point(b);
@@ -222,10 +259,12 @@ pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
         |p: Point| p.0 >= x + EDGE && p.0 <= x + w - EDGE && p.1 >= y + EDGE && p.1 <= y + h - EDGE;
     let mut nets = Union::new(np);
     let mut requests = Vec::new();
+    let mut pairs = Vec::new();
     for i in 0..nw {
         let a = input.index(np)?;
         let b = input.index(np)?;
         let layer = input.index(1)?;
+        pairs.push((a, b, layer));
         if a == np || b == np || a == b {
             continue;
         }
@@ -296,6 +335,38 @@ pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
     let mut used = [obstacles.clone(), obstacles];
     let mut finder = Search::new(size);
     let mut answers = vec![vec![-1., 0.]; nw];
+    // Optional suffix: count, then (request index, number of bends, x/y pairs).
+    // Absence keeps existing native and WebAssembly callers compatible.
+    if input.0.len() > 0 {
+        let count = input.index(nw)?;
+        let mut held = vec![false; nw];
+        for _ in 0..count {
+            let i = input.index(nw.checked_sub(1)?)?;
+            let (a, b, layer) = pairs[i];
+            if a >= np || b >= np || a == b || held[i] {
+                return None;
+            }
+            held[i] = true;
+            let n = input.index(2048)?;
+            let mut last = pads[a];
+            let mut answer = vec![layer as f64, n as f64];
+            for _ in 0..n {
+                let next = Point(input.number()?, input.number()?);
+                if !(next.0.abs() <= 1e6 && next.1.abs() <= 1e6) {
+                    return None;
+                }
+                grid.reserve(&mut used[layer], last, next, net[a], &mut budget)?;
+                last = next;
+                answer.extend([next.0, next.1]);
+            }
+            grid.reserve(&mut used[layer], last, pads[b], net[a], &mut budget)?;
+            answers[i] = answer;
+        }
+        if input.0.len() != 0 {
+            return None;
+        }
+        requests.retain(|r| !held[r.0]);
+    }
     let mut remaining = MAX_PATH_VERTICES;
     for (i, a, b, preferred) in requests {
         if colliding[a] || colliding[b] {

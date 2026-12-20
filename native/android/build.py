@@ -30,7 +30,7 @@ def main():
     p.add_argument("--r8",type=Path,help="Optional standalone R8 jar for newer JDKs")
     p.add_argument("--editor",type=Path,default=HERE.parents[2]/"TraceGarden.html")
     p.add_argument("--wasm",type=Path,help="Optional Wasm with compact relocation encodings for old WebViews")
-    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.6-Android.apk")
+    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.7-Android.apk")
     p.add_argument("--work",type=Path,required=True,help="Private build directory, outside the source tree.")
     args = p.parse_args()
     if not args.sdk or not args.jdk:
@@ -62,8 +62,9 @@ def main():
     if "</head>" not in html or "CORE_WASM" not in html:
         p.error("Build the shared editor first.")
     script = (HERE/"bridge.js").read_text("utf8")
-    # Match the editor's two uses of ES2021 assignment operators for historic
+    # Match the editor's uses of ES2021 assignment operators for historic
     # WebViews. Never transform embedded Fritzing programs or user data.
+    html = html.replace("(project.busRoutes??={})","(project.busRoutes = project.busRoutes ?? {})")
     html = html.replace("ground ??= pin;","ground = ground ?? pin;")
     html = html.replace("item[v] ||= {x:0,y:0,r:0};","item[v] = item[v] || {x:0,y:0,r:0};")
     html = html.replace("inset:0 var(--right) 0 var(--left);",

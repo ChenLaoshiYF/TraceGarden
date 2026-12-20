@@ -604,6 +604,20 @@
         continue
       }
       if(!Object.hasOwn(kinds,kind)&&kind!=='B'){omit(i,'未支持的器件或标题');continue}
+      if(kind==='V'&&args.some(t=>/^pulse\b/i.test(t))){
+        const signal=/^(?:DC\s+(\S+)\s+)?PULSE\s*\(([^()]+)\)$/i.exec(args.join(' '))
+        const fields=signal?.[2].trim().split(/[,\s]+/)||[]
+        const values=fields.map((s,i)=>metric(i>=2&&i<=6?s.replace(/s$/i,''):s,true))
+        const [low,high,delay,rise,fall,width,period,cycles=0]=values
+        const dc=signal?.[1]?metric(signal[1],true):low
+        if(![7,8].includes(fields.length)||!values.every(Number.isFinite)||!Number.isFinite(dc)||delay<0||rise<0||fall<0||width<=0||width+rise+fall>period||!Number.isInteger(cycles)||cycles<0){
+          omit(i,'脉冲源需要完整、有效的数值参数');continue
+        }
+        const p=add(d,ref,ref+' PULSE',[{number:'1',net:a.toUpperCase()},{number:'2',net:b.toUpperCase()}])
+        Object.assign(p,{type:'battery',value:dc,pins:['+','−'],pulse:{low,high,delay,rise,fall,width,period,cycles}})
+        warnings.add('PULSE 直流工作点取 DC 或初始值。进入信号分析查看矩形脉冲响应。')
+        continue
+      }
       let value=metric(args[0].toLowerCase()==='dc'?args[1]:args[0],true),type=kinds[kind];
       if(kind==='D'){
         type=/led/i.test(args[0])?'led':'diode';value=type==='led'?2:.7;
@@ -940,11 +954,58 @@
     return s+reference+'</g>'
   }
   const fabExt=['gbr','gtl','gbl','gko','gm1','gts','gbs','gto','gbo','drl'];
-  const supports=n=>/\.(?:kicad_pcb|kicad_sch|brd|sch|cir|sp|spice|net|asc|json)$/i.test(n)||fabExt.includes(String(n).split('.').at(-1).toLowerCase());
+  function multisim(bytes,name){
+    const {version,program,parts}=Multisim.parse(bytes)
+    const d=newDoc(name,'Multisim');d.layout=parts.length<=80
+    d.q.sourceInfo={format:'Multisim XML',version:(program||'未知')+' / '+version,pathAlerts:0}
+    let skipped=0
+    for(const item of parts){
+      const {contacts,kinds,params,expr}=item
+      if(!contacts.length){skipped++;continue}
+      const ref=item.name||'U'
+      // The order of CiComponent.Ports is not the SPICE %t number.
+      const numbered=contacts.every(c=>/^[1-9]\d*$/.test(c.label)&&Number(c.label)<=contacts.length)&&new Set(contacts.map(c=>c.label)).size===contacts.length
+      if(numbered)contacts.sort((a,b)=>Number(a.label)-Number(b.label))
+      for(const c of contacts)if(numbered)c.number=c.label
+      const p=add(d,ref,kinds[1]||kinds[0]||ref,contacts)
+      const k=kinds[0]||'',v=params[1]
+      const model=({RESISTOR:'resistor',CAPACITOR:'capacitor',INDUCTOR:'inductor'})[k]
+      if(model&&contacts.length===2&&v>0&&v<=1e12&&/^[rcl]%p\s+%t[12]\s+%t[12]\s+#1/i.test(expr)){
+       p.type=model;p.value=v
+      }else if(numbered&&contacts.length===2&&kinds[1]==='DC_POWER'&&Number.isFinite(v)&&/^v%p\s+%t1\s+%t2\s+dc\s+#1\b/i.test(expr)){
+       p.type='battery';p.value=v;p.pins=['+','−']
+      }else if(contacts.length===1&&kinds[1]==='GROUND')p.type='ground'
+      else if(numbered&&contacts.length===2&&kinds[1]==='AC_VOLTAGE'&&/^v%p %t1 %t2 dc #3\b.*sin\(#3 #1 #5 #7 #9 #11\)/i.test(expr)&&params[7]===0&&params[9]===0){
+       const g={shape:'sine',amplitude:v,offset:params[3],hz:params[5],phase:params[11],duty:50}
+       try{checkGenerator(g);p.type='battery';p.generator=g;p.value=g.offset;p.pins=['+','−']}
+       catch{d.warnings.add(p.id+' 的正弦源参数超出范围。')}
+      }else if(!k&&!expr&&contacts.length===1&&contacts[0].net&&contacts[0].name){
+       p.type='junction';p.name=ref
+      }else if(!k&&!expr&&numbered&&contacts.length===6&&/^XSC\d+$/i.test(ref)){
+       p.msScope=true
+      }else if(['ANALOG_VIRTUAL','OPAMP'].includes(k)&&contacts.length===5&&contacts.map(c=>c.label.replace(/^\d+/,'' )).join(',')==='IN+,IN-,VS-,VS+,OUT'){
+       p.opamp={gain:100000,gbw:1000000}
+       d.warnings.add(p.id+' 在信号分析中使用通用单极点运放近似，未复现厂家模型。')
+      }else if(numbered&&contacts.length===4&&Number.isFinite(v)&&/^e%p %t4 %t3 %t2 %t1 #1\s*$/i.test(expr)){
+       p.type='vcvs';p.value=v
+       p.pins.reverse();p.eda.nets.reverse();p.eda.numbers.reverse()
+       for(const g of d.groups.values()){
+        const entries=[...g].filter(s=>s.startsWith(p.id+':'))
+        for(const key of entries)g.delete(key)
+        for(const key of entries)g.add(p.id+':'+(3-Number(key.split(':')[1])))
+       }
+      }else p.type='custom'
+    }
+    if(skipped)d.warnings.add(skipped+' 个无引脚对象未映射。')
+    d.warnings.add('按 Multisim 端口标识与同电路同名节点重建逻辑连接，原图坐标、仪器状态、层次结构和专用模型不随图转换。请核对电源与地。')
+    return finish(d)
+  }
+  const supports=n=>/\.(?:ms1[0-9]|kicad_pcb|kicad_sch|brd|sch|cir|sp|spice|net|asc|json)$/i.test(n)||fabExt.includes(String(n).split('.').at(-1).toLowerCase());
   async function read(file){
     check(file?.size>0&&file.size<=cap&&supports(file.name),'请选择不超过 16 MiB 的已支持工程。');
     const ext=file.name.toLowerCase().split('.').at(-1),name=txt(file.name.slice(0,-ext.length-1),100);
     const bytes=new Uint8Array(await file.arrayBuffer());
+    if(/^ms1[0-9]$/.test(ext))return multisim(bytes,name)
     const encoding=(bytes[0]===255&&bytes[1]===254||bytes[1]===0)?'utf-16le':(bytes[0]===254&&bytes[1]===255)?'utf-16be':'utf-8';
     const s=new TextDecoder(encoding).decode(bytes).trimStart();
     if(fabExt.includes(ext))return gerber(s,name,ext);

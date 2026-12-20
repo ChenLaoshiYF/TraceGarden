@@ -83,6 +83,18 @@ function devArt(p){
  return s
 }
 function bodyArt(p,live=false){
+ if(p.type==='junction')return dot(0,0,5,'#1c8274')
+ if(p.scope||p.generator){
+  const gen=!!p.generator
+  return rect(-80,-43,160,86,6,'#273543','filter="url(#lift)"')+rect(-77,-42,154,81,5,'#c0cbd2')+
+   rect(-72,-35,95,59,3,'#1e2936')+rect(-68,-31,87,51,1,'#071623')+
+   repeat(7,i=>path('M'+(-57+i*11)+' -31v51','#254052',.7))+repeat(4,i=>path('M-68 '+(-21+i*10)+'h87','#254052',.7))+
+   path('M-67 -5q11-30 21 0t21 0t21 0t21 0','#46dfca',1.6)+
+   (gen?'':path('M-67 2q11-21 21 0t21 0t21 0t21 0','#efb445',1.4))+
+   label(49,-22,gen?'FUNC':'SCOPE',10,'#374656')+dot(50,0,15,'#576875')+dot(50,-1,12,'url(#steel)')+
+   path('M50 -12v6','#334255',2)+repeat(3,i=>rect(31+i*14,21,10,6,1,i?'#687c8b':'#159384'))+
+   label(-26,34,gen?unit(p.generator.hz,'Hz'):'CH1   /   CH2',10,'#253a50')
+ }
  let c=p.color||colors[0],s='',lead=rect(-48,-2.6,96,5.2,2,'url(#steel)');
  switch(p.type){
  case 'resistor':return lead+`<path d="M-30-5Q-28-13-17-10Q-10-7 0-8Q12-7 17-10Q28-13 30-5V5Q28 13 17 10Q10 7 0 8Q-12 7-17 10Q-28 13-30 5Z" fill="url(#ceramic)" stroke="#926a3b" stroke-width=".65"/>`+bands(p.value).map((v,i)=>rect([-23,-13,-3,17][i],i===0||i===3?-10:-8.5,5,i===0||i===3?20:17,1,v)).join('')+rect(-26,-7,52,3,2,'#ffffff45');
@@ -117,10 +129,17 @@ function bodyArt(p,live=false){
 }
 function preview(p,hero=false){
  let box=({battery:'-128 -62 256 124',led:'-48 -64 96 76',switch:'-49 -35 98 70',capacitor:'-43 -33 86 66',ground:'-45 -14 90 60'})[p.type]||'-60 -37 120 74';
+ if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
  return `<svg viewBox="${box}"><g filter="url(#lift)" transform="rotate(${hero&&p.type==='led'?-12:0})">${bodyArt(p)}</g></svg>`
 }
 function symbolArt(p){
+ if(p.type==='junction')return dot(0,0,5,'#156b64')
+ if(p.opamp)return path('M-38 -43L40 0L-38 43ZM-70 -20H-38M-70 20H-38M40 0H70M-10 -27V-52M-10 27V52','#233d51',2)+label(-26,-16,'+',14,'#233d51')+label(-26,24,'−',14,'#233d51')+label(1,-41,'V+',10,'#233d51')+label(1,46,'V−',10,'#233d51')
+ if(p.generator)return path('M-40 0H-17M17 0H40','#233d51')+dot(0,0,17,'white','stroke="#233d51" stroke-width="2"')+path('M-12 0Q-6 -17 0 0T12 0','#064e83',2)+label(-24,-8,'+',13,'#233d51')
+ if(p.scope)return rect(-54,-44,108,88,4,'#20364b')+rect(-15,-32,58,64,2,'#071824')+
+  path('M-10 -10q6-18 12 0t12 0t12 0t12 0','#51dfcf',2)+path('M-10 10q6-12 12 0t12 0t12 0t12 0','#ffbf56',2)+
+  localPins(p,'sch').map(({x,y},i)=>path('M'+x+' '+y+'h16','#233d51')+label(-35,y+4,p.pins[i].slice(0,4),11,['#dae6f1','#51dfcf','#ffbf56'][i])).join('')
  const ink='#233d51',wire=path('M-40 0h21M19 0h21',ink);
  switch(p.type){
  case 'npn':case 'pnp':return dot(0,0,27,'#fff','stroke="'+ink+'"')+path('M-40 0H-8M-8 -15V15M-8 -8L13 -22V-40M-8 8L13 22V40',ink)+path(p.type==='npn'?'M4 21L13 22L9 13':'M4 8L-5 10L-1 19',ink,2.6)
@@ -155,6 +174,9 @@ function localPins(p,v){
   return [{x:-40,y:0},...(p.type==='ammeter'?probes.reverse():probes)]
  }
  if(v==='sch'&&p.type==='pot')return [{x:-40,y:0},{x:0,y:-36},{x:40,y:0}]
+ if(p.opamp&&v==='sch')return [{x:-70,y:-20},{x:-70,y:20},{x:-10,y:52},{x:-10,y:-52},{x:70,y:0}]
+ if(p.scope&&v==='sch')return [25,-25,0].map(y=>({x:-70,y}))
+ if(p.scope&&v==='bb')return [-52,0,52].map(x=>({x,y:44}))
  if(n===1)return [{x:0,y:0}];
  if(n===2&&p.type!=='custom'){
   const d=v==='bb'?({battery:72,led:16,capacitor:16,switch:32}[p.type]||48):v==='sch'?40:({led:5,capacitor:5,switch:10,battery:10}[p.type]||20),y=v==='bb'&&p.type==='battery'?-44:0;

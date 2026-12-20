@@ -1,7 +1,7 @@
 'use strict'
 function openDesk(){
  const E=Engineering,parts=project.parts.filter(p=>p.type!=='note')
- const tabs=['原型接线','板图分析','公差仿真','测试巡检','采购备料','网络审查','器件核对']
+ const tabs=['原型接线','板图分析','公差仿真','测试巡检','采购备料','网络审查','器件核对','实验诊断','孔位备料','信号完整性','板厂约束']
  modal('工程分析 · '+project.name,'<div id="desk"><div id="deskTabs">'+tabs.map((s,i)=>'<button data-page="'+i+'">'+s+'</button>').join('')+'</div><div id="deskBody"></div><output id="deskError"></output></div>')
  const body=$('#deskBody'),error=$('#deskError')
  const num=(n,d=2)=>Number(n).toFixed(d)
@@ -254,11 +254,145 @@ function bench(){
   stripes()
  }
 
+
+ function buildTests(){
+  const Q=Quality,plans=E.plan(computed,analysis),q=project
+  const box=(id,text)=>'<textarea rows="3" id="'+id+'" placeholder="'+esc(text)+'"></textarea>'
+  body.innerHTML='<h3>实测复核</h3>'+
+   bar(select('confNet','网络',plans.map(n=>n.net)),btn('ciCalc','均值与 95% 区间'),btn('ciSave','记录到工程'))+
+   box('ciData','同一网络 2–31 次电压测量，用空格、逗号或换行分隔')+'<div id="ciReport"></div><p>单位 V。假设独立、近似正态样本，区间只反映重复性，不含仪器校准误差。</p>'+
+   bar(select('faultKind','巡检记录',['偏高','偏低','断路','短路','待复核','未测']),input('errorV','偏差门限 V',.1),btn('findFault','检索网络'))+'<div id="faultRows"></div>'+
+   '<h3>故障复现与实验记录</h3>'+bar(btn('shrink7','提取故障工程'),btn('blankSheet','实验讲义 SVG'),btn('solvedSheet','参考记录 SVG'))+'<p id="shrinkInfo">逐一尝试移除器件或连线，保留同一位号的同一求解错误。上限 48 个器件，不保证全局最小。</p>'+
+   '<h3>批次故障统计</h3>'+box('lotText','每行填 位号,批次,通过 或 位号,批次,故障')+
+   bar(btn('lotReport','按器件与批次分组'),btn('lotSave','记录到工程'))+'<div id="lotRows"></div>'
+  let records={...q.workshop?.confidence}
+  const net=()=>plans.find(n=>n.net===val('confNet'))
+  function ci(){
+   const r=Q.confidence(val('ciData'))
+   $('#ciReport').innerHTML=plain([['网络','次数','均值 V','样本标准差','95% 下界','95% 上界'],[net().net,r.n,...[r.mean,r.sd,r.low,r.high].map(fmt)]])
+   return r
+  }
+  function restore(){
+   $('#ciReport').innerHTML=''
+   $('#ciData').value=records[net()?.key]?.samples||''
+   if(val('ciData'))ci()
+  }
+  for(const id of ['ciCalc','ciSave'])$('#'+id).disabled=!plans.length
+  on('confNet',restore,'onchange');restore()
+  on('ciCalc',ci)
+  on('ciSave',()=>{records[net().key]={samples:val('ciData'),...ci()};persist('confidence',records)})
+  on('findFault',()=>{
+   const rows=Q.symptoms(project,analysis,val('faultKind'),Q.number(val('errorV')))
+   $('#faultRows').innerHTML=rows.length?plain([['网络','关联端点','模型','实测','偏差','备注'],...rows]):'<p>无匹配记录。请检查已保存的测试巡检数据。</p>'
+  })
+  $('#lotText').value=project.workshop?.lotLog||''
+  function lots(){
+   const groups=Q.lots(project,val('lotText'))
+   $('#lotRows').innerHTML=plain([['批次','类型','规格','样本','故障数','占比','故障位号'],...groups.map(g=>[g.lot,g.part,g.value,g.total,g.faults.length,num(100*g.faults.length/g.total,1)+'%',g.faults.join(', ')])])
+  }
+  on('lotReport',lots);on('lotSave',()=>{lots();persist('lotLog',val('lotText'))})
+  on('shrink7',async()=>{
+   const {q:mini,issue,steps}=Q.isolate(project)
+   $('#shrinkInfo').textContent=issue.id+' · '+issue.message+'　'+steps+' 次试算，保留 '+mini.parts.length+' 个器件 / '+mini.wires.length+' 条连线'
+   await saveFile('reproduction.tgarden',new Blob([JSON.stringify(mini)],{type:'application/json'}))
+  })
+  function page(answers){
+   const before=pins
+   try{
+    const {l,t,w,h}=bounds('sch')
+    const svg='<svg viewBox="'+[l,t,w,h].join(' ')+'">'+defs+renderScene('sch',true)+'</svg>'
+    return report(answers?'worksheet-values':'worksheet',Q.worksheet(project,analysis,svg,answers))
+   }finally{pins=before}
+  }
+  on('blankSheet',()=>page(false));on('solvedSheet',()=>page(true))
+ }
+ function harness(){
+  body.innerHTML='<h3>旧跳线库存</h3><p>按最长需求优先，逐根分配足够长的最短旧线。每个数字代表一根，忽略颜色。清单中的长度按 5 mm 向上取整。</p>'+
+    '<textarea id="availableLengths" rows="3" placeholder="每根长度 mm，例如 50, 50, 100, 150, 200"></textarea>'+
+    bar(input('slack7','两端余量 mm',15),btn('useOld','分配旧线'),btn('reuseCsv','导出分配 CSV'))+'<div id="reuseRows"></div>'+
+    '<h3>沟槽与探针预留</h3><p>按双列偶数脚器件检查镜像脚对，探针只建议与已连接引脚同一孔组的空孔。未推断额外外壳遮挡。</p>'+
+    bar(btn('checkTrench','检查孔位'),btn('socketSave','保存探针预留'))+'<div id="socketRows"></div>'
+  function reuse(){
+   const rows=Quality.reuse(project,val('availableLengths'),Quality.number(val('slack7')))
+   const data=[['导线','端点 A','端点 B','需求 mm','旧线 mm','剩余 mm'],...rows]
+   $('#reuseRows').innerHTML=plain(data)
+   return data
+  }
+  on('useOld',reuse);on('reuseCsv',()=>csv('reused-jumpers',reuse()))
+  function check(){
+   const {trench,probes}=Quality.sockets(project,analysis)
+   const records=Array.isArray(project.workshop?.probeHoles)?project.workshop.probeHoles:[]
+   const nets=E.plan(computed,analysis)
+   const kept=records.filter(r=>nets.some((n,i)=>r?.key===n.key&&probes[i][2]===r?.hole))
+   $('#socketRows').innerHTML=(records.length?'<p>已保存预留 '+records.length+' 个，仍匹配 '+kept.length+' 个，需复核 '+(records.length-kept.length)+' 个。</p>':'')+(trench.length?plain([['位号','引脚数','沟槽'],...trench]):'<p>无双列候选。</p>')+plain([['网络','引脚','预留孔'],...probes])
+   return probes
+  }
+  on('checkTrench',check)
+  on('socketSave',()=>{
+   const probes=check(),a=E.plan(computed,analysis)
+   persist('probeHoles',a.map((n,i)=>({key:n.key,hole:probes[i][2]})).filter(p=>p.hole!=='无空孔'))
+   check()
+  })
+  if(project.breadboard)check()
+ }
+ function integrity(){
+  const Q=Quality
+  const defaults={h:.18,t:.035,w:.3556,er:4.2,via:.3,plate:.025,count:2,amps:.5,thickness:1.6,near:.3,density:10}
+  const labels={h:'介质厚 mm',t:'铜厚 mm',w:'线宽 mm',er:'相对介电常数',via:'成品孔径 mm',plate:'孔铜厚 mm',count:'并联孔数',amps:'假设电流 A',thickness:'板厚 mm',near:'邻近间距 mm',density:'假设电流密度 A/mm²'}
+  const initial={...defaults,...project.workshop?.stack}
+  const section=(title,keys)=>'<h3>'+title+'</h3>'+bar(...keys.map(k=>input('stack_'+k,labels[k],initial[k])))
+  body.innerHTML=section('表层微带线与参考平面',['h','t','w','er','near'])+
+    section('过孔与载流假设',['via','plate','count','thickness','amps','density'])+
+    bar(btn('integrityCalc','计算'),btn('saveStack','保存层叠参数'),btn('dropTable','压降 CSV'))+
+    '<p>按连续理想参考平面、薄导体准静态微带公式估算。20 °C 铜电阻率取 0.01724 Ω·mm²/m。每条线采用同一假设电流。孔铜按均流与指定电流密度估算，未建模温升。参数仅用于比较，不改变 CAM 输出。</p>'+
+    '<div id="impedance7"></div><div id="wireStats7"></div>'
+  function calculate(){
+   const spec=Object.fromEntries(Object.keys(defaults).map(k=>[k,Q.number(val('stack_'+k),0,1e4)]))
+   const s=Q.stack(spec)
+   $('#impedance7').innerHTML=plain([['特性阻抗 Ω','有效介电常数','孔铜截面 mm²','并联孔 mΩ','孔压降 mV','单孔 A','假设总容量 A'],
+     [s.z,s.eff,s.area,s.barrel,s.drop,s.per,s.area*spec.density].map(fmt)])+
+     (spec.h>spec.thickness?'<p class="partialModel">介质距离超过板厚，请复核输入。</p>':'')
+   const format=row=>row.map(x=>typeof x==='number'?fmt(x):x)
+   const {rows,runs,ground}=Q.wireReport(computed,analysis,spec)
+   const data=[['导线','网络','层','长度 mm','电阻 mΩ','压降 mV'],...rows.map(format)]
+   $('#wireStats7').innerHTML='<h3>走线压降 · 排除飞线</h3>'+plain(data)+
+    '<h3>同层异网平行线段 · '+runs.length+' 对</h3><p>只统计投影重叠且边距低于或等于阈值的平行线段。负间距表示线宽假设下重叠。未估算耦合强度。</p>'+
+    plain([['网络 A','网络 B','导线 A','导线 B','边距 mm','平行长度 mm'],...runs.map(format)])+
+    '<h3>模拟地与数字地</h3>'+(ground.length?plain([['网络','接地端','审查'],...ground]):'<p>没有识别到 AGND、DGND、GNDA 或 GNDD 引脚。</p>')
+   return {spec,data}
+  }
+  on('integrityCalc',calculate);on('saveStack',()=>persist('stack',calculate().spec))
+  on('dropTable',()=>csv('trace-drop',calculate().data))
+  calculate()
+ }
+
+
+ function factory(){
+  const defaults=[['方案 A',.25,.5,.2,.05,100,100],['方案 B',.2,.8,.25,.1,150,150]]
+  const names=['方案名','最小线宽','最小孔径','最小环宽','孔径 ±','最大宽度','最大高度']
+  const current=project.workshop?.profiles||defaults
+  body.innerHTML='<p>输入两家板厂的规则，以下是示例参数，单位 mm。统计采用迹光通孔 CAM 或预览的固定直径。比较不执行布线检查，也不改变制板参数。</p>'+
+   table(names,current.map((r,j)=>r.map((n,i)=>input('fab'+j+'_'+i,'',n))))+
+   bar(select('holeMode','孔径模型',['通孔 CAM · 1 mm','预览 · 0.8 mm']),btn('checkRules','比较约束'),btn('saveRules','保存参数'),btn('exportRules','公差统计 CSV'))+
+   '<div id="rules7"></div><p>环宽按最大成品孔径计算，未计钻偏。板尺寸按原方向核对。实际导出仍需通过器件和封装检查。</p>'
+  function check(){
+   const profiles=[0,1].map(j=>names.map((_,i)=>i?Quality.number(val('fab'+j+'_'+i)):val('fab'+j+'_'+i)))
+   const rows=Quality.fabrication(project,profiles,val('holeMode').startsWith('通孔')?'tht':'preview')
+   const data=[['方案','孔数','标称直径','最小成品孔','最大成品孔','最小环宽','不符合项目'],...rows]
+   $('#rules7').innerHTML=plain(data)
+   return {profiles,data}
+  }
+  on('checkRules',check);on('holeMode',check,'onchange')
+  on('saveRules',()=>persist('profiles',check().profiles))
+  on('exportRules',()=>csv('drill-rules',check().data))
+  check()
+ }
+
  function page(i){
   body.innerHTML='';body.oninput=body.onchange=null
   $('#deskTabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j))
-  ;[proto,pcb,simulation,tests,supply,audit,bench][i]()
-  if([2,3,5,6].includes(i)&&analysis.unmodeled.length)body.insertAdjacentHTML('afterbegin','<div class="partialModel">部分模型 · 以下器件按开路处理，读数仅代表简化电路。'+esc(analysis.unmodeled.slice(0,24).join(', '))+'</div>')
+  ;[proto,pcb,simulation,tests,supply,audit,bench,buildTests,harness,integrity,factory][i]()
+  if([2,3,5,6,7].includes(i)&&analysis.unmodeled.length)body.insertAdjacentHTML('afterbegin','<div class="partialModel">部分模型 · 以下器件按开路处理，读数仅代表简化电路。'+esc(analysis.unmodeled.slice(0,24).join(', '))+'</div>')
  }
  $('#deskTabs').onclick=safe(e=>{if(e.target.dataset.page!==undefined)page(Number(e.target.dataset.page))})
  safe(()=>page(view==='pcb'?1:0))()

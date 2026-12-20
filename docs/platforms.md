@@ -2,15 +2,15 @@
 
 两端都随应用安装编辑器、Rust/Wasm 内核、器件索引与示例。Android 使用原生 Activity 和系统 WebView，macOS 使用 AppKit 和 WKWebView。它们不启动本地服务器，也不需要另行打开浏览器。界面和计算引擎与桌面版共用。小屏设备把器件库和检查器收进抽屉，大屏可同时查看画布和侧栏。
 
-## Android 试用包
+## Android 安装包
 
-将 `TraceGarden-0.6-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
+将 `TraceGarden-0.7-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
 
 - 点工程名进入「打开 / 导入」。点保存按钮会显示系统文件选择器，请保留文件扩展名。项目交换使用 `.tgarden`，自动草稿只在当前应用和设备内可见。
 - Android 返回键依次关闭对话框、菜单、侧栏或连线工具。在主画布按返回会把应用切到后台。
 - 应用清单未申请网络、相机或共享存储读写权限。原生层拦截内部资源地址，只加载随包编辑器。文件访问经系统选择器限定到用户选择的单个文档，应用请求仅显示本地文件。设计参考 [Android 本地内容加载](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content) 和 [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)。
 - 原生文件桥每次传输 48 KiB，单文件最大 16 MiB。编辑器对压缩包解压、层数和对象数量另有限制。扩展名通过文件桥检查不代表支持该格式全部语义，详见 [格式说明](formats.md)。
-- 本地试用签名仅供直接安装。换签名时旧包不能直接覆盖安装，卸载应用会删除私有草稿，请先导出工程。正式发行需要单独管理发布密钥。
+- 本地测试签名仅供直接安装。换签名时旧包不能直接覆盖安装，卸载应用会删除私有草稿，请先导出工程。正式发行需要单独管理发布密钥。
 
 ### 重建 APK
 
@@ -38,7 +38,7 @@ python native/android/build.py --work ../../work/platforms/android-build --r8 "$
 
 ```sh
 python3 tools/build.py
-bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.6-macOS.dmg
+bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.7-macOS.dmg
 ```
 
 macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在运行器中需要网络客户端权限才能启动。编辑器内容安全策略禁用网络连接，主框架导航仅允许随应用安装的本地入口。
@@ -48,6 +48,6 @@ macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在�
 ## 验证记录与边界
 
 - 共享文件桥测试使用 `node --test native/android/tests/bridge.mjs`。7 项通过，覆盖空文件、跨块往返、中文文件名、取消、并发、超限、截断和非本地页面。JS 测试使用模拟的消息端口和 WebKit 处理器。
-- 独立 Android 11 x86_64 模拟器试验覆盖安装、冷启动、手机竖屏、平板横屏、原理图与 PCB 切换。双灯示例仿真结果分别显示 4.977 mA 和 2.719 mA。经系统保存的中文名工程可重新打开，恢复 6 个元件、7 条导线、5 个网络。内置 `555TouchSwitch.fzz` 导入后显示 7 个对象、14 条导线及转换提示。
+- 0.7.1 在 Android 11 模拟器上升级后，测试了拖动重接 COM、共地双通道波形和窄屏标注。较早的独立 Android 11 x86_64 模拟器试验覆盖安装、冷启动、手机竖屏、平板横屏、原理图与 PCB 切换。双灯示例仿真结果分别显示 4.977 mA 和 2.719 mA。经系统保存的中文名工程可重新打开，恢复 6 个元件、7 条导线、5 个网络。内置 `555TouchSwitch.fzz` 导入后显示 7 个对象、14 条导线及转换提示。
 - Android 系统文档选择器导入 `data/sketches/core/Timer.fzz`，再通过「还原导入时的原件」保存 `Timer-original.fzz`，两者长度均为 64,250 字节，SHA-256 均为 `17607b1efd74c79c19d76ffc823f9f109fa0b986371903cf77b4d078c28fb55c`。该测试验证了跨块传输和原件保留，编辑后重新生成的 Fritzing 文件另受转换限制。
 - 以上是开发期间的抽样验证，未覆盖全部格式、全部系统版本或真实手机与平板。应用商店审核、macOS 实机测试及正式签名仍需另行完成。

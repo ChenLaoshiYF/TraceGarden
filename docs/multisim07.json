@@ -1,0 +1,24 @@
+{
+  "total": 118,
+  "imported": 116,
+  "connected": 116,
+  "dcSolved": 89,
+  "dcWithoutUnknowns": 1,
+  "failures": [
+    {
+      "name": "Rc_ac.ms14",
+      "reason": "Multisim 工程缺少 CiComponent 电路条目，无法推断电气连接。"
+    },
+    {
+      "name": "Getting Started with the API.ms14",
+      "reason": "Multisim 工程缺少 CiComponent 电路条目，无法推断电气连接。"
+    }
+  ],
+  "lowPass": {
+    "f": 1591.5494309189535,
+    "db": -3.017364011278823,
+    "phase": 134.8636137173392,
+    "drive": 5000,
+    "vpp": 0.6052103549538247
+  }
+}

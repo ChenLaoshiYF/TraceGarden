@@ -7,6 +7,7 @@ const Transfer=(()=>{
    const {exposed,sourceVersion}=await Fritzing.inspect(file)
    return {format:'Fritzing',version:sourceVersion.slice(0,60),pathAlerts:exposed}
   }
+  if(/^ms1[0-9]$/.test(ext))return {format:'Multisim',version:'Schema '+Multisim.parse(new Uint8Array(await file.arrayBuffer())).version}
   const header=await file.slice(0,65536).text()
   if(ext==='tgarden'||ext==='json'&&/"version"\s*:\s*1\b/.test(header)&&/"parts"\s*:/.test(header)){
    const q=JSON.parse(await file.text())
@@ -51,9 +52,9 @@ const Transfer=(()=>{
   return {zip:Fritzing.zip(files),report}
  }
  function open(){
-  modal('文件迁移',`<div id="transfer" class="instrument"><div class="iband"><button id="enqueue" class="primary">添加文件</button><input type="file" hidden multiple id="batchFiles"><button id="convertAll">批量转换 ZIP</button><button id="emptyQueue">清空</button></div>
+  modal('文件迁移',`<div id="transfer" class="instrument"><div class="iband"><button id="enqueue" class="primary">添加文件</button><input type="file" hidden multiple id="batchFiles"><button id="convertAll">批量转换 ZIP</button><button id="compareQueue">版本对比 / 合并物料</button><button id="emptyQueue">清空</button></div>
    <small>预检不替换画布。最多 32 份。转换包只包含独立工程与报告，保留源码和笔记，分享前请复核。</small>
-   <div id="queue6"></div><div role="status" id="transfer6"></div></div>`)
+   <div id="queue6"></div><div id="version7"></div><div role="status" id="transfer6"></div></div>`)
   const queue=[],status=$('#transfer6'),root=$('#transfer')
   const table=$('#queue6'),fileInput=$('#batchFiles')
   function render(){
@@ -61,6 +62,8 @@ const Transfer=(()=>{
     <div><b>${esc(file.name)}</b><br><small>${Math.ceil(file.size/1024)} KiB</small></div>
     <div>${error?esc(error):esc(info.format)+'　'+esc(info.version)}${info?.pathAlerts?'<br><strong>疑似私人路径 × '+esc(info.pathAlerts)+'</strong>':''}</div>
     <button data-loaditem="${i}" ${error?'disabled':''}>打开</button><button data-dropitem="${i}">移除</button></div>`).join('')
+   $('#version7').innerHTML=''
+   $('#compareQueue').disabled=queue.filter(o=>o.info).length<2
    $('#convertAll').disabled=!queue.some(o=>o.info)
    status.textContent='已预检 '+queue.length+' 份，异常 '+queue.filter(o=>o.error).length+' 份'
   }
@@ -93,6 +96,28 @@ const Transfer=(()=>{
   })
   $('#enqueue').onclick=task(async()=>window.traceFiles?add([await window.traceFiles.open()]):fileInput.click())
   fileInput.onchange=task(async()=>{await add(fileInput.files);fileInput.value=''})
+  $('#compareQueue').onclick=task(async()=>{
+   const files=[],labels=[]
+   let size=0
+   for(const item of queue){
+    if(!item.info)throw Error('请先移除异常条目。')
+    const {text}=await convert(item)
+    size+=text.length
+    if(size>8000000)throw Error('版本比较限合计 800 万字符，请精简队列。')
+    files.push(JSON.parse(text))
+    labels.push((files.length)+' · '+item.file.name)
+   }
+   const draw=rows=>'<div class="tableBox"><table>'+rows.map(r=>'<tr>'+r.map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+'</table></div>'
+   const material=[['物料','规格','模块','总量',...labels],...Quality.materials(files)]
+   const delta=[['类别','位号','变化','初始值','最终值'],...Quality.changes(files[0],files.at(-1))]
+   const host=$('#version7')
+   host.innerHTML='<p>功能分类按器件类型推断。按相同位号对比首份和末份，不推断改名。备料按每份各一套汇总，未套用采购变体。</p>'+
+    '<button id="saveDelta7">变化 CSV</button>'+draw(delta)+'<button id="saveParts7">合并物料 CSV</button>'+draw(material)
+   const download=(name,rows)=>saveFile(name+'.csv',new Blob([csvText(rows)],{type:'text/csv'})).catch(failure)
+   $('#saveDelta7').onclick=()=>download('changes',delta)
+   $('#saveParts7').onclick=()=>download('materials',material)
+   status.textContent='已比较 '+files.length+' 版 · 变化 '+(delta.length-1)+' 个位号 · 共 '+(material.length-1)+' 种物料'
+  })
   $('#emptyQueue').onclick=()=>{queue.length=0;render()}
   $('#convertAll').onclick=task(async()=>{
    status.textContent='转换中…'

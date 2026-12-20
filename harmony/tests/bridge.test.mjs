@@ -87,7 +87,7 @@ test('Stage metadata points to bundled resources, with no declared permissions o
   const entry = json(main + 'module.json5').module
   const build = json('build-profile.json5')
   const ets = source(main + 'ets/pages/Index.ets')
-  assert.deepEqual(entry.deviceTypes, ['phone', 'tablet'])
+  assert.deepEqual(entry.deviceTypes, ['phone', 'tablet', '2in1'])
   assert.equal(entry.requestPermissions, undefined)
   assert.deepEqual(build.app.signingConfigs, [])
   assert.equal(build.modules[0].name, entry.name)
@@ -106,6 +106,7 @@ test('Stage metadata points to bundled resources, with no declared permissions o
     source('AppScope/resources/base/media/trace_mark.svg').match(/<path d="([^"]+)"/)[1]))
   if (process.env.TRACE_CHECK_BUNDLE === '1') {
     const raw = source(main + 'resources/rawfile/index.html')
+    for(const key of ['const Signals=', 'const Quality=', 'const Linked=', 'const Transfer='])assert.ok(raw.includes(key),key)
     assert.ok(raw.includes('TracePicker') && raw.includes('traceFiles') && raw.includes('viewport'))
     assert.ok(!/<script[^>]+\bsrc\s*=/i.test(raw), 'editor must be self-contained')
   }

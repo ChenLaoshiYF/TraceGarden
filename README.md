@@ -1,14 +1,26 @@
 # TraceGarden · 迹光 EDA
 
-**0.6**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.7.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.6-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.6-Android.apk?raw=true)　·　[版本验收](docs/06.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.7-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.7-Android.apk?raw=true)　·　[版本验收](docs/07.md)　·　[格式支持](docs/formats.md)
 
-![布线层、网格、属性与设计检查](docs/images/pcb04.png)
+![原理图与实接双通道探头](docs/images/bench07.png)
+
+## 连线与仪器
+
+拖动引脚直接接线，拉到线中间建立分支。也可逐点留折，空格换拐向，退格撤上段。切换直角、45° 和直线，拖动线段调整路径。PCB 属性面板可固定元件、锁定已有网络、单线重布和只补缺线。
+
+元件库提供 19 个分类，常用页可直接放置 220 Ω、330 Ω、1 kΩ、10 kΩ 电阻。在属性面板点选规格即可替换。
+
+打开「示波器 / 信号源 → 示波器示例」，比较 RC 输入和输出。选择正弦、方波、三角或锯齿，读取两路峰峰值、有效值并导出 CSV。小屏从工程名进入仪器。
+
+![正弦激励与输入输出](docs/images/scope07.png)
+
+支持导入 Multisim 压缩 XML 的部分元件和网络。实测 118 个 .ms14 样例，116 个恢复了逻辑连线，1 个取得了无未知器件的直流解。格式转换、仿真和制板各有适用范围。
 
 ## 信号分析
 
-选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[60 项已有范围明确的实现](docs/ideas.md)，90 项待完成。
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[83 项已有范围明确的实现](docs/ideas.md)，67 项待完成。
 
 ![幅相与实测曲线](docs/images/signals06.png)
 
@@ -18,9 +30,9 @@
 
 ## 工程分析
 
-在命令栏或工程菜单打开「工程分析」。七个工作页覆盖原型接线、板图、公差仿真、测试巡检、采购备料、网络审查和器件核对。先在「网络审查」查看候选板框尺寸和未布线数，再决定是否应用。巡检与采购数据需点「记录到工程」并另存工程文件。
+在命令栏或工程菜单打开「工程分析」。十一个工作页覆盖原型接线、板图、公差仿真、测试巡检、采购备料、网络审查、器件核对、实验诊断、孔位备料、信号完整性和板厂约束。先在「网络审查」查看候选板框尺寸和未布线数，再决定是否应用。巡检与采购数据需点「记录到工程」并另存工程文件。
 
-[0.5 构建环境](docs/build05.md) · [逐项功能边界](docs/06.md) · [124 份原件批量审查结果](docs/corpus06.json)
+[0.5 构建环境](docs/build05.md) · [逐项功能边界](docs/07.md) · [124 份原件批量审查结果](docs/corpus07.json)
 
 ## 从电路到双层板
 
@@ -35,10 +47,10 @@
 | PCB | 顶底铜线与飞线显示、五档网格、毫米坐标、板边净距、自动布线 |
 | 代码 | 读写 INO，随工程保存，不含编译和烧录 |
 
-Windows 需 WebView2，Android 包已通过签名校验。[小屏界面](docs/images/mobile04.png) 使用可收起的元件库和检查器。macOS 和 HarmonyOS 提供工程源码，尚未完成原生安装验收。
+Windows 需 WebView2，Android 包已通过签名校验。[小屏界面](docs/images/android07.png) 使用可收起的元件库和检查器。macOS 双架构镜像由 macOS 运行器构建并自测。HarmonyOS 提供工程源码，尚未完成原生安装验收。
 
 **制造边界**　双层通孔 CAM 仅适用于指定的轴向电阻、LED、电源端子和接地测试孔。导入的图形与器件可能被简化。请在打样前校验封装、极性和板厂规则。
 
 ## 项目资料
 
-[Windows](docs/windows.md) · [其他平台](docs/platforms.md) · [仿真内核](docs/engine.md) · [制板回归](docs/rounds.md) · [150 项提案](docs/ideas.md) · [材料及许可](NOTICE.md) · [早期记录](docs/history01.md)
+[Windows](docs/windows.md) · [其他平台](docs/platforms.md) · [仿真内核](docs/engine.md) · [制板回归](docs/rounds.md) · [150 项提案](docs/ideas.md) · [持续验收与未完成目标](docs/continuity.md) · [材料及许可](NOTICE.md) · [早期记录](docs/history01.md)

@@ -1,0 +1,173 @@
+// Pointer and click routing share one preview, one geometry and one undo step.
+const Wiring=(()=>{
+ 'use strict'
+ const labels={orth:'直角',diag:'45°',free:'直线'}
+ const modes={bb:'orth',sch:'orth',pcb:'diag',...stored('routing',{})}
+ let flip=false,press=null,guide=null,repeat=false,turns=[]
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ const near=(a,b)=>dist(a,b)<.00001
+ const mode=()=>Object.hasOwn(labels,modes[view])?modes[view]:'orth'
+ function trim(path){
+  const result=[]
+  for(const t of path){
+   const p=result.at(-1),a=result.at(-2)
+   if(p&&near(p,t))continue
+   if(a&&Math.abs(dist(a,p)+dist(p,t)-dist(a,t))<.000001)result.pop()
+   result.push({x:t.x,y:t.y})
+  }
+  return result
+ }
+ function legs(a,b,style=mode(),reverse=flip){
+  if(!a||!b||style==='free'||a.x===b.x||a.y===b.y)return []
+  if(style==='orth')return [reverse?{x:a.x,y:b.y}:{x:b.x,y:a.y}]
+  const dx=b.x-a.x,dy=b.y-a.y,s=Math.min(Math.abs(dx),Math.abs(dy))
+  if(Math.abs(dx)===Math.abs(dy))return []
+  return [reverse?{x:a.x+Math.sign(dx)*s,y:a.y+Math.sign(dy)*s}:{x:b.x-Math.sign(dx)*s,y:b.y-Math.sign(dy)*s}]
+ }
+ function projectOn(pts,at){
+  let result={d:Infinity}
+  for(let j=1;j<pts.length;j++){
+   const a=pts[j-1],b=pts[j],x=b.x-a.x,y=b.y-a.y
+   const t=Math.max(0,Math.min(1,((at.x-a.x)*x+(at.y-a.y)*y)/(x*x+y*y||1)))
+   const target={x:a.x+x*t,y:a.y+y*t},d=dist(at,target)
+   if(d<result.d)result={j:j-1,d,target}
+  }
+  return result
+ }
+ function magnet(at,touch=false,branch=false){
+  let hit=null,r=(touch?21:12)/scale
+  for(const k in pins){
+   if(k===routeStart)continue
+   const d=dist(pins[k],at)
+   if(d<r){r=d;hit={pin:k,target:pins[k]}}
+  }
+  if(hit||!branch||project.eda?.view==='pcb')return hit
+  r=(touch?12:7)/scale
+  for(const w of project.wires){
+   if(w.routeLock||w.a===routeStart||w.b===routeStart||view==='pcb'&&(w.unrouted||w.layer!==netLayer))continue
+   const p=projectOn([pins[w.a],...w[view],pins[w.b]],at)
+   if(p.d<r&&dist(p.target,pins[w.a])>5&&dist(p.target,pins[w.b])>5){r=p.d;hit={...p,wire:w}}
+  }
+  return hit
+ }
+ function shape(target){
+  return trim([pins[routeStart],...corners,...legs(corners.at(-1)||pins[routeStart],target),target])
+ }
+ function preview(){
+  if(!routeStart||!pins[routeStart])return ''
+  const to=guide?.target||snap(pointer),pts=shape(to)
+  const c=guide?'#059c79':'#1179dc',r=9/scale
+  const mm=pts.slice(1).reduce((s,p,i)=>s+dist(p,pts[i]),0)*(view==='pcb'?.254:2.54/16)
+  return path(curve(pts,view==='bb'?9:0),c,3/scale,'stroke-dasharray="'+(6/scale)+' '+(3/scale)+'"')+
+   dot(to.x,to.y,r,c+'25','stroke="'+c+'" stroke-width="'+(2/scale)+'"')+
+   label(to.x,to.y-18/scale,(guide?.wire?'T 接 · '+guide.wire.id:guide?.pin||labels[mode()])+(view==='sch'?'':'  '+mm.toFixed(1)+' mm'),13/scale,view==='pcb'?'#fff':'#114e79')
+ }
+ function reset(){
+  press=null;guide=null;turns=[];flip=false
+ }
+ function routeLabel(){
+  return `<select id="wireMode" title="走线模式 · 空格切换转角" aria-label="走线模式">${Object.entries(labels).map(([v,k])=>`<option value="${v}" ${v===mode()?'selected':''}>${k}</option>`).join('')}</select>`+
+   `<button data-do="flipRoute" title="切换转角 · 空格" aria-label="切换转角">⇄</button><button data-do="repeatWire" class="${repeat?'active':''}" title="连续接线，自动以上次终点为起点">连续</button>`
+ }
+ function branch(hit){
+  const w=hit.wire,id=newID('JX')
+  const node={...template('junction'),id},other={...w,id:newID('w'),a:id+':0'}
+  for(const v of views){
+   const ps=v===view?pins:pinPositions(project,v),pts=[ps[w.a],...w[v],ps[w.b]]
+   let j=hit.j,target=hit.target
+   if(v!==view){
+    const lens=pts.slice(1).map((t,i)=>dist(t,pts[i]))
+    let remaining=lens.reduce((a,b)=>a+b,0)/2
+    j=0
+    while(j<lens.length-1&&remaining>lens[j])remaining-=lens[j++]
+    const t=remaining/(lens[j]||1)
+    target={x:pts[j].x+(pts[j+1].x-pts[j].x)*t,y:pts[j].y+(pts[j+1].y-pts[j].y)*t}
+   }
+   node[v]={...target,r:0}
+   other[v]=trim([target,...pts.slice(j+1)]).slice(1,-1)
+   w[v]=trim([...pts.slice(0,j+1),target]).slice(1,-1)
+  }
+  w.b=id+':0'
+  if(view!=='pcb')w.unrouted=other.unrouted=true
+  project.parts.push(node);project.wires.push(other)
+  return w.b
+ }
+ function finish(hit){
+  if(!routeStart||!hit)return
+  const a=routeStart,k=hit.pin,chosen=shape(hit.target).slice(1,-1)
+  if(a===k){cancelWire();refresh();return}
+  if(k&&project.wires.some(w=>w.a===a&&w.b===k||w.a===k&&w.b===a)){
+   show('这两个引脚已直接相连');cancelWire();refresh();return
+  }
+  let end
+  commit(()=>{
+   end=k||branch(hit)
+   const w={id:newID('w'),a,b:end,bb:[],sch:[],pcb:[],color:colors[project.wires.length%colors.length],layer:netLayer,unrouted:view!=='pcb'}
+   w[view]=chosen;project.wires.push(w);selected=w.id;cancelWire();tool='select'
+  })
+  if(repeat)start(end)
+  if(view==='pcb'){
+   const issue=problems.find(p=>p.id===selected||p.message.includes(' '+selected+' '))
+   if(issue)show('请复核 '+issue.message)
+  }
+ }
+ function start(pin,e){
+  routeStart=pin;corners=[];turns=[];focusNet=analysis.pinNet[pin];tool='wire'
+  guide=null;pointer=pins[pin]
+  press=e?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
+  refresh()
+ }
+ function down(e,d,at){
+  const touch=(!e.pointerType||e.pointerType==='touch')
+  const hit=d.pin?{pin:d.pin,target:pins[d.pin]}:magnet(at,touch,!!routeStart)
+  if(routeStart){
+   if(hit)finish(hit)
+   else{
+    turns.push(corners.slice())
+    corners=shape(snap(at)).slice(1)
+    guide=null;pending()
+   }
+   return true
+  }
+  if(hit?.pin&&(d.pin||tool==='wire'||(!d.part&&!d.wire&&!Object.hasOwn(d,'bend')))){
+   start(hit.pin,e);return true
+  }
+  return false
+ }
+ function move(e,at){
+  if(!routeStart)return
+  guide=magnet(at,(!e.pointerType||e.pointerType==='touch'),true)
+  pending()
+ }
+ function up(e){
+  if(!press||press.id!==e.pointerId)return
+  const origin=press;press=null
+  if(!routeStart||Math.hypot(origin.x-e.clientX,origin.y-e.clientY)<5)return
+  guide=magnet(clientPt(e),(!e.pointerType||e.pointerType==='touch'),true)
+  if(guide)finish(guide)
+  else show('点引脚或导线完成接线，Esc 取消')
+ }
+ function flipSide(){flip=!flip;pending()}
+ function back(){
+  if(turns.length){corners=turns.pop();guide=null;pending()}
+  else {cancelWire();tool='select';refresh()}
+ }
+ function segment(w,at){
+  const pts=[pins[w.a],...w[view],pins[w.b]],{j}=projectOn(pts,at)
+  const a=pts[j],b=pts[j+1]
+  return {kind:'segment',prev:JSON.stringify(project),start:at,pts,j,w,horizontal:Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)}
+ }
+ function shift(s,pt){
+  const {j,w,pts,horizontal}=s,a=pts[j],b=pts[j+1]
+  const delta=horizontal?{x:0,y:pt.y-a.y}:{x:pt.x-a.x,y:0}
+  const offset=p=>({x:p.x+delta.x,y:p.y+delta.y})
+  const before=pts.slice(0,Math.max(1,j)),after=pts.slice(Math.min(j+2,pts.length-1))
+  w[view]=trim([...before,offset(a),offset(b),...after]).slice(1,-1)
+  if(view==='pcb')w.unrouted=false
+ }
+ document.addEventListener('change',e=>{if(e.target.id==='wireMode'){
+  modes[view]=e.target.value;storeLocal('routing',modes);canvas.focus({preventScroll:true});pending()
+ }})
+ return {down,move,up,reset,preview,flipSide,back,routeLabel,segment,shift,legs,
+  toggle:()=>{repeat=!repeat;refresh();show(repeat?'连续接线已开启 · Esc 结束':'单次接线')}}
+})()

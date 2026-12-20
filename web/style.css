@@ -159,7 +159,7 @@ body.collapsed #inspectToggle{top:2px;right:6px;height:33px}
 @media(max-width:740px){.boardCharts{grid-template-columns:1fr}.bar{gap:5px}#deskTabs button{padding:0 6px;font-size:12px}#desk .tableBox{max-height:36vh}#modal:has(#desk) #content{padding:6px 10px 12px}}
 #liveProbes,.partialModel{padding:10px;margin:8px 0;background:#e9f3ff;color:#0a5395;font-size:12px}.partialModel{background:#fff2db;color:#894302;overflow-wrap:anywhere}
 
-#modal:has(.instrument){width:min(96vw,1160px)}
+#modal.wideDialog{width:min(96vw,1160px)}
 .instrument{display:grid;gap:12px;min-width:0}
 .instrument>*{min-width:0}
 .instrument .iband,#settings6,#meter6{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -168,7 +168,11 @@ body.collapsed #inspectToggle{top:2px;right:6px;height:33px}
 .instrument button:hover:not(.primary){background:#e2edfb}
 .instrument #probe6{flex:1 1 140px;max-width:450px}
 #settings6 label{font-size:12px;flex:1 1 106px;color:#516782}
-#settings6 input{display:block;font-family:Consolas,monospace;margin-top:4px;width:100%}
+#channels7:empty,#stats7:empty{display:none}
+#channels7 label{font-size:12px;min-width:0;display:flex;align-items:center;gap:6px;flex:1 1 190px}
+#channels7 label select{min-width:0;flex:1}
+#stats7{padding:4px 9px 12px;font-size:13px;color:#e2edf6;line-height:1.5}
+#settings6 select,#settings6 input{display:block;font-family:Consolas,monospace;margin-top:4px;width:100%}
 #notice6:not(:empty){color:#933c06;background:#fff4d6;padding:10px}
 #notice6:empty{display:none}
 #screen6{background:#0b1829;padding:12px;border:1px solid #203753;border-radius:4px;color:#f4f8fe;font:14px Consolas,monospace}
@@ -181,9 +185,9 @@ body.collapsed #inspectToggle{top:2px;right:6px;height:33px}
 #model6{flex:1;color:#455e76}
 .instrument summary{cursor:pointer;font-weight:600;font-size:13px}
 @media(max-width:730px){
- #modal:has(.instrument) #content{padding:8px}
+ #modal.wideDialog #content{padding:8px}
  #scope{gap:7px}#screen6{padding:5px}#meter6{font-size:12px;gap:5px 12px}
- #plot6{overflow-x:auto}#plot6 svg{min-width:600px}
+ #plot6{overflow:hidden}#plot6 svg{min-width:0}#plot6 svg text{font-size:18px}
  .instrument button,.instrument select{font-size:12px;padding:5px 8px}
 }
 
@@ -207,3 +211,27 @@ body.collapsed #inspectToggle{top:2px;right:6px;height:33px}
 .queueRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #d5dee8;overflow-wrap:anywhere}
 .queueRow strong{color:#9b4913}
 @media(max-width:640px) and (orientation:portrait){#linkedPanes{grid-template-columns:minmax(0,1fr)}.cross6{height:185px}.queueRow{grid-template-columns:minmax(0,1fr) auto auto}.queueRow>div:first-child{grid-column:1/-1}}
+
+#version7 .tableBox{overflow:auto;max-height:32vh;margin:8px 0}
+#version7 table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+#version7 td{padding:6px 10px;border:1px solid #d5dfea}
+#version7 tr:first-child{background:#e8eff7;font-weight:600}
+#version7:empty{display:none}
+
+#wireMode{width:69px;padding:4px;font-size:12px;height:29px}
+#tools [data-do=repeatWire]{width:45px;font-size:12px}
+#tools [data-do=flipRoute]{font-size:18px}
+#tools{overflow-x:auto;scrollbar-width:thin;justify-content:flex-start}
+#tools>*{flex-shrink:0}
+#canvas .wirehit{cursor:move}
+@media(max-width:700px){#tools{padding:3px 44px;scrollbar-width:none}#tools [data-do=route]{position:static}#tools #wireMode{order:-1}}
+
+#groups7{padding:2px 12px 7px;border-bottom:1px solid var(--rule)}
+#family7{width:100%;font-size:13px;background:#f3f7fc;border-color:#c1cede;color:#153856;min-height:32px}
+.presetTitle{display:flex;justify-content:space-between;align-items:center;color:#5d7085;margin:9px 0 6px;font-size:12px;font-weight:600}
+#allR7{height:23px;font-size:12px;color:#1369af;padding:0 2px}
+.eSeries{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.eSeries button{font:12px Consolas,monospace;background:#f8fafd;border:1px solid #ccdae8;color:#254366;min-height:29px;padding:2px}
+.eSeries button:hover,.eSeries button:focus-visible{background:#e1efff;border-color:#1e71c1;color:#0358a9}
+.inspectorPresets{margin-bottom:10px}
+@media(max-width:650px){.eSeries button{min-height:35px}}
