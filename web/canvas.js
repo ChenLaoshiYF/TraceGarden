@@ -68,7 +68,7 @@ function paintWire(w,v,clean){
  const start=pins[w.a],end=pins[w.b];if(!start||!end)return '';
  const isBB=v==='bb',isPCB=v==='pcb',pts=[start,...w[v],end];
  const d=curve(pts,isBB?16:(isPCB?0:2)),hot=!clean&&(w.id===selected||analysis.pinNet[w.a]===focusNet),fly=w.implicit||isPCB&&w.unrouted;
- const c=fly?(isPCB?'#ffefd4':'#13a17c'):isPCB?(w.layer?'#56caff':'#ffa16c'):isBB?w.color:'#168578';
+ const c=fly?(isPCB?'#ffefd4':'#13a17c'):isPCB?(w.layer?'#4595ff':'#eb5357'):isBB?w.color:'#168578';
  let result=!clean&&!w.derived?path(d,'transparent',15,`class="wirehit" data-wire="${w.id}"`):'';
  result+='<g pointer-events="none">';
  if(hot)result+=path(d,'#5cddc4',isBB?14:7,'opacity=".55"');
@@ -110,7 +110,7 @@ function paintPart(p,v,clean){
  s+='</g>';
  for(let i=0;i<a.length;i++){
   const id=p.id+':'+i,{x:xx,y:yy}=pins[id],hot=!clean&&(id===routeStart||analysis.pinNet[id]===focusNet);
-  if(isPCB)s+=dot(xx,yy,3.4,'#f8c975')+dot(xx,yy,1.57,'#163335');
+  if(isPCB)s+=dot(xx,yy,3.4,'#e4ad53')+dot(xx,yy,1.57,'#163335');
   else s+=dot(xx,yy,isBB?4:3.4,isBB?'#576468':'#faffff',`stroke="${isBB?'#dfe4df':'#1d837e'}" stroke-width="1.6"`)+ (isBB?dot(xx,yy,1.75,'#eff1ee'):'');
   if(!clean)s+=`<circle cx="${xx}" cy="${yy}" r="${isPCB?4.6:isBB?8:7}" class="hit ${hot?'hot':''}" data-pin="${id}"><title>${p.id} · ${esc(p.pins[i])} · ${analysis.pinNet[id]||''}</title></circle>`
  }
@@ -121,8 +121,8 @@ function renderScene(v,clean=false){
  pins=pinPositions(project,v);
  let html=v==='bb'&&project.breadboard?bbArt:'';
  if(v==='pcb'){
-  html+=rect(b.x,b.y,b.w,b.h,6,'#156253','stroke="#12463f" stroke-width="2" filter="url(#shadow)"')+rect(b.x+5,b.y+5,b.w-10,b.h-10,2,'none','stroke="#88c4a9" opacity=".6" stroke-dasharray="4 4"');
-  html+=label(b.x+b.w/2,b.y-13,unit(b.w*.254,'mm')+' × '+unit(b.h*.254,'mm'),12,'#47726a')
+  html+=rect(b.x,b.y,b.w,b.h,6,'#12212b','stroke="#12463f" stroke-width="2" filter="url(#shadow)"')+rect(b.x+5,b.y+5,b.w-10,b.h-10,2,'none','stroke="#88c4a9" opacity=".6" stroke-dasharray="4 4"');
+  html+=label(b.x+b.w/2,b.y-13,unit(b.w*.254,'mm')+' × '+unit(b.h*.254,'mm'),12,'#b4c8d6')
  }
  html+=window.Formats?.underlay(project,v)||'';
  const pristine=window.Formats?.pristine(project,v);
@@ -131,11 +131,12 @@ function renderScene(v,clean=false){
 }
 function draw(){
  if(view==='code')return;
+ stage.dataset.plane=view;
  const w=canvas.clientWidth/scale,h=canvas.clientHeight/scale,ll=cx-w/2,tt=cy-h/2;
  canvas.setAttribute('viewBox',[ll,tt,w,h].join(' '));canvas.setAttribute('class',drag?.kind==='pan'?'pan':tool);
  let spacing=(view==='bb'?16:view==='pcb'?5:10);
  while(spacing*scale<12)spacing*=2;
- const g=`<defs><pattern id="mesh" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse">${dot(spacing/2,spacing/2,1/scale,'#cbd6d6')}</pattern></defs>`;
+ const g=`<defs><pattern id="mesh" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse">${dot(spacing/2,spacing/2,1/scale,view==='pcb'?'#42515b':'#b8c2cd')}</pattern></defs>`;
  canvas.innerHTML=defs+g+(showGrid?rect(ll,tt,w,h,0,'url(#mesh)'):'')+renderScene(view)+'<g pointer-events="none" id="pending"></g>';
  $('#percent').textContent=Math.round(scale*100)+'%';pending()
 }

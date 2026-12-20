@@ -17,7 +17,9 @@ async function act(k){
  const p=component(),w=wire();
  if(k!=='menu')$('#popup').hidden=true;
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
+ if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
+  lab,optimize:suggestLayout,useLayout,
   programs:()=>{
    modal('程序示例 · '+PROGRAMS.length+' 份','<p>来自 Fritzing Creator Kit。选择名称查看源码。PDE 为 Processing 程序，仅供阅读。导入 INO 将替换当前代码，可撤销。</p><select id="programs">'+PROGRAMS.map(([path],i)=>'<option value="'+i+'">'+(path.includes('kit-de')?'DE':'EN')+' · '+esc(path.split('/').at(-1))+'</option>').join('')+'</select><textarea readonly id="sourcePreview" rows="12" style="margin-top:10px;font:12px/1.6 Consolas,monospace"></textarea><button class="primary wide" data-do="useProgram">使用此 INO 程序</button>');
    const loadSource=()=>{

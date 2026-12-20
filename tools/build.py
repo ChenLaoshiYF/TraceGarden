@@ -29,7 +29,7 @@ data=f"const CORE_WASM='{packed(wasm)}';\nconst PARTS=JSON.parse({safe(read('dat
 data+=f"const BINS={safe(bins)};\n"
 sources=[[f.relative_to(examples).as_posix(),packed(f)] for f in sorted(examples.rglob('*')) if f.suffix.lower() in ('.ino','.pde')]
 data+=f"const PROGRAMS={safe(sources)};\n"
-scripts=['harmony/bridge','web/engine','web/compat','web/formats','web/fab','web/art','web/model','web/canvas','web/ui','web/files','web/sweep','web/layout','web/main']
+scripts=['harmony/bridge','web/engine','web/compat','web/formats','web/fab','web/art','web/model','web/canvas','web/ui','web/files','web/sweep','web/layout','web/weights','web/lab','web/main']
 code='\n'.join('<script>\n'+read(f+'.js')+'\n</script>' for f in scripts)
 result=read('web/index.html').replace('/*STYLE*/',read('web/style.css')).replace('<!--SCRIPTS-->',code).replace('/*DATA*/',data).encode()
 for path in [opts.out,home/'harmony/entry/src/main/resources/rawfile/index.html']:

@@ -43,3 +43,26 @@ footer{gap:22px;border-top:1px solid #d7e1e1;background:#fff;padding:0 17px;font
 #details .muted,.action{overflow-wrap:anywhere}#demos .action{white-space:normal;text-align:left;height:auto;min-height:40px}#demos .action svg{flex-shrink:0}
 .seg button{padding:0 5px}
 @media(max-width:600px){#codepane .panelhead{gap:6px;justify-content:center}#codepane .panelhead b{display:none}#codepane button{font-size:12px}#editor{padding:12px}}
+
+/* EDA workbench */
+:root{--ink:#1d2c39;--sub:#50647b;--rule:#d1dae3;--mint:#115bb0;--soft:#dcecff;--pale:#edf1f6}
+body{background:#eef2f6;font-size:13px;grid-template-rows:54px minmax(0,1fr) 27px}
+header{background:#182533;padding:0 14px} .brand svg{color:#78b7ff}.brand small{color:#9cb0c7;font-size:9px}
+header #run,header #headtools #run:hover{background:#216bc6;color:white}
+nav{background:#101b27;border:1px solid #304156;padding:2px}nav button.active{background:#314d70;box-shadow:inset 0 -2px #66acff}
+#stage[data-plane=pcb]{background:#19252e}
+button,nav,.strip,.hero,.tile,#find,.seg,.seg button,.seg button.active,input,select,textarea,.floatbtn,dialog,#popup,#toast,#hint{border-radius:3px}
+.strip{box-shadow:0 2px 4px #19263316;padding:3px}
+.panelhead{height:44px;background:#f2f5f8;border-bottom:1px solid var(--rule);margin-bottom:12px}
+h2{font-size:14px}.panelhead button[data-do=newpart]{background:transparent}
+.hero{background:#eff3f7;border:1px solid #dde3eb;height:104px}
+.tiles{grid-template-columns:1fr;gap:0}
+.tile{height:49px;flex-direction:row;justify-content:flex-start;gap:8px;border:0;border-bottom:1px solid #e2e8ef;background:white;padding:3px 22px 3px 3px}
+.tile:hover{background:#e6f1ff}.tile span{text-align:left;flex:1;width:auto}.tile>svg{width:60px;height:37px}.star{top:11px}
+#catalog{padding:0 11px 12px}#details{padding:0 14px 16px}
+#tools{top:12px}.strip button{height:31px}.bottom{padding:8px 12px}
+footer{background:#233749;color:#dae7f5;border:0}footer button:hover{background:#354e67}
+#codepane .panelhead{margin:0}#headtools [data-do=lab]{color:#b8deff;border:1px solid #5781aa;font-weight:700;font-size:12px;height:30px}
+@media(max-width:860px){body{grid-template-rows:55px minmax(0,1fr) 28px}}
+@media(max-width:640px){body{grid-template-rows:96px minmax(0,1fr) 28px}#file{max-width:25vw}header{padding:9px 7px 0;gap:5px}#headtools button{padding:0 7px}.tile{height:54px}}
+@media(max-height:530px) and (min-width:641px){body{grid-template-rows:46px minmax(0,1fr) 0}}

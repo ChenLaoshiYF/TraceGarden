@@ -22,6 +22,7 @@ async function importFile(file){
   document.body.classList.add('parts');document.body.classList.remove('inspect');
   show('临时分组 · '+bin.parts.length+' 个元件 · 跳过 '+bin.missing+' 项');return
  }
+ if(/\.(png|jpg|jpeg|webp)$/i.test(file.name))return scanImage(file);
  if(/\.ino$/i.test(file.name)){
   const code=await file.text();commit(()=>{project.code=code;$('#editor').value=code});changeView('code');return
  }
