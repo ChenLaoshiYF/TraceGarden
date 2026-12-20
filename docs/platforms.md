@@ -41,6 +41,8 @@ python3 tools/build.py
 bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.6-macOS.dmg
 ```
 
+macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在运行器中需要网络客户端权限才能启动。编辑器内容安全策略禁用网络连接，主框架导航仅允许随应用安装的本地入口。
+
 脚本分别编译 Apple Silicon 与 Intel 版本，使用 `lipo` 合并、生成图标、验证本机临时签名并创建和校验磁盘映像。脚本会打印临时 `.app` 路径和目标 `.dmg` 路径。目标文件已存在时请传入另一个文件名。磁盘映像应包含应用和 Applications 快捷方式。公开分发前仍需正式签名、公证及在两类 Mac 上验证。
 
 ## 验证记录与边界
