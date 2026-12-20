@@ -8,6 +8,14 @@ const meta={
  diode:['整流二极管','D',0.7,['A','K'],'V','正向压降','diode'],
  inductor:['电感','L',0.001,['1','2'],'H','电感量','inductor'],
  ground:['接地','G',0,['GND'],'','','ground'],
+ npn:['NPN 三极管','Q',100,['E','B','C'],'β','电流增益','BJT · NPN'],
+ pnp:['PNP 三极管','Q',100,['E','B','C'],'β','电流增益','BJT · PNP'],
+ pot:['线性电位器','RV',10000,['leg1','wiper','leg2'],'Ω','总阻值','Potentiometer'],
+ ohmmeter:['直流欧姆表','OM',1,['COM','V','A'],'','','Ω'],
+ voltmeter:['直流电压表','VM',1e7,['COM','V','A'],'Ω','输入电阻','DC V'],
+ ammeter:['直流电流表','AM',.01,['COM','V','A'],'Ω','分流电阻','DC A'],
+ current:['恒流源','I',.001,['+','−'],'A','电流','DC I'],
+ vcvs:['压控电压源','E',10,['OUT+','OUT−','IN+','IN−'],'×','增益','VCVS'],
  custom:['自定义元件','U',0,[],'','','custom'],
  note:['注释','T',0,[],'','','note']
 };
@@ -17,7 +25,7 @@ function template(type,name,pins,value,color){
 const standard=['resistor','led','capacitor','switch','battery','diode','inductor','ground'].map(t=>template(t));
 standard.push(template('custom','NE555',['GND','TRIG','OUT','RST','CTRL','THR','DIS','VCC']),
  template('custom','LM358',['OUT1','IN1−','IN1+','GND','IN2+','IN2−','OUT2','VCC']),
- template('custom','NPN 三极管',['E','B','C']),template('custom','电位器',['1','W','3']));
+ ...['npn','pot','pnp','ohmmeter','voltmeter','ammeter','current','vcvs'].map(t=>template(t)));
 const byModule=new Map();
 for(const d of PARTS)if(!byModule.has(d.moduleId))byModule.set(d.moduleId,d);
 window.lookupPart=id=>byModule.get(id);
@@ -28,6 +36,13 @@ function fromRecord(d){
   type=/^resistor$/.test(name)?'resistor':/^led$/.test(name)?'led':/^capacitor$/.test(name)?'capacitor':/^inductor$/.test(name)?'inductor':/switch|pushbutton/.test(name)?'switch':/^diode$/.test(name)?'diode':/battery/.test(name)?'battery':'custom';
   const measure=d.props[({resistor:'resistance',battery:'voltage',capacitor:'capacitance',inductor:'inductance'})[type]];
   if(measure)try{v=parseUnit(measure)}catch{}
+ }
+ if(d.pins.length===3&&typeof window.Fritzing?.classify==='function'){
+  const candidate=window.Fritzing.classify(d)
+  if(['npn','pnp','pot','voltmeter','ammeter','ohmmeter'].includes(candidate)){
+   type=candidate
+   if(type==='pot'&&d.props?.['maximum resistance'])try{v=parseUnit(d.props['maximum resistance'])}catch{}
+  }
  }
  const p=template(type,d.name,d.pins.slice(),v);
  Object.assign(p,{moduleId:d.moduleId,connectorIds:d.connectorIds.slice(),buses:d.buses});
@@ -122,6 +137,10 @@ function validate(q){
   testId(p.id);checkColor(p);
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
+  if(p.pulse&&(p.type!=='battery'||!['low','high','period','width','delay','rise','fall','cycles'].every(k=>Number.isFinite(p.pulse[k]))))fail('脉冲数据')
+  if(p.type==='pot'&&p.tap!==undefined&&(!Number.isFinite(p.tap)||p.tap<0||p.tap>1))fail('电位器位置');
+  const size=({npn:3,pnp:3,pot:3,voltmeter:3,ammeter:3,ohmmeter:3,vcvs:4,current:2})[p.type]
+  if(size&&p.pins.length!==size)fail('模型引脚数')
   p.pins.forEach((_,i)=>pins.add(p.id+':'+i));
   if(p.buses&&(!Array.isArray(p.buses)||!p.buses.every(b=>Array.isArray(b)&&b.length<=1200)||!Array.isArray(p.connectorIds)))fail('总线');
   for(const v of views){point(p[v]);if(!Number.isFinite(p[v].r))p[v].r=0}

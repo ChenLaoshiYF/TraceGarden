@@ -8,7 +8,7 @@
   } catch (error) {
     console.warn('TraceGarden 无法载入 Rust 计算核心', error);
   }
-  const kinds = new Map(['battery','resistor','led','diode','switch','capacitor','inductor','ground']
+  const kinds = new Map(['battery','resistor','led','diode','switch','capacitor','inductor','ground','npn','pnp','pot','voltmeter','ammeter','current','vcvs','ohmmeter']
     .map((name,i) => [name,i+1]));
   const dict = () => Object.create(null);
   const problem = (message,id='',level='error') => ({level,id,message});
@@ -61,7 +61,7 @@
     ['info', n => n+' 个独立供电区域，电位分别以各自参考点为零。'],
     ['error', n => '该供电区域有 '+n+' 个未知量，超过单区上限 192。'],
     ['error', () => '方程无唯一解，请检查并联理想电源及电源闭环。'],
-    ['error', () => '二极管迭代未收敛，暂缺该回路读数。'],
+    ['error', () => '非线性器件迭代未收敛，暂缺该回路读数。'],
     ['warning', a => 'LED 电流约 '+pretty(a*1000)+' mA，超过预设 20 mA 提醒值。'],
     ['warning', w => '电阻功耗约 '+pretty(w)+' W，超过预设 0.25 W 提醒值。'],
     ['warning', () => '已达到计算量上限，请拆分电路后重试。']
@@ -106,6 +106,7 @@
         for (const p of parts) {
           const value = p.value === '' || p.value == null ? NaN : Number(p.value);
           input.push(kinds.get(p.type) ?? 0,p.pins.length,value);
+          if(p.type==='pot')input.push(p.tap??.5);
         }
         for (const w of wires) input.push(index(w.a),index(w.b));
         result = run(1,input);
@@ -131,7 +132,15 @@
       for (const p of parts) {
         const voltage = result[cursor++], current = result[cursor++];
         if (Number.isFinite(voltage) && Number.isFinite(current)) {
-          response.readings[p.id] = {voltage,current,power:voltage*current};
+          const pin=i=>response.nets[labels[model.index(p.id+':'+i)]]?.voltage
+          let power=voltage*current
+          if(p.type==='pot')power+=(pin(2)-pin(1))**2/Math.max(.001,p.value*(1-(p.tap??.5)))
+          if(p.type==='npn'||p.type==='pnp'){
+            const vbe=pin(1)-pin(0)
+            power+=Math.abs(vbe)*Math.max(0,((p.type==='npn'?1:-1)*vbe-.65)/100)
+          }
+          response.readings[p.id] = {voltage,current,power};
+          if(p.type==='ohmmeter')response.readings[p.id].ohms=current?Math.abs(voltage/current):null;
         }
       }
       while (cursor < result.length) {
@@ -139,7 +148,8 @@
         const id = code === 9 || code === 10 ? '' : (code >= 4 && code <= 6 ? wires : parts)[i].id;
         if(code===1)response.unmodeled.push(id);
         const [level,label] = explanations[code];
-        response.issues.push(problem(label(detail),id,level));
+        const explanation=code===3&&parts[i]?.type==='ohmmeter'?'欧姆表使用 1 V 测试源，请移除外部激励和其他欧姆表。':label(detail)
+        response.issues.push(problem(explanation,id,level));
       }
     } catch (error) {
       response.ok = false;

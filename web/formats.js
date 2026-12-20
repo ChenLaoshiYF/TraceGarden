@@ -561,17 +561,49 @@
     const d=newDoc(name,'SPICE');d.layout=true;
     const {warnings}=d;
     let skip=false,sub=0;
-    const kinds={R:'resistor',V:'battery',D:'diode',C:'capacitor',L:'inductor'};
+    const bipolar=new Map(),omitted=[];d.q.importIssues=omitted
+    const omit=(i,reason)=>{skip=true;omitted.push({line:i+1,reason})}
+    const kinds={R:'resistor',I:'current',V:'battery',D:'diode',C:'capacitor',L:'inductor'};
     const lines=source.replace(/\r\n?/g,'\n').replace(/\n\s*\+/g,' ').split('\n');
+    let depth=0
+    for(const raw of lines){
+      const s=raw.split(/[;$]/)[0].trim()
+      if(/^\.end(\s|$)/i.test(s))break
+      if(/^\.subckt\b/i.test(s))depth++
+      if(/^\.ends\b/i.test(s))depth=Math.max(0,depth-1)
+      if(depth)continue
+      const m=/^\.model\s+(\S+)\s+(npn|pnp)\b(.*)/i.exec(s)
+      if(!m)continue
+      const bf=/\bBF\s*=\s*([^\s,)]+)/i.exec(m[3])
+      const beta=bf?metric(bf[1],true):100
+      if(beta>0&&beta<=1e5)bipolar.set(m[1].toLowerCase(),{type:m[2].toLowerCase(),beta})
+    }
     for(let i=0;i<lines.length;i++){
       const line=lines[i].split(/[;$]/)[0].trim();
       if(!line||line[0]==='*')continue;
       if(/^\.end(\s|$)/i.test(line))break;
       if(/^\.subckt\b/i.test(line))sub++;
       if(/^\.ends\b/i.test(line)){sub=Math.max(0,sub-1);continue}
-      if(line[0]==='.'||sub){skip=true;continue}
+      if(sub){if(/^\.subckt\b/i.test(line))omit(i,'未展开的子电路');continue}
+      if(line[0]==='.'){
+        if(!/^\.op$/i.test(line)&&!(/^\.model\b/i.test(line)&&bipolar.has(line.split(/\s+/)[1]?.toLowerCase())))omit(i,'未执行的指令或其他器件模型')
+        continue
+      }
       const [ref,a,b,...args]=line.split(/\s+/),kind=ref[0].toUpperCase();
-      if(!(kind in kinds)&&kind!=='B'||!b||!args.length){skip=true;continue}
+      if(!b||!args.length){omit(i,'缺少节点或参数');continue}
+      if(kind==='Q'||kind==='E'){
+        const model=kind==='Q'?bipolar.get(args[1]?.toLowerCase()):null
+        const gain=kind==='E'?metric(args[2],true):model?.beta
+        if(!Number.isFinite(gain)||args.length!==(kind==='Q'?2:3)){omit(i,'未知模型、子基板或非线性受控源');continue}
+        const nodes=kind==='Q'?[args[0],b,a]:[a,b,args[0],args[1]]
+        const p=add(d,ref,ref,nodes.map((v,j)=>({number:String(j+1),net:v.toUpperCase()})))
+        p.type=kind==='E'?'vcvs':model.type
+        p.value=gain
+        p.pins=kind==='E'?['OUT+','OUT−','IN+','IN−']:['E','B','C']
+        if(model)warnings.add('三极管按分段模型转换，只读取极性和 BF（未给定时按 100）。')
+        continue
+      }
+      if(!Object.hasOwn(kinds,kind)&&kind!=='B'){omit(i,'未支持的器件或标题');continue}
       let value=metric(args[0].toLowerCase()==='dc'?args[1]:args[0],true),type=kinds[kind];
       if(kind==='D'){
         type=/led/i.test(args[0])?'led':'diode';value=type==='led'?2:.7;
@@ -579,10 +611,10 @@
       }else if(kind==='B'){
         // Only the specific piecewise-linear expression emitted by TraceGarden.
         const exp=args.join(''),m=exp.match(/^I=max\(0,\(v\(([^,]+),([^)]+)\)-([\d.e+-]+)\)\/1\)$/i);
-        if(!m||m[1]!==a||m[2]!==b){skip=true;continue}
+        if(!m||m[1]!==a||m[2]!==b){omit(i,'不支持的行为表达式');continue}
         value=Number(m[3]);type=value>1.3?'led':'diode'
       }
-      if(!Number.isFinite(value)||(value<=0&&type!=='battery')){skip=true;continue}
+      if(!Number.isFinite(value)||(value<=0&&!['battery','current','resistor'].includes(type))||(value<0&&type==='resistor')){omit(i,'无效数值或未支持的源波形');continue}
       const rows=[{number:'1',net:a.toUpperCase()},{number:'2',net:b.toUpperCase()}];
       const p=add(d,ref,ref+' '+args[0],rows);
       p.type=type;p.value=value;
@@ -593,7 +625,8 @@
       const g=add(d,'GND','GND',[{number:'1',net:'0'}]);g.type='ground'
     }
     if(skip)warnings.add('略过标题、控制语句、子电路、表达式或不支持的模型。未执行任何命令或外部引用。');
-    warnings.add('仅导入基础直流源、R / C / L 和二极管。SPICE 中 M 为毫，MEG 为兆。');
+    if(omitted.length)warnings.add('未映射条目 '+omitted.length+' 项，见网络审查中的隔离清单。')
+    warnings.add('支持直流 V/I、线性 E、R/C/L、二极管和简化 NPN/PNP。SPICE 中 M 为毫，MEG 为兆。');
     return finish(d)
   }
   function asc(source,name){
@@ -656,6 +689,12 @@
     const mask=/^(gts|gbs)$/.test(ext),bottom=/^(gbl|gbs|gbo)$/.test(ext)||/FileFunction,Copper,[^,]+,Bot/i.test(source);
     const ink=mask?'mask':/^(gto|gbo)$/.test(ext)?'silk':/^(gko|gm1)$/.test(ext)?'outline':bottom?'back':'front';
     const drill=ext==='drl';
+    let unitAt=''
+    function setUnit(newScale,at){
+      if(k&&k!==newScale)throw Error('坐标单位冲突 · '+unitAt+' 与 '+at+'，请统一英制或公制后重试。')
+      k=newScale
+      unitAt=at
+    }
     function addImage(kind,points,w=0,h=0,hole=0){
       check(images.length<60000,'制造图图元过多。');
       images.push({kind,points,w,h,hole,dark,ink})
@@ -678,13 +717,13 @@
     }
     if(drill){
       check(/M48|^T\d+C/m.test(source),'未找到钻孔刀具表。');
-      for(const l of source.split(/\r?\n/)){
+      for(const [i,l] of source.split(/\r?\n/).entries()){
         const line=l.trim().toUpperCase();
         const fmt=line.match(/FILE_FORMAT=(\d):(\d)/);
         if(fmt){integer=+fmt[1];decimal=+fmt[2]}
         if(!line||line.startsWith(';'))continue;
         if(/^(M71|M72|METRIC|INCH)\b/.test(line)){
-          k=/^(M71|METRIC)/.test(line)?MM:25.4*MM;
+          setUnit(/^(M71|METRIC)/.test(line)?MM:25.4*MM,'第 '+(i+1)+' 行 '+line.split(',')[0]);
           const fmt=line.match(/,(0+)\.(0+)/);if(fmt){integer=fmt[1].length;decimal=fmt[2].length}
           trim=line.includes(',LZ')?'T':'L';continue
         }
@@ -703,7 +742,7 @@
     }else{
       check(/%FS/.test(source)&&source.includes('*'),'未找到 Gerber RS-274X 文件头。');
       const commands=source.replace(/[\n\r]/g,'').split('*');
-      for(let cmd of commands){
+      for(let [i,cmd] of commands.entries()){
         cmd=cmd.replace(/%/g,'').trim();
         if(!cmd||/^G0?4|^T[AFOD]|^M02|^LN/.test(cmd))continue;
         const fmt=cmd.match(/^FS([LT])A(?:N\d)?X(\d)(\d)Y(\d)(\d)/);
@@ -711,7 +750,7 @@
           check(fmt[2]===fmt[4]&&fmt[3]===fmt[5],'横纵坐标格式不一致。');
           trim=fmt[1];integer=+fmt[2];decimal=+fmt[3];continue
         }
-        if(/^MO(IN|MM)|^G7[01]/.test(cmd)){k=/MOIN|G70/.test(cmd)?MM*25.4:MM;continue}
+        if(/^MO(IN|MM)|^G7[01]/.test(cmd)){setUnit(/MOIN|G70/.test(cmd)?MM*25.4:MM,'指令 '+(i+1)+' '+cmd.slice(0,4));continue}
         if(cmd==='LPD'||cmd==='LPC'){dark=cmd==='LPD';continue}
         if(/^(?:AM|AB|SR|LM|LR|LS|IPNEG|G74|G91)/.test(cmd))throw Error('遇到暂不支持的光圈宏、重复、变换、负片或单象限圆弧，请先展平输出。');
         const aperture=cmd.match(/^ADD(\d+)([CROP]),(.+)$/);

@@ -98,6 +98,7 @@
     check(!u32(trailer + 4) && count <= 6000 && count === u16(trailer + 8) &&
       directory + u32(trailer + 12) <= trailer, '不支持分卷、ZIP64 或超大目录。');
     let expanded = 0, pos = directory;
+    const risks=new Set();
     for (let i = 0; i < count; i++) {
       check(pos + 46 <= trailer && u32(pos) === 0x02014b50, 'ZIP 目录项损坏。');
       const flags = u16(pos + 8), method = u16(pos + 10), crc = u32(pos + 16);
@@ -105,7 +106,9 @@
       const local = u32(pos + 42), bytes = data.subarray(pos + 46, pos + 46 + nameLen);
       pos += 46 + nameLen + u16(pos + 30) + u16(pos + 32);
       check(pos <= trailer, 'ZIP 文件名长度无效。');
-      const name = new TextDecoder().decode(bytes).split(/[/\\]/).pop();
+      const path=new TextDecoder().decode(bytes)
+      if(/(?:^|[/\\])(?:users|home|documents and settings|\.\.)[/\\]|^[\\/]|^[A-Za-z]:|[\w.-]+@[\w.-]+\.[a-z]+/i.test(path))risks.add(i)
+      const name = path.split(/[/\\]/).pop();
       if (!/\.(?:fz|fzp|fzb|ino|pde|bas|cpp)$/i.test(name) || name.startsWith('._')) continue;
       check(!(flags & 1) && (method === 0 || method === 8), '不支持此压缩方式或加密文件。');
       check(local + 30 <= directory && u32(local) === 0x04034b50, 'ZIP 文件头损坏。');
@@ -123,6 +126,7 @@
         files.push({name, text:new TextDecoder('windows-1252').decode(body), legacy:true});
       }
     }
+    files.riskCount=risks.size
     return files;
   }
 
@@ -162,6 +166,11 @@
     battery: ['V', 'voltage', 5, '#297b6c'],
     ground: ['GND', '', 0, '#385a52'],
     switch: ['SW', 'state', 0, '#667589'],
+    npn:['Q','beta',100,'#415260'],pnp:['Q','beta',100,'#415260'],
+    pot:['RV','maximum resistance',10000,'#2764aa'],
+    ohmmeter:['OM','test voltage',1,'#1e6375'],
+    voltmeter:['VM','input resistance',1e7,'#1e6375'],ammeter:['AM','shunt',.01,'#1e6375'],
+    current:['I','current',.001,'#3170a3'],vcvs:['E','gain',10,'#3170a3'],
     custom: ['U', '', 0, '#28616e']
   };
   function scalar(raw, base) {
@@ -174,7 +183,19 @@
     const family = (def.family || '').toLowerCase();
     const id = (def.moduleId || '').toLowerCase(), n = def.pins.length;
     const tg = def.props?.['tg type'];
-    if (tg === 'custom' || (Object.hasOwn(config,tg) && (tg === 'ground' ? n === 1 : n === 2))) return tg;
+    if(n===3){
+      if(['npn','pnp','pot','ammeter','voltmeter','ohmmeter'].includes(tg))return tg
+      const roles=def.pins.join('|').toLowerCase()
+      if(roles==='e|b|c'&&/transistor|to92/.test(family+id)){
+       const polarity=(def.props?.type||def.name||id).toLowerCase()
+       if(/^(npn|pnp)/.test(polarity))return polarity.slice(0,3)
+      }
+      if(roles==='leg1|wiper|leg2'&&family.includes('potentiometer')&&/^linear$/i.test(def.props?.track||''))return 'pot'
+      if(roles==='com probe|v probe|a probe'&&id==='multimeter_r_1')return 'ohmmeter'
+      if(roles==='com probe|v probe|a probe'&&/^multimeter_[vc]_dc_1$/.test(id))return id.includes('_v_')?'voltmeter':'ammeter'
+    }
+    if(tg==='vcvs'&&n===4)return tg
+    if (tg === 'custom' || (Object.hasOwn(config,tg) && (tg === 'ground' ? n === 1 : !['npn','pnp','pot','ammeter','voltmeter','ohmmeter','vcvs'].includes(tg)&&n===2))) return tg;
     if (n === 1 && /ground|^gnd/.test(id + family)) return 'ground';
     if (n !== 2) return 'custom';
     if (/^resistor\b/.test(family) || /resistormoduleid$/.test(id)) return 'resistor';
@@ -196,12 +217,13 @@
       pins.reverse();
       connectorIds.reverse();
     }
-    const value = scalar(props['tg value'] ?? props[key] ?? def.props?.[key], base);
+    const value = scalar(props['tg value'] ?? def.props?.['tg value'] ?? props[key] ?? def.props?.[key], base);
     const ledColors = {red:'#e85542',blue:'#3188e2',yellow:'#f5b323',green:'#18ae7b',orange:'#e8892f',white:'#ecefe8'};
     const led = (props.color || def.props?.color || '').toLowerCase().split(' ')[0];
     const tone = type === 'led' && Object.hasOwn(ledColors,led) ? ledColors[led] : shade;
     const id = label(title, 40).replace(/[^a-zA-Z0-9_]/g, '') || prefix + '1';
     return {
+      ...(type==='pot'?{tap:Math.min(1,Math.max(0,scalar(props['knob status']??def.props?.['knob status'],50)/100))}:{}),
       id, type, name: label(def.name || title || def.moduleId), value,
       pins, connectorIds, moduleId: label(def.moduleId, 256), color: color(props['tg color'], tone),
       bb: {x:300,y:200,r:0}, sch: {x:300,y:200,r:0}, pcb: {x:300,y:200,r:0}
@@ -553,6 +575,11 @@
         warnings.add('有引脚与当前元件库不符，已追加原编号。');
       }
       const p = component(def, props, title);
+      if(moduleId==='1_PulsePowerSupplyModuleID'&&p.type==='battery'){
+       const t=k=>scalar(props[k],0)
+       p.pulse={low:t('initial voltage'),high:t('pulsed voltage'),period:t('period'),width:t('pulse width'),delay:t('delay time'),rise:t('rise time'),fall:t('fall time'),cycles:t('number of pulses')}
+       warnings.add('脉冲源在直流模式仅取电源标称值。矩形脉冲响应请打开信号分析。')
+      }
       const base = /^_link/.test(p.id) ? 'U' : p.id.replace(/\d+$/, '') || 'U';
       let i = 1;
       while (ids.has(p.id) || Object.hasOwn(Object.prototype,p.id) || /^_link/.test(p.id)) p.id = base + i++;
@@ -582,10 +609,22 @@
       w.id = 'w'+i++;
     }
   }
-  async function read(file) {
+  async function inspect(file) {
     const files = await unpack(file), sketches = files.filter(f => /\.fz$/i.test(f.name));
     check(sketches.length === 1, '请选择包含单一 .fz 的工程。');
-    const warnings = new Set(), defs = new Map(), root = xml(sketches[0].text);
+    const root = xml(sketches[0].text);
+    const sourceVersion=attr(root.documentElement||root,'fritzingVersion')||'未声明'
+    let exposed=files.riskCount||0
+    for(const el of many(root,'[path]')){
+      if(/^(?:[a-z]:|[/\\])|(?:^|[/\\])(?:users|home|\.\.)[/\\]/i.test(attr(el,'path')))exposed++
+    }
+    return {files,root,exposed,sourceVersion}
+  }
+  async function read(file) {
+    const {files,root,exposed,sourceVersion}=await inspect(file)
+    const warnings=new Set(),defs=new Map()
+    const sketches=files.filter(f=>/\.fz$/i.test(f.name))
+    if(exposed)warnings.add('原件包含 '+exposed+' 个疑似本机路径或私有目录。分享前请使用无原件副本。')
     for (const f of files.filter(f => /\.fzp$/i.test(f.name))) {
       try {
         const d = definition(xml(f.text));
@@ -602,6 +641,7 @@
     };
     convert(root,defs,project,warnings);
     warnings.add('图形、封装及板框为近似转换，请核对引脚和布线后再使用。');
+    project.sourceInfo={format:'Fritzing',version:label(sourceVersion,48),pathAlerts:exposed}
     return {project,warnings:[...warnings]};
   }
   const escape = value => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
@@ -633,7 +673,7 @@
       location[v] = {x:origin.x-dx,y:origin.y-dy};
       offsets[v] = pins.map(({x,y}) => ({x:n(x+dx),y:n(y+dy)}));
     }
-    const fingerprint = JSON.stringify({p, offsets, dims});
+    const fingerprint = JSON.stringify({p, offsets, dims,tap:part.tap});
     const moduleId = 'tg_' + hashes(fingerprint) + '_' + hashes([...fingerprint].reverse().join(''));
     const file = 'part.' + moduleId + '.fzp';
     const images = {icon:'icon',bb:'breadboard',sch:'schematic',pcb:'pcb'};
@@ -671,7 +711,7 @@
       });
       return `<connector id="connector${i}" type="male" name="${escape(pin)}"><description>${escape(pin)}</description><views>${map}</views></connector>`;
     }).join('');
-    const props = `<property name="tg type">${p.type}</property><property name="tg value">${p.value}</property><property name="tg color">${p.color}</property>`;
+    const props = `<property name="knob status">${(part.tap??.5)*100}%</property><property name="tg type">${p.type}</property><property name="tg value">${p.value}</property><property name="tg color">${p.color}</property>`;
     const buses = (part.buses || []).map((bus,i) => {
       const ids = bus.map(id => part.connectorIds?.indexOf(id) ?? -1).filter(j => j>=0 && j<p.pins.length);
       return ids.length < 2 ? '' : `<bus id="bus${i}">${ids.map(j=>`<nodeMember connectorId="connector${j}"/>`).join('')}</bus>`;
@@ -777,5 +817,5 @@
     packagePart(item, 1, positions, files);
     return zip(files);
   }
-  window.Fritzing = {read, part, bin, write, writePart, zip};
+  window.Fritzing = {inspect,classify,read, part, bin, write, writePart, zip};
 })();

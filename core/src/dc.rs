@@ -10,6 +10,15 @@ const SWITCH: usize = 5;
 const CAPACITOR: usize = 6;
 const INDUCTOR: usize = 7;
 const GROUND: usize = 8;
+const BJT_LEAK: f64 = 1e-13;
+const NPN: usize = 9;
+const PNP: usize = 10;
+const POT: usize = 11;
+const VOLTMETER: usize = 12;
+const AMMETER: usize = 13;
+const CURRENT: usize = 14;
+const VCVS: usize = 15;
+const OHMMETER: usize = 16;
 const UNKNOWN: usize = 0;
 const MAX_PINS: usize = 32768;
 const MAX_UNKNOWNS: usize = 192;
@@ -20,6 +29,7 @@ const G_REVERSE: f64 = 1e-11;
 struct Part {
     kind: usize,
     value: f64,
+    tap: f64,
     first: usize,
     count: usize,
 }
@@ -31,9 +41,39 @@ struct Branch {
     value: f64,
     a: usize,
     b: usize,
+    ctrl: [usize; 2],
 }
 
 impl Branch {
+    fn sign(&self) -> f64 {
+        if self.kind == PNP {
+            -1.
+        } else {
+            1.
+        }
+    }
+    fn voltage_source(&self) -> bool {
+        matches!(self.kind, BATTERY | VCVS)
+    }
+    // Direction-normalized collector current with a finite saturation slope.
+    fn bjt(&self, vce: f64, vbe: f64) -> (u8, f64) {
+        let base = ((self.sign() * vbe - 0.65) / 100.).max(0.);
+        let limit = ((self.sign() * vce - 0.15) / 2.).max(0.);
+        let state = if base == 0. {
+            0
+        } else if limit == 0. {
+            1
+        } else if limit < self.value * base {
+            2
+        } else {
+            3
+        };
+        (
+            state,
+            self.sign() * limit.min(self.value * base) + BJT_LEAK * vce,
+        )
+    }
+
     fn open(&self) -> bool {
         self.kind == CAPACITOR || (self.kind == SWITCH && self.value == 0.)
     }
@@ -69,12 +109,13 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
     let mut parts = Vec::with_capacity(part_count);
     let mut total = 0;
     for _ in 0..part_count {
-        let kind = input.index(GROUND)?;
+        let kind = input.index(OHMMETER)?;
         let count = input.index(MAX_PINS - total)?;
         let value = input.number()?;
         parts.push(Part {
             kind,
             value,
+            tap: if kind == POT { input.number()? } else { 0. },
             first: total,
             count,
         });
@@ -125,7 +166,12 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
             issue(1, i, 0.);
             continue;
         }
-        let required = if p.kind == GROUND { 1 } else { 2 };
+        let required = match p.kind {
+            GROUND => 1,
+            NPN | PNP | POT | VOLTMETER | AMMETER | OHMMETER => 3,
+            VCVS => 4,
+            _ => 2,
+        };
         if p.count != required {
             issue(2, i, required as f64);
             ok = false;
@@ -133,7 +179,10 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
         }
         let loose = degree[p.first..p.first + p.count]
             .iter()
-            .filter(|&&d| d == 0)
+            .enumerate()
+            .filter(|(i, d)| {
+                **d == 0 && !matches!((p.kind, *i), (VOLTMETER | OHMMETER, 2) | (AMMETER, 1))
+            })
             .count();
         if loose != 0 {
             issue(7, i, loose as f64);
@@ -143,7 +192,16 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
         }
         let valid = p.value.is_finite()
             && match p.kind {
-                BATTERY => p.value.abs() <= 1e6,
+                BATTERY | CURRENT | VCVS => p.value.abs() <= 1e6,
+                NPN | PNP => (0.1..=1e5).contains(&p.value),
+                POT => (0.001..=1e12).contains(&p.value) && (0.0..=1.0).contains(&p.tap),
+                OHMMETER => {
+                    p.value == 1.
+                        && !parts.iter().enumerate().any(|(j, p)| {
+                            i != j && matches!(p.kind, BATTERY | CURRENT | VCVS | OHMMETER)
+                        })
+                }
+                VOLTMETER | AMMETER => (0.001..=1e12).contains(&p.value),
                 RESISTOR => (0.0..=1e12).contains(&p.value),
                 SWITCH => p.value == 0. || p.value == 1.,
                 LED | DIODE => (0.0..=100.).contains(&p.value),
@@ -156,9 +214,47 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
         }
         let a = net[p.first];
         let b = net[p.first + 1];
+        // Keep all physical pin indices intact, including unused meter sockets.
+        if p.kind == POT {
+            let end = net[p.first + 2];
+            for (first, last, f) in [(end, b, 1. - p.tap), (b, a, p.tap)] {
+                conducting.join(first, last);
+                branches.push(Branch {
+                    part: i,
+                    kind: RESISTOR,
+                    value: (p.value * f).max(R_CLOSED),
+                    a: first,
+                    b: last,
+                    ctrl: [0, 0],
+                });
+            }
+            continue;
+        }
+        let (a, b, kind, ctrl) = match p.kind {
+            OHMMETER => (b, a, BATTERY, [0, 0]),
+            VOLTMETER | AMMETER => (
+                net[p.first + if p.kind == VOLTMETER { 1 } else { 2 }],
+                a,
+                RESISTOR,
+                [0, 0],
+            ),
+            NPN | PNP => {
+                conducting.join(a, b);
+                (net[p.first + 2], a, p.kind, [b, a])
+            }
+            VCVS => {
+                let pair = [net[p.first + 2], net[p.first + 3]];
+                for c in pair {
+                    conducting.join(a, c);
+                }
+                (a, b, p.kind, pair)
+            }
+            _ => (a, b, p.kind, [0, 0]),
+        };
         let branch = Branch {
             part: i,
-            kind: p.kind,
+            kind,
+            ctrl,
             value: p.value,
             a,
             b,
@@ -182,8 +278,10 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
             continue;
         }
         let island = &mut islands[island_id[b.a]];
-        if b.kind == BATTERY {
+        if b.voltage_source() {
             island.sources += 1;
+        }
+        if b.kind == BATTERY {
             if shorts.root(b.a) == shorts.root(b.b) && b.value != 0. {
                 issue(8, b.part, 0.);
                 island.short = true;
@@ -192,7 +290,12 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
         }
         island.branches.push(b);
     }
-    let powered = islands.iter().filter(|i| i.sources > 0).count();
+    let driven = |i: &Island| {
+        i.branches
+            .iter()
+            .any(|b| matches!(b.kind, BATTERY | CURRENT | VCVS))
+    };
+    let powered = islands.iter().filter(|i| driven(i)).count();
     if powered == 0 {
         issue(9, 0, 0.);
         ok = false;
@@ -209,10 +312,19 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
     // Upper bound on the total work of nonlinear and disconnected systems.
     let mut budget = 80_000_000usize;
     for island in islands {
-        if island.sources == 0 || island.short {
+        if !driven(&island) || island.short {
             continue;
         }
-        let source = island.branches.iter().find(|b| b.kind == BATTERY)?;
+        let source = island
+            .branches
+            .iter()
+            .find(|b| b.kind == BATTERY)
+            .or_else(|| {
+                island
+                    .branches
+                    .iter()
+                    .find(|b| matches!(b.kind, CURRENT | VCVS))
+            })?;
         let reference = ground
             .filter(|g| island.nodes.contains(g))
             .unwrap_or(source.b);
@@ -236,9 +348,13 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
                 let mut j = nv;
                 for b in &island.branches {
                     let v = volts[b.a] - volts[b.b];
-                    let current = if b.kind == BATTERY {
+                    let current = if b.voltage_source() {
                         j += 1;
                         solution[j - 1]
+                    } else if b.kind == CURRENT {
+                        b.value
+                    } else if matches!(b.kind, NPN | PNP) {
+                        b.bjt(v, volts[b.ctrl[0]] - volts[b.b]).1
                     } else {
                         let (g, offset) = b.linearize(v > b.value);
                         g * (v - offset)
@@ -247,7 +363,7 @@ pub(crate) fn analyze(input: &mut Input) -> Option<Vec<f64>> {
                     if b.kind == LED && current > 0.020 {
                         issue(14, b.part, current);
                     }
-                    if b.kind == RESISTOR && v * current > 0.25 {
+                    if parts[b.part].kind == RESISTOR && v * current > 0.25 {
                         issue(15, b.part, v * current);
                     }
                 }
@@ -278,14 +394,14 @@ fn solve(
     n: usize,
     budget: &mut usize,
 ) -> Result<Vec<f64>, u32> {
-    let mut enabled = vec![false; branches.len()];
+    let mut enabled = vec![0u8; branches.len()];
     for _ in 0..32 {
         *budget = budget.checked_sub(n * n * n).ok_or(16u32)?;
         let mut matrix = vec![vec![0.; n + 1]; n];
         let mut src = nv;
         for (i, branch) in branches.iter().enumerate() {
             let (a, b) = (local[branch.a], local[branch.b]);
-            if branch.kind == BATTERY {
+            if branch.voltage_source() {
                 if a < n {
                     matrix[a][src] += 1.;
                     matrix[src][a] += 1.;
@@ -294,10 +410,52 @@ fn solve(
                     matrix[b][src] -= 1.;
                     matrix[src][b] -= 1.;
                 }
-                matrix[src][n] = branch.value;
+                if branch.kind == VCVS {
+                    let [u, v] = branch.ctrl.map(|k| local[k]);
+                    if u < n {
+                        matrix[src][u] -= branch.value;
+                    }
+                    if v < n {
+                        matrix[src][v] += branch.value;
+                    }
+                } else {
+                    matrix[src][n] = branch.value;
+                }
                 src += 1;
+            } else if branch.kind == CURRENT {
+                if a < n {
+                    matrix[a][n] -= branch.value;
+                }
+                if b < n {
+                    matrix[b][n] += branch.value;
+                }
+            } else if matches!(branch.kind, NPN | PNP) {
+                let base = local[branch.ctrl[0]];
+                let mut stamp = |from: usize, ctrl: usize, g: f64, offset: f64| {
+                    for (row, s) in [(from, 1.), (b, -1.)] {
+                        if row < n {
+                            if ctrl < n {
+                                matrix[row][ctrl] += s * g;
+                            }
+                            if b < n {
+                                matrix[row][b] -= s * g;
+                            }
+                            matrix[row][n] += s * g * offset * branch.sign();
+                        }
+                    }
+                };
+                stamp(base, base, BJT_LEAK, 0.);
+                stamp(a, a, BJT_LEAK, 0.);
+                if enabled[i] != 0 {
+                    stamp(base, base, 0.01, 0.65);
+                }
+                match enabled[i] {
+                    2 => stamp(a, a, 0.5, 0.15),
+                    3 => stamp(a, base, branch.value / 100., 0.65),
+                    _ => (),
+                }
             } else if a != b {
-                let (g, offset) = branch.linearize(enabled[i]);
+                let (g, offset) = branch.linearize(enabled[i] != 0);
                 if a < n {
                     matrix[a][a] += g;
                     matrix[a][n] += g * offset;
@@ -315,10 +473,25 @@ fn solve(
         let x = eliminate(matrix).ok_or(12u32)?;
         let mut stable = true;
         for (i, branch) in branches.iter().enumerate() {
-            if branch.nonlinear() {
+            if matches!(branch.kind, NPN | PNP) {
+                let e = x[local[branch.b]];
+                let state = branch
+                    .bjt(x[local[branch.a]] - e, x[local[branch.ctrl[0]]] - e)
+                    .0;
+                // A forward-active trial can overshoot the saturation knee.
+                let state = if enabled[i] == 3 && state == 1 {
+                    2
+                } else {
+                    state
+                };
+                if state != enabled[i] {
+                    enabled[i] = state;
+                    stable = false;
+                }
+            } else if branch.nonlinear() {
                 let dv = x[local[branch.a]] - x[local[branch.b]] - branch.value;
-                if dv.abs() > 1e-10 && enabled[i] != (dv > 0.) {
-                    enabled[i] = dv > 0.;
+                if dv.abs() > 1e-10 && enabled[i] != (dv > 0.) as u8 {
+                    enabled[i] = (dv > 0.) as u8;
                     stable = false;
                 }
             }

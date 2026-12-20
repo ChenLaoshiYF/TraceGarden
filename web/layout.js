@@ -7,13 +7,14 @@
   const partId = pin => pin.split(':')[0];
 
   // Conservative envelopes include the reference, caption and space for wire exits.
-  function envelope(p,v) {
+  function envelope(p,v,compact) {
     const n = Math.ceil(p.pins.length/2);
     let w,h;
     if (p.type === 'note') [w,h] = [75,35];
     else if (v === 'pcb') {
-      w = Math.max(20, p.type === 'custom' ? n*5+5 : 27, p.id.length*2.8+4);
-      h = p.type === 'custom' ? 32 : 26;
+      const groupedPins=p.type==='custom'||compact&&p.pins.length===3
+      w = Math.max(20, groupedPins ? n*5+5 : 27, p.id.length*2.8+4);
+      h = groupedPins ? 32 : 26;
       if (Math.abs(p.pcb.r % 180) === 90) [w,h] = [h,w];
     } else if (v === 'sch') {
       w = Math.max(70,p.id.length*4.8,p.type==='custom'?86:0);
@@ -25,8 +26,8 @@
     }
     return {w:up(w,5), h:up(h,5)};
   }
-  function graph(q,v) {
-    const items = q.parts.map((p,index)=>({p,index,...envelope(p,v),neighbors:[]}));
+  function graph(q,v,compact) {
+    const items = q.parts.map((p,index)=>({p,index,...envelope(p,v,compact),compact,neighbors:[]}));
     const byId = new Map(items.map(item=>[item.p.id,item]));
     for (const wire of q.wires) {
       const a=byId.get(partId(wire.a)), b=byId.get(partId(wire.b));
@@ -39,7 +40,7 @@
   }
   function grouped(items) {
     const priority = a => (a.p.type==='battery'?5:0) + a.neighbors.length +
-      (a.p.type==='custom'?Math.min(a.p.pins.length,100):0);
+      (a.p.type==='custom'||a.compact&&a.p.pins.length===3?Math.min(a.p.pins.length,100):0);
     const sorted=items.slice().sort((a,b)=>priority(b)-priority(a)||orders(a,b));
     const result=[], seen=new Set();
     for (const initial of sorted) {
@@ -243,11 +244,11 @@
       w[v]=compact([first,...best.points,last]);
     }
   }
-  function arrange(q,v) {
+  function arrange(q,v,compact=false) {
     if (!['bb','sch','pcb'].includes(v)) throw new Error('请选择电路视图。');
     if (v==='bb' && q.breadboard) throw new Error('面包板孔组导通时不能自动移动元件，请先停用孔组导通。');
     if (!q.parts.length) return {message:'画布上还没有元件。'};
-    const items=graph(q,v);
+    const items=graph(q,v,compact);
     if(v==='pcb') {
       const expanded=board(q,items);
       return {message:(expanded?'已扩大板框并整理元件':'已整理 PCB 元件')+'，请重新布线并检查。'};

@@ -121,7 +121,14 @@ function details(){
   html=`<div class="hero">${preview(p,true)}</div><div class="parttitle">${esc(p.name)}<small>${esc(p.id)} · ${esc(d?.family||m[6])}${d?' · 近似封装':''}</small></div>`;
   html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':'名称','name',p.name,'maxlength="200"');
   if(p.type==='switch')html+=row('状态',`<button data-do="toggleSwitch">${p.value?'闭合 · ON':'断开 · OFF'}</button>`);
+  else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
   else if(m[4])html+=field(m[5],'value',caption(p));
+  if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
+  if(['npn','pnp'].includes(p.type))html+='<p class="muted">简化直流模型 · VCE / IC。导通拐点 0.65 V，饱和拐点 0.15 V。忽略反向放大与击穿。</p>'
+  if(p.type==='pot')html+='<p class="muted">读数为滑臂相对 1 脚电压及该段电流。0% 靠近 1 脚。</p>'
+  if(['ammeter','voltmeter'].includes(p.type))html+='<p class="muted">'+(p.type==='ammeter'?'A':'V')+' 相对 COM 测量，另一插孔不参与计算。</p>'
+  if(p.pulse)html+='<p class="muted">脉冲源 · 直流设置只影响静态分析。信号分析使用原始脉冲参数。</p>'
+  if(p.type==='ohmmeter')html+=row('1 V 测试源 · 电阻','<b>'+(!analysis.ok?'检查电源':unit(analysis.readings[p.id]?.ohms,'Ω'))+'</b>')
   if(p.type==='led')html+='<div class="block"><h3>发光颜色</h3>'+palette(p)+'</div>';
   if(p.type==='custom')html+='<button data-do="pins" class="wide">编辑引脚名称</button>';
   if(v==='pcb' && p.pins.length && !project.eda)html+='<div id="edgeReadout"></div>';
@@ -185,13 +192,13 @@ function action(key,ico,name,desc=''){
 function menu(){
  const a=$('#file').getBoundingClientRect(),m=$('#popup');
  m.hidden=!m.hidden;m.style.left=Math.min(a.left,innerWidth-235)+'px';m.style.top=(a.bottom+8)+'px';
- m.innerHTML=action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
+ m.innerHTML=action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
 }
 function showChecks(){
  modal('设计检查 · '+vNames[view],(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
 }
 function readouts(){
- modal(analysis.unmodeled.length?'直流工作点 · 部分模型':'直流工作点',Object.entries(analysis.readings).map(([id,r])=>row(id,`<b>${unit(r.voltage,'V')}　${unit(r.current,'A')}　${unit(r.power,'W')}</b>`)).join('')+'<p>电流正方向为第一脚到第二脚。二极管与 LED 使用近似模型，读数供学习参考。无模型的元件按开路处理。</p>'+action('check','check','查看设计检查'))
+ modal(analysis.unmodeled.length?'直流工作点 · 部分模型':'直流工作点',Object.entries(analysis.readings).map(([id,r])=>row(id,`<b>${'ohms' in r?(unit(r.ohms,'Ω')+' · '):''}${unit(r.voltage,'V')}　${unit(r.current,'A')}　${unit(r.power,'W')}</b>`)).join('')+'<p>双脚器件电流从第一脚流向第二脚。三极管显示 VCE / IC，电位器显示滑臂对 1 脚的电压和该段电流。二极管与 LED 使用近似模型，读数供学习参考。无模型的元件按开路处理。</p>'+action('check','check','查看设计检查'))
 }
 function changeField(key,input){
  const p=component(),w=wire(),text=input.value.trim();
@@ -203,7 +210,18 @@ function changeField(key,input){
    project.board[key[0]]=n/.254
   }
   if(key==='name'&&p&&text)p.name=text;
-  if(key==='value'&&p)p.value=parseUnit(text);
+  if(key==='tap'&&p?.type==='pot'){
+   if(!text||!(+text>=0&&+text<=100))throw Error('滑臂范围 0 至 100%')
+   p.tap=Number(text)/100
+  }
+  if(key==='value'&&p){
+   if(['npn','pnp','vcvs'].includes(p.type)){
+    if(!text||!Number.isFinite(+text)||(p.type!=='vcvs'&&!(+text>=.1&&+text<=1e5)))throw Error('增益超出模型范围')
+    p.value=+text
+    }else if(['battery','current'].includes(p.type)){
+    p.value=/^[+-]?0+(?:\.0+)?\s*[AV]?$/i.test(text)?0:(text[0]==='-'?-1:1)*parseUnit(text.replace(/^[+-]/,''))
+   }else p.value=parseUnit(text)
+  }
   if(key==='x'||key==='y'){
     const n=Number(text)
     if(!text||!Number.isFinite(n))throw Error('坐标须为有效数字。')
@@ -231,7 +249,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.5 · 工作区指南',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.6 · 工作区指南',`<h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。点一个引脚开始接线，在空白处添加折点，再点另一引脚完成。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

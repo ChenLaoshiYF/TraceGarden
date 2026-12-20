@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.5.0.0")]
-[assembly: AssemblyFileVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 
 namespace TraceGarden {
     static class Program {
@@ -70,7 +70,7 @@ namespace TraceGarden {
             Menu=new MainMenu(new[] {
                 Group("文件(&F)",ActionItem("新建工程","blank"),ActionItem("打开或导入…  Ctrl+O","open"),
                     ActionItem("另存工程…  Ctrl+S","save"),ActionItem("导出…","export"),
-                    ActionItem("重命名","rename"),ActionItem("示例工程","examples"),
+                    ActionItem("文件迁移与预检","transfer"),ActionItem("重命名","rename"),ActionItem("示例工程","examples"),
                     new MenuItem("-"),new MenuItem("退出  Alt+F4",delegate {Close();})),
                 Group("编辑(&E)",ActionItem("撤销  Ctrl+Z","undo"),ActionItem("重做  Ctrl+Y","redo"),
                     ActionItem("复制元件  Ctrl+D","copy"),ActionItem("旋转  R","rotate"),
@@ -80,10 +80,10 @@ namespace TraceGarden {
                     ActionItem("适合画布  0","fit"),ActionItem("放大","inZoom"),ActionItem("缩小","outZoom"),
                     ActionItem("网格","mesh"),ActionItem("自动整理当前布局","arrange")),
                 Group("分析(&A)",ActionItem("电路检查","check"),ActionItem("开始或停止直流仿真","run"),
-                    ActionItem("工程分析","desk"),ActionItem("参数扫描","sweep"),ActionItem("物料清单","bom")),
+                    ActionItem("信号分析","signals"),ActionItem("交叉探查","linked"),ActionItem("工程分析","desk"),ActionItem("参数扫描","sweep"),ActionItem("物料清单","bom")),
                 Group("帮助(&H)",ActionItem("操作指南","help"),
                     new MenuItem("关于 TraceGarden",delegate {
-                        MessageBox.Show(this,"TraceGarden EDA 0.5  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n离线运行，封装和制板输出仅供预览。","TraceGarden");
+                        MessageBox.Show(this,"TraceGarden EDA 0.6  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n离线运行，封装和制板输出仅供预览。","TraceGarden");
                     }))
             });
             if (testFolder==null) WindowState=FormWindowState.Maximized;

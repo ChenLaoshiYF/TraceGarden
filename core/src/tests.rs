@@ -190,3 +190,60 @@ fn no_partial_route_for_invalid_locations() {
     }
     assert!(router::route(&mut Input([0., 0., f64::NAN, 5., 0., 0.].iter())).is_none());
 }
+#[test]
+fn npn_active_saturated_and_pnp_mirror() {
+    for (k, sign) in [(9, 1.), (10, -1.)] {
+        for rb in [100_000., 1000.] {
+            let r = analyze(
+                &[(1, 2, 5. * sign), (2, 2, rb), (2, 2, 100.), (k, 3, 100.)],
+                &[(0, 2), (0, 4), (1, 6), (3, 7), (5, 8)],
+            );
+            assert!(r.solved);
+            let ideal = (5. - 0.65) / (rb + 100.) * 100.;
+            let ic = ideal.min((5. - 0.15) / 102.);
+            near(r.readings[3][1], sign * ic);
+            near(r.readings[3][0], sign * (5. - ic * 100.));
+        }
+    }
+}
+#[test]
+fn voltmeter_and_shunt_use_different_sockets() {
+    for (kind, load, pin) in [(12, 1e7, 5), (13, 0.01, 6)] {
+        let r = analyze(
+            &[(1, 2, 3.), (2, 2, 220.), (kind, 3, load)],
+            &[(0, 2), (3, pin), (1, 4)],
+        );
+        assert!(r.solved);
+        near(r.readings[2][1], 3. / (220. + load));
+    }
+}
+#[test]
+fn dependent_voltage_and_current_source() {
+    let r = analyze(
+        &[(1, 2, 1.5), (15, 4, 2.), (2, 2, 1000.)],
+        &[(1, 3), (0, 4), (1, 5), (2, 6), (1, 7)],
+    );
+    assert!(r.solved);
+    near(r.readings[2][0], 3.);
+    let r = analyze(&[(14, 2, 0.002), (2, 2, 1500.)], &[(0, 3), (1, 2)]);
+    assert!(r.solved);
+    near(r.readings[1][0], 3.);
+}
+#[test]
+fn potentiometer_wiper() {
+    let data = [2., 2., 1., 2., 4., 11., 3., 10000., 0.25, 1., 2., 0., 4.];
+    let out = dc::analyze(&mut Input(data.iter())).unwrap();
+    near(out[7 + out[5] as usize], 1.);
+}
+
+#[test]
+fn ohmmeter_uses_one_volt_only_when_unpowered() {
+    let r = analyze(
+        &[(16, 3, 1.), (2, 2, 220.), (2, 2, 220.)],
+        &[(0, 3), (4, 5), (6, 1)],
+    );
+    assert!(r.solved);
+    near(r.readings[0][1], -1. / 440.);
+    let r = analyze(&[(16, 3, 1.), (1, 2, 5.)], &[(0, 4), (1, 3)]);
+    assert!(!r.solved);
+}

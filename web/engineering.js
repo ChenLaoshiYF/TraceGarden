@@ -187,25 +187,56 @@ function repair(q){
    return {checks:findings.length,unconnected,width:c.board.w*mm,height:c.board.h*mm}
   }
   const before=stats(initial)
-  const copy=JSON.parse(JSON.stringify(q))
-  Layout.arrange(copy,'pcb')
-  copy.busRoutes={}
-  const c=conductive(copy)
-  const routed=Engine.route(c,pinPositions(c,'pcb'))
-  if(routed.error)throw Error(routed.error)
-  for(const w of c.wires){
-   const path=routed.routes[w.id]
-   if(w.derived){
-    if(path)copy.busRoutes[[w.a,w.b].sort().join('|')]=path
-   }else if(path)Object.assign(w,path,{unrouted:false})
-   else w.unrouted=true
+  const arranged=JSON.parse(JSON.stringify(q))
+  Layout.arrange(arranged,'pcb')
+  function candidate(angle,order,source=arranged){
+   const copy=JSON.parse(JSON.stringify(source))
+   for(const p of copy.parts)if(p.pins.length===3)p.pcb.r=(p.pcb.r+angle)%360
+   copy.busRoutes={}
+   const c=conductive(copy)
+   const positions=pinPositions(c,'pcb')
+   const length=w=>dist(positions[w.a],positions[w.b])
+   const wires=c.wires.slice()
+   if(order===1)wires.reverse()
+   if(order===2)wires.sort((a,b)=>length(a)-length(b))
+   if(order===3)wires.sort((a,b)=>length(b)-length(a))
+   const routed=Engine.route({...c,wires},positions)
+   if(routed.error)throw Error(routed.error)
+   for(const w of c.wires){
+    const path=routed.routes[w.id]
+    if(w.derived){
+     if(path)copy.busRoutes[[w.a,w.b].sort().join('|')]=path
+    }else if(path)Object.assign(w,path,{unrouted:false})
+    else w.unrouted=true
+   }
+   const next=conductive(copy)
+   if(!compare(a,connected(next)).equivalent)throw Error('候选网络发生变化，已拦截')
+   const after=stats(next)
+   const moved=copy.parts.filter((p,i)=>dist(p.pcb,q.parts[i].pcb)>.0001).map(p=>p.id)
+   const improved=after.checks<=before.checks&&after.unconnected<=before.unconnected&&after.checks+after.unconnected<before.checks+before.unconnected
+   return {before,after,moved,improved,copy}
   }
-  const next=conductive(copy)
-  if(!compare(a,connected(next)).equivalent)throw Error('候选网络发生变化，已拦截')
-  const after=stats(next)
-  const moved=copy.parts.filter((p,i)=>dist(p.pcb,q.parts[i].pcb)>.0001).map(p=>p.id)
-  const improved=after.checks<=before.checks&&after.unconnected<=before.unconnected&&after.checks+after.unconnected<before.checks+before.unconnected
-  return {before,after,moved,improved,copy}
+  let best=candidate(0,0)
+  if(q.wires.length<=64&&q.parts.length<=64&&q.parts.some(p=>p.pins.length===3)){
+   for(const [angle,order] of [[0,1],[0,2],[0,3],[90,0],[270,0],[180,0],[180,1],[90,2],[270,3]]){
+    if(!best.after.unconnected&&!best.after.checks)break
+    const trial=candidate(angle,order)
+    if(trial.after.checks<=best.after.checks&&trial.after.unconnected<=best.after.unconnected&&
+       trial.after.checks+trial.after.unconnected<best.after.checks+best.after.unconnected)best=trial
+   }
+   if(best.after.unconnected||best.after.checks){
+    const alt=JSON.parse(JSON.stringify(q))
+    // Preserve a compact packing option for legacy three-terminal footprints.
+    Layout.arrange(alt,'pcb',true)
+    for(const order of [0,2,1,3]){
+     const trial=candidate(0,order,alt)
+     if(trial.after.checks<=best.after.checks&&trial.after.unconnected<=best.after.unconnected&&
+        trial.after.checks+trial.after.unconnected<best.after.checks+best.after.unconnected)best=trial
+     if(!best.after.unconnected&&!best.after.checks)break
+    }
+   }
+  }
+  return best
  }
 
  return {repair,assembly,socket,board,rotation,procure,plan,experiment,compare,review}

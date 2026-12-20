@@ -35,6 +35,7 @@ async function importFile(file){
    q.original={ext:file.name.toLowerCase().endsWith('.fzz')?'fzz':'fz',data:encodeBytes(await file.arrayBuffer())};
    warnings.unshift('原文件副本已保留在 .tgarden 工程内。通过导出菜单可找回未经转换的文件。')
   }else warnings.unshift('原文件超过 8 MiB，工程中未保留原件，请自行保管。');
+  if(q.sourceInfo)warnings.unshift('Fritzing 源版本 '+q.sourceInfo.version+' · 路径提示 '+q.sourceInfo.pathAlerts+' 处');
   q.breadboard=false;replace(q);
   if(warnings.length)modal('导入完成 · 请核对',`<p>${q.parts.length} 个对象 · ${q.wires.length} 条导线</p>`+warnings.slice(0,20).map(s=>`<p>${esc(s)}</p>`).join('')+'<button class="primary wide" data-do="arrange">自动整理面包板布局</button><button class="wide" data-do="close">保留导入坐标</button>');
   return
@@ -43,6 +44,7 @@ async function importFile(file){
   const {project:q,warnings,view:v}=await Formats.read(file);
   const ext=file.name.split('.').pop().toLowerCase();
   if(file.size<=8*1024*1024)q.original={ext,data:encodeBytes(await file.arrayBuffer())};
+  if(q.sourceInfo)warnings.unshift('Fritzing 源版本 '+q.sourceInfo.version+' · 路径提示 '+q.sourceInfo.pathAlerts+' 处');
   q.breadboard=false;replace(q);changeView(v||'pcb');
   modal('转换报告 · '+ext.toUpperCase(),'<p>'+q.parts.length+' 个对象 · '+q.wires.length+' 条逻辑线。封装与层信息需复核。编辑后可能不再显示原始走线。</p>'+warnings.slice(0,24).map(t=>'<p>'+esc(t)+'</p>').join(''));return
  }
@@ -65,6 +67,7 @@ function bomRows(){
 }
 function spice(){
  const ground=project.parts.find(p=>p.type==='ground')||project.parts.find(p=>p.type==='battery');
+ if(project.parts.some(p=>p.pulse))throw Error('直流网表不支持脉冲源，请保留原工程。')
  if(!ground)throw Error('请先放置接地或电源。');
  const g=analysis.pinNet[ground.id+':'+(ground.type==='ground'?0:1)];
  const net=k=>analysis.pinNet[k]===g?'0':analysis.pinNet[k];
@@ -72,10 +75,17 @@ function spice(){
  for(const p of project.parts){
   if(['note','ground'].includes(p.type))continue;
   const a=net(p.id+':0'),b=net(p.id+':1'),v=p.value;
-  if(['led','diode'].includes(p.type))lines.push(`B${p.id} ${a} ${b} I=max(0,(v(${a},${b})-${v})/1)`);
+  if(['npn','pnp'].includes(p.type)){
+   const model='TG_'+p.id
+   lines.push(['Q'+p.id,net(p.id+':2'),b,a,model].join(' '),'.model '+model+' '+p.type.toUpperCase()+' (BF='+v+')')
+  }else if(p.type==='vcvs')lines.push(['E'+p.id,a,b,net(p.id+':2'),net(p.id+':3'),v].join(' '))
+  else if(p.type==='pot'){
+   lines.push(['R'+p.id+'_A',a,b,Math.max(.001,v*(p.tap??.5))].join(' '),['R'+p.id+'_B',b,net(p.id+':2'),Math.max(.001,v*(1-(p.tap??.5)))].join(' '))
+  }else if(['ammeter','voltmeter'].includes(p.type))lines.push(['R'+p.id,net(p.id+(p.type==='ammeter'?':2':':1')),a,v].join(' '))
+  else if(['led','diode'].includes(p.type))lines.push(`B${p.id} ${a} ${b} I=max(0,(v(${a},${b})-${v})/1)`);
   else if(p.type==='switch')lines.push(`R${p.id} ${a} ${b} ${v?'.001':'1e12'}`);
   else{
-   const prefix=({battery:'V',resistor:'R',capacitor:'C',inductor:'L'})[p.type];
+   const prefix=({current:'I',battery:'V',resistor:'R',capacitor:'C',inductor:'L'})[p.type];
    if(!prefix)throw Error(p.id+' 暂无 SPICE 模型，已取消导出。');
    lines.push(`${prefix}${p.id} ${a} ${b} ${v}`)
   }
@@ -94,6 +104,10 @@ async function pngBlob(){
 async function exportFile(kind){
  let name=project.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,72),blob;
  switch(kind){
+  case 'cleanCopy':{
+   const {original, ...clean}=project
+   name+='-detached.tgarden';blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'});break
+  }
   case 'save':name+='.tgarden';blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});break;
   case 'csv':name+='-BOM.csv';blob=new Blob([csvText(bomRows())],{type:'text/csv'});break;
   case 'net':name+='-nets.json';blob=new Blob([JSON.stringify(analysis,null,2)],{type:'application/json'});break;
@@ -122,7 +136,7 @@ async function exportFile(kind){
 }
 function exportsDialog(){
  modal('导出',action('save','save','迹光工程','.tgarden')+action('svg','image','当前图纸','SVG')+action('png','image','高清图片','PNG')+action('csv','list','物料清单','CSV')+action('net','wire','网表与直流读数','JSON')+action('ino','code','Arduino 源码','.ino')+
- (project.original?action('original','folder','还原导入时的原件','不含修改'):'')+
+ (project.original?action('original','folder','还原导入时的原件','不含修改')+action('cleanCopy','save','另存无原件副本','仍含代码与笔记'):'')+
  '<p>以下为实验性转换。符号和封装为近似表示，请在目标软件中复核，禁止直接投产。</p>'+
  action('kicad_pcb','pcb','KiCad 电路板','.kicad_pcb')+action('kicad_sch','sch','KiCad 原理图','.kicad_sch')+action('netlist','wire','KiCad 网表','.net')+action('cir','bolt','SPICE 直流网表','.cir')+action('fzz','folder','Fritzing 工程','.fzz')+(component()?.pins.length?action('fzpz','box','选中元件','.fzpz'):'')+action('fab','pcb','Gerber 与钻孔预览','ZIP')+action('tht','pcb','双层通孔 CAM · 1 mm 孔','ZIP')+'<p>限轴向电阻 10.16 mm、LED 2.54 mm、电源端子 5.08 mm、接地测试孔。输出前请确认实物引脚与孔径，打样前须独立复核。</p>')
 }

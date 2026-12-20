@@ -75,6 +75,13 @@ import Foundation
         command(file, "打开或导入…", "open", "o")
         command(file, "另存工程…", "save", "s")
         command(file, "导出…", "export", "e")
+        command(file, "文件迁移与预检…", "transfer", "")
+        let analysis = menu("分析")
+        command(analysis, "工程分析", "desk", "")
+        command(analysis, "信号分析", "signals", "")
+        command(analysis, "交叉探查", "linked", "")
+        command(analysis, "直流仿真", "run", "")
+        command(analysis, "设计检查", "check", "")
         let edit = menu("编辑")
         command(edit, "撤销", "undo", "z")
         command(edit, "重做", "redo", "y")
@@ -95,7 +102,7 @@ import Foundation
 
     @objc private func editorCommand(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String,
-              ["blank","open","save","export","undo","redo","fit","inZoom","outZoom","help"].contains(key)
+              ["blank","open","save","export","undo","redo","fit","inZoom","outZoom","help","transfer","signals","desk","linked","run","check"].contains(key)
         else { return }
         web.evaluateJavaScript("if(typeof runAction==='function'&&!document.querySelector('dialog[open]'))runAction('\(key)');")
     }

@@ -1,16 +1,26 @@
 # TraceGarden · 迹光 EDA
 
-**0.5**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.6**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.5-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.5-Android.apk?raw=true)　·　[版本验收](docs/05.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.6-Windows-x64-Setup.msi?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.6-Android.apk?raw=true)　·　[版本验收](docs/06.md)　·　[格式支持](docs/formats.md)
 
 ![布线层、网格、属性与设计检查](docs/images/pcb04.png)
+
+## 信号分析
+
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[60 项已有范围明确的实现](docs/ideas.md)，90 项待完成。
+
+![幅相与实测曲线](docs/images/signals06.png)
+
+「交叉探查」在原理图和板图上同步标注所选引脚及同网端点。点工程名进入「文件迁移」，可先看版本、路径风险，再分批转换，不覆盖当前画布。
+
+![引脚与双视图联动](docs/images/linked06.png)
 
 ## 工程分析
 
 在命令栏或工程菜单打开「工程分析」。七个工作页覆盖原型接线、板图、公差仿真、测试巡检、采购备料、网络审查和器件核对。先在「网络审查」查看候选板框尺寸和未布线数，再决定是否应用。巡检与采购数据需点「记录到工程」并另存工程文件。
 
-[构建与验收环境](docs/build05.md) · [逐项功能边界](docs/05.md) · [124 份原件批量审查结果](docs/corpus05.json)
+[0.5 构建环境](docs/build05.md) · [逐项功能边界](docs/06.md) · [124 份原件批量审查结果](docs/corpus06.json)
 
 ## 从电路到双层板
 

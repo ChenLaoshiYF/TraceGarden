@@ -92,6 +92,10 @@ function bodyArt(p,live=false){
  s=rect(-114,-42,228,89,10,'#151e23','filter="url(#lift)"')+rect(-112,-44,224,88,9,'#384246')+rect(-106,-40,212,80,6,'#141e21');
  for(let i=0;i<2;i++)s+=`<g transform="translate(0 ${i?19:-19})">`+rect(-101,-15,202,30,6,'url(#steel)')+rect(-97,-17,194,34,5,'url(#cell)')+rect(i?-97:59,-17,38,34,4,'url(#gold)')+rect(i?-61:57,-17,3,34,0,'#f3d69d')+label(i?-78:78,6,'+',19,'#ffebc5')+label(i?81:-81,6,'−',19,'#abd5c9')+label(i?9:-9,4,'AA   /   1.5 V',11,'#d7efe4','letter-spacing="2"')+'</g>';
  return s+rect(-80,-46,15,5,1,colors[0])+rect(65,-46,15,5,1,'#263441');
+ case 'npn':case 'pnp':
+  return repeat(3,i=>path('M'+(i-1)*10+' 3 L'+(i-1)*16+' 29','url(#steel)',4))+'<path d="M-23 5V-6A23 19 0 0 1 23-6V5Z" fill="url(#carbon)" stroke="#111c28"/>'+rect(-23,-6,46,16,2,'#303943')+label(0,5,p.type.toUpperCase(),9,'#ddd')
+ case 'pot':return repeat(3,i=>rect((i-1)*16-2,4,4,25,1,'url(#steel)'))+rect(-28,-24,56,39,4,'#22548f')+dot(0,-5,17,'url(#steel)')+dot(0,-5,13,'#374350')+path('M0 -5V-16','#fff',2,'transform="rotate('+((p.tap??.5)*260-130)+' 0 -5)"')
+ case 'ohmmeter':case 'voltmeter':case 'ammeter':return rect(-32,-28,64,48,5,'#273643','stroke="#d9a344" stroke-width="4"')+rect(-26,-21,52,25,2,'#c2d1bb')+label(0,-4,p.type==='voltmeter'?'DC V':p.type==='ammeter'?'DC A':'Ω',12,'#2b3831')+repeat(3,i=>dot((i-1)*16,13,4,i?'#e65739':'#080f1a'))
  case 'switch':return rect(-32,-5,64,10,3,'url(#steel)')+rect(-28,-19,56,42,5,'#202c32')+rect(-28,-22,56,41,5,'#4c565b')+rect(-23,-15,46,27,5,'#171f21')+rect(-20,-11,40,19,3,p.value?'#4bcb9c':'#344348')+rect(p.value?0:-22,-15,22,26,4,'url(#base)')+repeat(3,i=>rect((p.value?6:-16)+i*4,-10,1,16,1,'#aab4b3'));
  case 'diode':return lead+rect(-24,-10,48,20,4,'url(#carbon)')+rect(12,-10,6,20,0,'#ccc');
  case 'capacitor':return rect(-16,-2,32,4,2,'url(#steel)')+rect(-14,-17,28,34,5,'url(#can)')+rect(6,-17,5,34,1,'#c2d5ef')+label(-4,4,'C',12,'white');
@@ -119,6 +123,13 @@ function preview(p,hero=false){
 function symbolArt(p){
  const ink='#233d51',wire=path('M-40 0h21M19 0h21',ink);
  switch(p.type){
+ case 'npn':case 'pnp':return dot(0,0,27,'#fff','stroke="'+ink+'"')+path('M-40 0H-8M-8 -15V15M-8 -8L13 -22V-40M-8 8L13 22V40',ink)+path(p.type==='npn'?'M4 21L13 22L9 13':'M4 8L-5 10L-1 19',ink,2.6)
+ case 'pot':return path('M-40 0H-20l4-9 6 18 6-18 6 18 6-18 6 18 6-9H40M0 -36V-9L-5 -15M0 -9L5 -15',ink)
+ case 'voltmeter':case 'ammeter':case 'ohmmeter':{
+  const tag=({voltmeter:'V',ammeter:'A',ohmmeter:'Ω'})[p.type]
+  return path('M-40 0H-16M16 0H40',ink,1.7)+dot(0,0,16,'white','stroke="'+ink+'" stroke-width="2"')+label(0,5,tag,15,ink)+label(-26,-6,'−',12,ink)+label(26,-6,'+',12,ink)
+ }
+ case 'current':return path('M-40 0H-17M17 0H40',ink)+dot(0,0,17,'none','stroke="'+ink+'" stroke-width="2"')+path('M-10 0H10L4 -5M10 0L4 5',ink)
  case 'resistor':return wire+path('M-19 0l4-9 6 18 6-18 6 18 6-18 6 18 4-9',ink);
  case 'led':case 'diode':return wire+`<path d="M-19 0H19M-12-12v24L12 0ZM12-13v26" fill="${p.type==='led'?p.color:ink}" stroke="${ink}" stroke-width="2"/>`+(p.type==='led'?path('M0-16l10-10h-5m5 0v5M12-16l10-10h-5m5 0v5',ink,1.6):'');
  case 'battery':return wire+path('M-19 0h12m0-18v36M7-9V9M7 0h12',ink,2.8)+label(-20,-10,'+',15,ink);
@@ -135,6 +146,15 @@ function symbolArt(p){
 function localPins(p,v){
  const actual=window.Formats?.pins(p,v);if(actual)return actual;
  const n=p.pins.length;
+ if(['npn','pnp','pot','voltmeter','ammeter','ohmmeter'].includes(p.type)&&v!=='sch'){
+   const d=v==='bb'?16:10;return [-d,0,d].map(x=>({x,y:v==='bb'?29:0}))
+ }
+ if(v==='sch'&&['npn','pnp'].includes(p.type))return [{x:13,y:40},{x:-40,y:0},{x:13,y:-40}]
+ if(v==='sch'&&['voltmeter','ammeter','ohmmeter'].includes(p.type)){
+  const probes=[{x:40,y:0},{x:0,y:26}]
+  return [{x:-40,y:0},...(p.type==='ammeter'?probes.reverse():probes)]
+ }
+ if(v==='sch'&&p.type==='pot')return [{x:-40,y:0},{x:0,y:-36},{x:40,y:0}]
  if(n===1)return [{x:0,y:0}];
  if(n===2&&p.type!=='custom'){
   const d=v==='bb'?({battery:72,led:16,capacitor:16,switch:32}[p.type]||48):v==='sch'?40:({led:5,capacitor:5,switch:10,battery:10}[p.type]||20),y=v==='bb'&&p.type==='battery'?-44:0;

@@ -20,6 +20,20 @@
       }
       const failure=await traceFiles.save("invalid.exe",new Blob(["blocked"])).then(()=>false,()=>true);
       check(failure,"invalid type");
+      const sample=async name=>{
+        const i=EXAMPLES.findIndex(x=>x[0].endsWith('/'+name+'.fzz'))
+        check(i>=0,'missing '+name)
+        await openDemo(i);document.querySelector('#modal').close()
+      }
+      await sample('measure_resistance')
+      const ohms=analysis.readings.VM1.ohms
+      check(ohms===440,'ohms')
+      await sample('555_IC_astable')
+      const hz=Signals.timer(computed).f
+      check(Math.abs(hz-1/(Math.LN2*1.442))<.000001,'555 oscillator')
+      await sample('oscilloscope_pulse_test')
+      const held=Signals.pulseResponse(computed,analysis.pinNet['Oscilloscope1:2'])[202][1]
+      check(held>4.2&&held<4.3,'pulse hold')
       const example = EXAMPLES.findIndex(x=>x[0].endsWith('/simple_led.fzz'));
       check(example>=0,'missing Fritzing fixture');
       await openDemo(example);
@@ -45,7 +59,7 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      window.tgReport={source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      window.tgReport={ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

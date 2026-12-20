@@ -181,6 +181,7 @@ function tests(){
    plain([['级别','对象','详情'],...review.findings.map(f=>[f.level,f.id||'—',f.message])])+
    bar(btn('fixPcb','生成 PCB 修复候选'),btn('roundtrip','FZZ 转换前后比对'),btn('saveReview','审查 JSON'))+
    '<div id="fixDetails"></div><p>在内存中导出并重新解析 FZZ，按位号、零基引脚号与网络成员集合比较。仅核对连通性，不验证图形、器件参数与仿真模型。</p><div id="netDiff"></div>'
+  if(Array.isArray(project.importIssues)&&project.importIssues.length)body.insertAdjacentHTML('afterbegin','<details><summary>SPICE 隔离条目 · 不参与计算</summary>'+plain([['合并续行后的行号','原因'],...project.importIssues.slice(0,500).map(i=>[i?.line,i?.reason])])+'</details>')
   let diff
   on('fixPcb',()=>{
    const {before,after,moved,improved,copy}=E.repair(project)
