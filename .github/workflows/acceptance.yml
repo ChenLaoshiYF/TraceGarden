@@ -1,0 +1,41 @@
+name: Editor and engineering regressions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'core/**'
+      - 'data/**'
+      - 'tests/**'
+      - 'mcp/**'
+      - 'harmony/**'
+      - 'native/**'
+      - 'tools/**'
+      - 'packages/**'
+      - 'docs/files*.json'
+      - '.github/workflows/acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare Edge automation
+        shell: pwsh
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund --prefix "$env:RUNNER_TEMP\pw" playwright@1.62.1
+          if ($LASTEXITCODE) { exit 1 }
+          "NODE_PATH=$env:RUNNER_TEMP\pw\node_modules" >> $env:GITHUB_ENV
+      - name: Check released editor, Rust solver, bridges and circuit library
+        env:
+          PYTHONUTF8: '1'
+          BROWSER_CHANNEL: msedge
+        run: python tests/acceptance.py

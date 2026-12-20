@@ -1,0 +1,66 @@
+"""Run the repeatable offline checks on the actual bundled editor, from a clean checkout."""
+import argparse
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+bundle = root / "harmony/entry/src/main/resources/rawfile/index.html"
+
+
+def check(*args, env=None):
+    print("→", Path(args[0]).name, *args[1:], flush=True)
+    subprocess.run(args, check=True, cwd=root, env=env, timeout=240)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--multisim", type=Path, help="Local NI sample directory, never uploaded")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="tg-check-") as folder:
+        tmp = Path(folder)
+        check(sys.executable, "tools/inventory.py")
+        check(sys.executable, "tests/inventory.py")
+        check(sys.executable, "tests/release.py")
+        check("cargo", "test", "--manifest-path", "core/Cargo.toml", "--locked", "--offline",
+              "--target-dir", tmp / "rust")
+        # Use the released WASM rather than a possibly different local compiler build.
+        wasm = tmp / "released.wasm"
+        match = re.search(r"const CORE_WASM='([^']+)'", bundle.read_text("utf8"))
+        assert match
+        wasm.write_bytes(base64.b64decode(match[1], validate=True))
+        check("node", "tests/engine.mjs", wasm)
+        check("node", "tests/engine.mjs", "--offline-only")
+        check("node", "--test", "tests/fab.mjs", "tests/compat-layout.cjs",
+              "native/android/tests/bridge.mjs", "harmony/tests/bridge.test.mjs",
+              env=dict(os.environ, TRACE_CHECK_BUNDLE="1"))
+        check("node", "tests/compat-bin.cjs", "data/bins")
+        names = ("routing locks instruments multisim substitute vision zones quality "
+                 "advanced signals migration editor integration sweep formats compat "
+                 "board mcp workbench engineering desk").split()
+        for name in names:
+            check("node", "tests/" + name + ".cjs", *([bundle] if name in ("editor", "sweep") else []))
+        check("node", "tests/corpus.cjs", tmp / "corpus.json")
+        expected = json.loads((root / "docs/corpus08.json").read_text("utf8"))
+        actual = json.loads((tmp / "corpus.json").read_text("utf8"))
+        original = {r["name"]: r for r in expected}
+        assert set(original) == {r["name"] for r in actual}
+        for row in actual:
+            previous = original[row["name"]]
+            assert not previous["solved"] or row["solved"], row["name"]
+            assert row["unmodeled"] <= previous["unmodeled"], row["name"]
+            if previous.get("pcb", {}).get("after"):
+                for key in ("unconnected", "checks"):
+                    assert row["pcb"]["after"][key] <= previous["pcb"]["after"][key], (row["name"], key)
+        if args.multisim:
+            check("node", "tests/multisim-samples.cjs", args.multisim.resolve())
+        print("PASS", len(names), "application suites and", len(actual), "Fritzing regressions")
+
+
+if __name__ == "__main__":
+    main()

@@ -45,6 +45,10 @@ macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在�
 
 脚本分别编译 Apple Silicon 与 Intel 版本，使用 `lipo` 合并、生成图标、验证本机临时签名并创建和校验磁盘映像。脚本会打印临时 `.app` 路径和目标 `.dmg` 路径。目标文件已存在时请传入另一个文件名。磁盘映像应包含应用和 Applications 快捷方式。公开分发前仍需正式签名、公证及在两类 Mac 上验证。
 
+## 0.8.0 镜像验证
+
+[macOS 26 构建与验证](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50657354863) 已在运行器上验证通用二进制的两个架构和签名，从挂载镜像复制应用后启动，在 WKWebView 加载实际包内资源，验算 Fritzing、RC 和示波器读数，并验证丝印检索及信号流分列。镜像仍使用临时签名，未公证，未分别在两种架构的实体设备上验收。
+
 ## 0.7.1 镜像验证
 
 [macOS 26 构建与自测](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50656000716) 通过。挂载 DMG 后检查 arm64 和 x86_64 两个切片、签名及内置资源，复制到运行器的临时应用目录并经 Launch Services 启动。由原生 WKWebView 加载 Rust 核心，验算低通幅相、示波器数据和 simple_led.fzz 调阻后的电流。仅在该运行器上启动，尚未分别在两种实体 Mac 上验证。使用临时签名，没有 Developer ID 公证，系统可能阻止运行。
