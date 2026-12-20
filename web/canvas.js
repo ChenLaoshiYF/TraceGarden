@@ -84,6 +84,7 @@ function footprint(p){
  return p.type==='led'||p.type==='capacitor'?dot(0,0,11,'none','stroke="#e9efe3" stroke-width="1"'):rect(-len/2,p.type==='custom'?-10:-6,len,p.type==='custom'?20:12,2,'none','stroke="#e9efe3" stroke-width="1"')
 }
 function paintPart(p,v,clean){
+ const original=window.Formats?.partSVG(p,v,clean,!clean&&p.id===selected);if(original)return original;
  const {x,y,r}=p[v],a=localPins(p,v),isBB=v==='bb',isPCB=v==='pcb',isLED=p.type==='led',isNote=p.type==='note';
  const hi=!clean&&p.id===selected,runningLED=running&&analysis.readings[p.id]?.current>0.00005;
  let w=isPCB?Math.max(16,...a.map(t=>Math.abs(t.x)+5)):p.type==='battery'&&isBB?120:!isBB&&p.type==='custom'?78:isNote?66:Math.max(31,...a.map(t=>Math.abs(t.x)+6));
@@ -123,7 +124,9 @@ function renderScene(v,clean=false){
   html+=rect(b.x,b.y,b.w,b.h,6,'#156253','stroke="#12463f" stroke-width="2" filter="url(#shadow)"')+rect(b.x+5,b.y+5,b.w-10,b.h-10,2,'none','stroke="#88c4a9" opacity=".6" stroke-dasharray="4 4"');
   html+=label(b.x+b.w/2,b.y-13,unit(b.w*.254,'mm')+' × '+unit(b.h*.254,'mm'),12,'#47726a')
  }
- const lines=computed.wires.slice().sort((a,b)=>b.layer-a.layer);
+ html+=window.Formats?.underlay(project,v)||'';
+ const pristine=window.Formats?.pristine(project,v);
+ const lines=computed.wires.filter(w=>!pristine||!w.sourceTrack).sort((a,b)=>b.layer-a.layer);
  return html+lines.map(w=>paintWire(w,v,clean)).join('')+project.parts.map(p=>paintPart(p,v,clean)).join('')
 }
 function draw(){

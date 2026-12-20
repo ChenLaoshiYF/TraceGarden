@@ -133,6 +133,7 @@ function symbolArt(p){
  }
 }
 function localPins(p,v){
+ const actual=window.Formats?.pins(p,v);if(actual)return actual;
  const n=p.pins.length;
  if(n===1)return [{x:0,y:0}];
  if(n===2&&p.type!=='custom'){

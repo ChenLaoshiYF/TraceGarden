@@ -112,8 +112,9 @@ function conductive(q){
 function validate(q){
  const fail=t=>{throw Error('工程数据无效 · '+t)};
  if(!q||!Array.isArray(q.parts)||!Array.isArray(q.wires)||q.parts.length>1000||q.wires.length>5000)fail('最多 1000 个元件和 5000 条导线');
+ window.Formats?.validate(q);
  const ids=new Set(),pins=new Set(),views=['bb','sch','pcb'];
- if(q.original&&(!['fz','fzz'].includes(q.original.ext)||typeof q.original.data!=='string'||!/^[a-z0-9+/]*={0,2}$/i.test(q.original.data)))fail('源文件副本');
+ if(q.original&&(!['fz', 'fzz', 'kicad_pcb', 'kicad_sch', 'brd', 'sch', 'cir', 'sp', 'spice', 'net', 'asc', 'json', 'gbr', 'gtl', 'gbl', 'gko', 'gm1', 'gts', 'gbs', 'gto', 'gbo', 'drl'].includes(q.original.ext)||typeof q.original.data!=='string'||!/^[a-z0-9+/]*={0,2}$/i.test(q.original.data)))fail('源文件副本');
  const testId=id=>{if(typeof id!=='string'||!/^[\w-]{1,100}$/.test(id)||id.startsWith('_link')||ids.has(id)||id in Object.prototype)fail('重复或无效编号 '+id);ids.add(id)};
  const point=v=>{if(!v||![v.x,v.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))fail('坐标超限')};
  const checkColor=p=>{if(typeof p.color!=='string'||!/^#[\da-fA-F]{6}$/.test(p.color))p.color=colors[0]};
