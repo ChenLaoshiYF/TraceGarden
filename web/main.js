@@ -19,6 +19,7 @@ async function act(k){
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
+  compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
   programs:()=>{
    modal('程序示例 · '+PROGRAMS.length+' 份','<p>来自 Fritzing Creator Kit。选择名称查看源码。PDE 为 Processing 程序，仅供阅读。导入 INO 将替换当前代码，可撤销。</p><select id="programs">'+PROGRAMS.map(([path],i)=>'<option value="'+i+'">'+(path.includes('kit-de')?'DE':'EN')+' · '+esc(path.split('/').at(-1))+'</option>').join('')+'</select><textarea readonly id="sourcePreview" rows="12" style="margin-top:10px;font:12px/1.6 Consolas,monospace"></textarea><button class="primary wide" data-do="useProgram">使用此 INO 程序</button>');
@@ -185,7 +186,7 @@ canvas.onpointermove=e=>{
   touches.set(e.pointerId,e)
  }
  const a=clientPt(e);pointer=a;
- $('#coordinates').textContent=view==='pcb'?`X ${((a.x-project.board.x)*.254).toFixed(2)}   Y ${((a.y-project.board.y)*.254).toFixed(2)} mm`:`X ${Math.round(a.x)}   Y ${Math.round(a.y)}`;
+ $('#coordinates').textContent=view==='pcb'?`X ${((a.x-project.board.x)*.254).toFixed(2)}   Y ${((project.board.h-a.y+project.board.y)*.254).toFixed(2)} mm`:`X ${Math.round(a.x)}   Y ${Math.round(a.y)}`;
  if(!drag){if(routeStart)pending();return}
  if(drag.kind==='pan'){
   cx=drag.cx-(e.clientX-drag.x)/scale;cy=drag.cy-(e.clientY-drag.y)/scale;hasFit=false

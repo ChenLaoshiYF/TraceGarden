@@ -44,7 +44,7 @@ function zoom(f,p){
  scale=next;hasFit=false;draw()
 }
 function snap(pt,p){
- const v=activeView(),step=v==='bb'?16:v==='pcb'?5:10;
+ const v=activeView(),step=v==='bb'?16:v==='pcb'?pcbGrid:10;
  const offset=v==='bb'&&(!p||!['battery','note'].includes(p.type));
  const sx=offset?8:0,sy=offset?4:0;
  let y=Math.round((pt.y-sy)/step)*step+sy;
@@ -121,12 +121,14 @@ function renderScene(v,clean=false){
  pins=pinPositions(project,v);
  let html=v==='bb'&&project.breadboard?bbArt:'';
  if(v==='pcb'){
-  html+=rect(b.x,b.y,b.w,b.h,6,'#12212b','stroke="#12463f" stroke-width="2" filter="url(#shadow)"')+rect(b.x+5,b.y+5,b.w-10,b.h-10,2,'none','stroke="#88c4a9" opacity=".6" stroke-dasharray="4 4"');
+  html+=rect(b.x,b.y,b.w,b.h,0,'#142b37','stroke="#d9bd79" stroke-width="1.1" filter="url(#shadow)"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
   html+=label(b.x+b.w/2,b.y-13,unit(b.w*.254,'mm')+' × '+unit(b.h*.254,'mm'),12,'#b4c8d6')
  }
  html+=window.Formats?.underlay(project,v)||'';
  const pristine=window.Formats?.pristine(project,v);
- const lines=computed.wires.filter(w=>!pristine||!w.sourceTrack).sort((a,b)=>b.layer-a.layer);
+ const lines=computed.wires.filter(w=>!pristine||!w.sourceTrack)
+  .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
+  .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
  return html+lines.map(w=>paintWire(w,v,clean)).join('')+project.parts.map(p=>paintPart(p,v,clean)).join('')
 }
 function draw(){
@@ -134,10 +136,11 @@ function draw(){
  stage.dataset.plane=view;
  const w=canvas.clientWidth/scale,h=canvas.clientHeight/scale,ll=cx-w/2,tt=cy-h/2;
  canvas.setAttribute('viewBox',[ll,tt,w,h].join(' '));canvas.setAttribute('class',drag?.kind==='pan'?'pan':tool);
- let spacing=(view==='bb'?16:view==='pcb'?5:10);
+ let spacing=(view==='bb'?16:view==='pcb'?pcbGrid:10);
  while(spacing*scale<12)spacing*=2;
- const g=`<defs><pattern id="mesh" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse">${dot(spacing/2,spacing/2,1/scale,view==='pcb'?'#42515b':'#b8c2cd')}</pattern></defs>`;
+ const g=`<defs><pattern id="mesh" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse" x="${-spacing/2}" y="${-spacing/2}">${dot(spacing/2,spacing/2,1/scale,view==='pcb'?'#42515b':'#b8c2cd')}</pattern></defs>`;
  canvas.innerHTML=defs+g+(showGrid?rect(ll,tt,w,h,0,'url(#mesh)'):'')+renderScene(view)+'<g pointer-events="none" id="pending"></g>';
+ updateEdge();
  $('#percent').textContent=Math.round(scale*100)+'%';pending()
 }
 function pending(){

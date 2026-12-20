@@ -38,7 +38,7 @@ function undo(redo=false){
 }
 function replace(q,id=''){
  validate(q);
- commit(()=>{project=q;selected=id;running=false;view='bb';tool='select';cancelWire();fit();$('#editor').value=q.code})
+ commit(()=>{project=q;layerVisible.fill(true);netLayer=0;selected=id;running=false;view='bb';tool='select';cancelWire();fit();$('#editor').value=q.code})
 }
 function changeView(v){
  view=v;tool='select';cancelWire();drag=null;analyze();fit();refresh()
@@ -101,7 +101,7 @@ function library(){
  listed=rows.slice(0,pageSize).map(d=>d.type?d:fromRecord(d));
  $('#catalog').innerHTML=`<div class="group"><span>${text?'检索结果':cat==='分组'?esc(currentBin.name.slice(0,18)):cat==='常用'?'基础元件':cat==='全部'?'可添加元件':'我的收藏'}</span><span>${rows.length}</span></div><div class="tiles">`+listed.map((p,i)=>{
   const on=favorites.includes(libKey(p));
-  return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
+  return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
  }).join('')+'</div>'+(rows.length>pageSize?'<button class="wide" data-do="more">加载更多</button>':'')+
  (!listed.length?'<div class="muted" style="padding:18px 0">暂无元件，试试搜索型号或点星标收藏。</div>':'')+
  (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件可通过搜索查找。</p>':'')
@@ -114,6 +114,7 @@ function field(a,id,value,more=''){return row(a,`<input aria-label="${esc(a)}" d
 function palette(p){return `<div class="colors">${colors.map(c=>`<button class="${p.color===c?'chosen':''}" style="--c:${c}" data-color="${c}" aria-label="${c}"></button>`).join('')}</div>`}
 function details(){
  const p=component(),w=wire(),v=activeView();
+ renderDock();
  let html='';
  if(p){
   const m=meta[p.type],d=byModule.get(p.moduleId);
@@ -123,6 +124,8 @@ function details(){
   else if(m[4])html+=field(m[5],'value',caption(p));
   if(p.type==='led')html+='<div class="block"><h3>发光颜色</h3>'+palette(p)+'</div>';
   if(p.type==='custom')html+='<button data-do="pins" class="wide">编辑引脚名称</button>';
+  if(v==='pcb' && p.pins.length && !project.eda)html+='<div id="edgeReadout"></div>';
+  if(p.pins.length && !project.eda)html+='<button data-do="compare" class="wide">符号与封装对照</button>';
   if(running&&analysis.readings[p.id]){
    const z=analysis.readings[p.id];html+='<div class="block"><h3>直流工作点</h3>'+row('电压',`<b>${unit(z.voltage,'V')}</b>`)+row('电流',`<b>${unit(z.current,'A')}</b>`)+row('功率',`<b>${unit(z.power,'W')}</b>`)+'</div>'
   }
@@ -130,7 +133,9 @@ function details(){
     const key=p.id+':'+i,net=analysis.pinNet[key];
     return `<button data-focus="${key}"><span><em>${i+1}</em>${esc(name)}</span><small>${net||'—'}</small></button>`
    }).join('')}</div></div>`;
-  html+='<div class="block"><h3>'+vNames[v]+'布局</h3>'+field('X','x',p[v].x)+field('Y','y',p[v].y)+row('旋转',`<button data-do="rotate">${icon('rotate',16)} ${p[v].r}°</button>`)+'</div>';
+  html+='<div class="block"><h3>'+vNames[v]+'布局</h3>'+(v==='pcb'
+    ?field('X · mm','x',((p.pcb.x-project.board.x)*.254).toFixed(4))+field('Y · mm','y',((project.board.y+project.board.h-p.pcb.y)*.254).toFixed(4))
+    :field('X','x',p[v].x)+field('Y','y',p[v].y))+row('旋转',`<button data-do="rotate">${icon('rotate',16)} ${p[v].r}°</button>`)+'</div>';
   if(d)html+=`<p class="muted">${esc(d.file)}<br>${esc(d.author)} · Fritzing contributors<br>CC BY-SA 3.0</p>`;
  }else if(w){
   html=`<div class="parttitle">导线 ${w.id}<small>${w.a} → ${w.b} · ${analysis.pinNet[w.a]}</small></div><h3>面包板线色</h3>${palette(w)}<div class="block">`+row('PCB 层',`<select data-field="layer"><option value="0">顶层</option><option value="1" ${w.layer?'selected':''}>底层</option></select>`)+row('折点',`<button data-do="straight">拉直 · ${w[v].length}</button>`)+'</div><p class="muted">双击导线添加折点，拖动圆点改变走向。</p>'
@@ -187,7 +192,12 @@ function changeField(key,input){
   }
   if(key==='name'&&p&&text)p.name=text;
   if(key==='value'&&p)p.value=parseUnit(text);
-  if(key==='x'||key==='y')p[activeView()][key]=Number(text);
+  if(key==='x'||key==='y'){
+    const n=Number(text)
+    if(!text||!Number.isFinite(n))throw Error('坐标须为有效数字。')
+    const b=project.board
+    p[activeView()][key]=activeView()!=='pcb'?n:key==='x'?b.x+n/.254:b.y+b.h-n/.254
+  }
   if(key==='layer'&&w)w.layer=Number(text);
   if(key==='id'&&p&&text!==p.id){
    if(!/^[a-z]\w*$/i.test(text)||text in Object.prototype||project.parts.concat(project.wires).some(q=>q.id===text))throw Error('位号须以字母开头，只含字母、数字和下划线，且不能重复。');
@@ -209,11 +219,68 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.2 工程预览版',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.4 · 工作区指南',`<h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。点一个引脚开始接线，在空白处添加折点，再点另一引脚完成。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
- <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。</p>
+ <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
  <p>V 选择　H 平移　W 接线　R 旋转　T 注释　0 适配<br>Ctrl+Z 撤销　Ctrl+Y 重做　Ctrl+D 复制　Ctrl+S 保存</p>
  <h3>兼容范围</h3><p>支持导入 .fz / .fzz / .fzp / .fzpz，兼容导出和 PCB 文件均为实验预览，封装、符号与电气模型需要人工复核。此版尚不能直接用于生产制板。</p>
  <p>独立实现 · ${Engine.available?'Rust / WebAssembly 已加载':'Rust 核心未加载'}<br>元件元数据由 Fritzing 及各贡献者提供 · ${PARTS.length} 条定义 · CC BY-SA 3.0 · github.com/fritzing/fritzing-parts</p>`)
 }
+let pcbGrid=5
+const layerVisible=[true,true,true]
+function renderDock(){
+ const dock=$('#layerdock')
+ $('#quickRoute').hidden=view!=='pcb';
+ dock.hidden=view!=='pcb'||!!project.eda
+ $('#unitmode').textContent=view==='pcb'?'CAM   mm   /   左下原点':view==='code'?'INO':view==='bb'?'BB   /   2.54 mm':'SCH   /   逻辑网格'
+ if(dock.hidden)return
+ const rows=['顶层铜线','底层铜线','飞线'].map((title,i)=>{
+  const n=computed.wires.filter(w=>(w.implicit||w.unrouted?2:w.layer??0)===i).length
+  const active=i===netLayer
+  return '<div class="layerRow '+(active?'current':'')+'"><input aria-label="显示'+title+'" type="checkbox" data-visible="'+i+'" '+(layerVisible[i]?'checked':'')+'><button data-copper="'+i+'" '+(i===2?'disabled':'')+' aria-pressed="'+active+'"><i></i>'+title+'<small>'+['F.Cu','B.Cu','Air'][i]+'</small></button><b>'+n+'</b></div>'
+ }).join('')
+ dock.innerHTML='<label>布线网格<select id="gridSize">'+[1,2,2.5,5,10].map(x=>'<option value="'+x+'" '+(pcbGrid===x?'selected':'')+'>'+(x*.254).toFixed(3)+' mm</option>').join('')+'</select></label>'+rows
+ dock.onchange=e=>{
+  if(e.target.id==='gridSize')pcbGrid=Number(e.target.value)
+  else if(e.target.dataset.visible!==undefined){
+   const i=Number(e.target.dataset.visible)
+   layerVisible[i]=e.target.checked
+   if(i===netLayer&&!layerVisible[i]){
+    netLayer=1-i
+    layerVisible[netLayer]=true
+   }
+  }
+  renderDock();draw()
+ }
+ dock.onclick=e=>{
+  const el=e.target.closest('[data-copper]')
+  if(!el||el.disabled)return
+  netLayer=Number(el.dataset.copper);layerVisible[netLayer]=true
+  renderDock();draw()
+ }
+}
+function updateEdge(){
+ const el=$('#edgeReadout'),p=component()
+ if(!el||!p||view!=='pcb')return
+ const b=project.board, distances=[Infinity,Infinity,Infinity,Infinity]
+ for(let i=0;i<p.pins.length;i++){
+  const pt=pins[p.id+':'+i];if(!pt)continue
+  const x=pt.x-b.x,y=pt.y-b.y
+  ;[x,b.w-x,y,b.h-y].forEach((v,j)=>distances[j]=Math.min(distances[j],(v-3.4)*.254))
+ }
+ el.innerHTML='<b>铜盘至板边 · mm</b><div>'+distances.map((n,j)=>'<span class="'+(n<.25?'danger':'')+'">'+['左','右','上','下'][j]+' '+n.toFixed(2)+'</span>').join('')+'</div>'
+}
+function comparePart(){
+ const p=component()
+ if(!p||!p.pins.length||project.eda)return
+ function figure(v){
+  const pts=localPins(p,v)
+  const x=Math.max(62,...pts.map(a=>Math.abs(a.x)+20))
+  const y=Math.max(46,...pts.map(a=>Math.abs(a.y)+20))
+  const pcb=v==='pcb'
+  return '<section><b>'+vNames[v]+'</b><svg viewBox="'+[-x,-y,2*x,2*y].join(' ')+'">'+(pcb?footprint(p):symbolArt(p))+pts.map((a,i)=>dot(a.x,a.y,pcb?3.4:3,pcb?'#efbc5c':'#19759c')+label(a.x,a.y+(a.y>0?10:-6),String(i+1),7,pcb?'#fff':'#344e61')).join('')+'</svg></section>'
+ }
+ modal(esc(p.id)+' · 符号与封装对照','<div class="pair">'+figure('sch')+figure('pcb')+'</div><p>未旋转的局部坐标 · 通用封装，实物脚序须另行核对。</p>'+localPins(p,'pcb').map((a,i)=>row(esc((i+1)+' · '+p.pins[i]),'<small>'+esc(analysis.pinNet[p.id+':'+i]||'—')+'　'+(a.x*.254).toFixed(2)+', '+(-a.y*.254).toFixed(2)+' mm</small>')).join(''))
+}
+
