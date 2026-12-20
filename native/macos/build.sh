@@ -24,7 +24,7 @@ for arch in x86_64 arm64; do
     -framework AppKit -framework WebKit "$here/main.swift" -o "$tmp/$arch"
 done
 xcrun lipo -create "$tmp/x86_64" "$tmp/arm64" -output "$app/Contents/MacOS/TraceGarden"
-xcrun lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/TraceGarden"
+xcrun lipo "$app/Contents/MacOS/TraceGarden" -verify_arch x86_64 arm64
 codesign --force --sign - --entitlements "$here/Sandbox.entitlements" --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
 ln -s /Applications "$tmp/disk/Applications"

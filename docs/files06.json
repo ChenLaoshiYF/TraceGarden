@@ -247,7 +247,7 @@
   "native/android/res/values/app.xml": "5085df347c4de8427dbeddc445e33b2c8fe30d203949cafb04e5b91fbb96c978",
   "native/android/src/org/tracegarden/editor/TraceActivity.java": "ee6c017bde582a370835a9c23fc96692ec34283a1243cf6440fbe06a925f910c",
   "native/android/tests/bridge.mjs": "4109babea734fec06f500a5e8d2c3a76b4b434953755d1ee8f469722c69cd2b8",
-  "native/macos/build.sh": "cb3642a15122f4c3bfe8fa5295970252da0631055bb721a7496804cce043a8a3",
+  "native/macos/build.sh": "de8ba293709f0afdb6a4a5e36aac08acfa1b97814dbd6f9ea4178cc91c415b99",
   "native/macos/Icon.swift": "997fcd5201a4b42b5165fca5bfef4a249dac4a3b6445970f4a76f006779812ea",
   "native/macos/Info.plist": "a25732ce2b5b00623870f9761e921186effd2bdc65c94d00a0de3903bc4fd0c5",
   "native/macos/main.swift": "27b2460605b6d4210bac1b876fff0517140f0bb37274b25dc828174e39ab07be",
