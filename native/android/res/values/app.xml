@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">TraceGarden</string>
+    <color name="dark">#101C27</color>
+    <style name="TraceTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/dark</item>
+        <item name="android:navigationBarColor">@color/dark</item>
+        <item name="android:windowBackground">@color/dark</item>
+        <item name="android:colorAccent">#5ED6D5</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
