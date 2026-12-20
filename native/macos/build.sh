@@ -20,7 +20,7 @@ plutil -lint "$app/Contents/Info.plist" "$here/Sandbox.entitlements"
 xcrun swift "$here/Icon.swift" "$tmp/TraceGarden.iconset"
 iconutil -c icns "$tmp/TraceGarden.iconset" -o "$app/Contents/Resources/TraceGarden.icns"
 for arch in x86_64 arm64; do
-  xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos14.0" \
+  xcrun swiftc -parse-as-library -swift-version 5 -O -target "$arch-apple-macos14.0" \
     -framework AppKit -framework WebKit "$here/main.swift" -o "$tmp/$arch"
 done
 xcrun lipo -create "$tmp/x86_64" "$tmp/arm64" -output "$app/Contents/MacOS/TraceGarden"

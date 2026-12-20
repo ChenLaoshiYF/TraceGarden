@@ -46,8 +46,40 @@ import Foundation
         window.isReleasedWhenClosed = false
         installMenus()
         web.loadFileURL(entry, allowingReadAccessTo: entry)
+        if CommandLine.arguments.contains("--self-test") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 55) { exit(3) }
+            return
+        }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard CommandLine.arguments.contains("--self-test") else { return }
+        let test = """
+        const q = Signals.example()
+        const a = Engine.analyze(q)
+        const freq = 1 / (.002 * Math.PI)
+        const wave = Signals.response(q,a.pinNet['C1:0'],'ac',freq/10,freq*10,1)
+        if (!window.traceFiles || !Engine.available || Math.abs(wave[120][2]+45)>1e-6) throw Error('bridge or RC')
+        const raw = EXAMPLES.find(e=>e[0].endsWith('/simple_led.fzz'))[1]
+        const file = new File([Uint8Array.from(atob(raw),c=>c.charCodeAt(0))],'led.fzz')
+        const parts = (await Fritzing.read(file)).project
+        parts.parts.find(p=>p.id==='R1').value=470
+        const dc = Engine.analyze(conductive(parts))
+        if (!dc.ok || Math.abs(dc.readings.LED1.current-1/471)>1e-8) throw Error('FZZ or DC')
+        return 'TraceGarden PASS'
+        """
+        webView.callAsyncJavaScript(test, arguments: [:], in: nil, in: .page) { result in
+            switch result {
+            case .success(let value):
+                print(value)
+                exit((value as? String) == "TraceGarden PASS" ? 0 : 2)
+            case .failure(let error):
+                print(error)
+                exit(1)
+            }
+        }
     }
 
     private func installMenus() {
@@ -210,8 +242,13 @@ import Foundation
     }
 }
 
-let app = NSApplication.shared
-let delegate = TraceApplication()
-app.delegate = delegate
-app.setActivationPolicy(.regular)
-app.run()
+@main
+enum TraceEntry {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = TraceApplication()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}

@@ -15,7 +15,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Compile arm64 and x86_64, verify signature and disk image
@@ -32,8 +32,9 @@ jobs:
           cmp "$app/Contents/Resources/editor.html" harmony/entry/src/main/resources/rawfile/index.html
           cmp "$app/Contents/Resources/bridge.js" native/android/bridge.js
           xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/TraceGarden"
+          "$app/Contents/MacOS/TraceGarden" --self-test
           shasum -a 256 "$RUNNER_TEMP/TraceGarden-macOS.dmg"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: TraceGarden-macOS-universal
           path: ${{ runner.temp }}/TraceGarden-macOS.dmg
