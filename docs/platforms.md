@@ -87,3 +87,7 @@ macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在�
 ## 0.15.0 客户端实测
 
 Windows 安装镜像解包、嵌入式 WebView2 运行和制造包回读见[实测报告](15.md)。Android 11 独立模拟器覆盖安装 versionCode 1500，确认冷启动和原有 simple_led 草稿。平板和手机真机待测。鸿蒙同步离线编辑器与版本清单，静态检查加载 179 个声明文件，未构建签名 HAP 或在设备运行。
+
+[macOS 26 双架构构建及自测](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50808622742) 已通过。运行器挂载 DMG，核验资源、临时签名与双架构，复制应用后启动原生自测。下载产物 ZIP 后比对 GitHub 的 SHA-256，提取 DMG 原文件。没有 Developer ID 公证，未逐一在两种实体 Mac 上验证。
+
+[安卓 11 模拟器中的 PCB 装配预览](images/android15.png)采用原生安装包。旧版 WebView 在首轮中忽略部分选择器，推挤按钮与布线约束文字相挤。已补兼容样式，重新打包覆盖安装后再次进入同一工程核对。

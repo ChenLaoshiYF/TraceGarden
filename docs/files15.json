@@ -271,6 +271,7 @@
   "native/windows/validate.py": "acb819275809221643eba900f0d794d75c413dd70c1b694fe1cd17ea4cddd8f7",
   "NOTICE.md": "77ed57f16fdef05d9541c3d7f22aade779104d2b9375eebe8a7e084cc3259b08",
   "packages/TraceGarden-0.15-Android.apk": "743d56801daad5e01e6cb3f6796e2e771a8282e3ec7b32c42c905dbc1bb22c1d",
+  "packages/TraceGarden-0.15-macOS.dmg": "f355ce17c69656e1ae15494a28fc265dda7be28872c36ba93393129293c91748",
   "packages/TraceGarden-0.15-MCU.zip": "5937bb3d86f9e9cb2fcc6a6782640dce317511403dcb750fcd180a67f75487a8",
   "packages/TraceGarden-0.15-Windows-x64-Setup.msi": "ba0c2956cbd46b1cfa079476ac51810e09b1d51136bcbc451ceb289ec94ea60f",
   "tools/build.py": "2c72a1fbe4ff6da78acb20d4bea5125fccc7f4f43b07162e3c8c867531f35660",
