@@ -60,3 +60,8 @@ if __name__ == "__main__":
         raise AssertionError("A damaged proposal list passed validation")
     print(f"150 tracked proposals, {len(records)} with release evidence, {len(pending)} pending")
     print("Pending IDs", *pending)
+
+    details = re.findall(r"^- \[([ x])\] D(\d{4}) (.+)$", (DOCS / "improvements.md").read_text("utf8"), re.M)
+    assert [int(n) for _, n, _ in details] == list(range(1, 1001))
+    assert len({s.strip() for _, _, s in details}) == 1000
+    print("Verified detail IDs", len(details), "reviewed", sum(x == "x" for x, _, _ in details))

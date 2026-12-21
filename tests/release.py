@@ -29,5 +29,13 @@ with ZipFile(apk) as z:
             module=module.replace('(project.busRoutes??={})','(project.busRoutes = project.busRoutes ?? {})')
         assert module in editor,name
 assert len(set(re.findall(r'^- \[[ x]\] (\d+)',(root/'docs/ideas.md').read_text('utf8'),re.M)))==150
+with ZipFile(root/'packages/TraceGarden-0.14-MCU.zip') as projects:
+    fixtures=root/'examples/controllers'
+    assert len(list(fixtures.glob('*.tgarden')))==23
+    assert len(projects.namelist())==25
+    assert projects.testzip() is None
+    for file in fixtures.iterdir():
+        if file.suffix in ('.md','.tgarden','.json'):
+            assert file.read_bytes().replace(b'\r\n',b'\n')==projects.read(file.name)
 for file in sorted((root/'packages').iterdir()):
     print(hashlib.sha256(file.read_bytes()).hexdigest(),file.name)

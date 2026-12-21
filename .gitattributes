@@ -2,6 +2,7 @@
 data/** -text
 *.apk binary
 *.dmg binary
+*.zip binary
 *.msi binary
 *.png binary
 *.ico binary
