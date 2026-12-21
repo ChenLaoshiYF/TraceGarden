@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
 import { TracePicker } from '../files/TracePicker';
 
@@ -12,11 +13,40 @@ struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
   private files: TracePicker = new TracePicker();
 
+  @State private topInset: number = 36;
+  @State private bottomInset: number = 24;
+  private host?: window.Window;
+  private active: boolean = false;
+  private refreshInsets = (): void => {
+    if (!this.host) return;
+    const system = this.host.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+    const nav = this.host.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+    const ui = this.getUIContext();
+    // Some OpenHarmony desktop shells draw the system bars but report empty avoid areas.
+    this.topInset = ui.px2vp(system.topRect.height) || 36;
+    this.bottomInset = ui.px2vp(Math.max(system.bottomRect.height, nav.bottomRect.height)) || 24;
+  };
+
   aboutToAppear(): void {
-    this.files.attach(getContext(this) as common.UIAbilityContext);
+    this.active = true;
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.files.attach(context);
+    window.getLastWindow(context).then((host: window.Window) => {
+      if (!this.active) return;
+      this.host = host;
+      host.setWindowSystemBarProperties({
+        statusBarContentColor: '#FFFFFF',
+        navigationBarContentColor: '#FFFFFF'
+      }).catch(() => console.warn('System bar colors unavailable'));
+      host.on('avoidAreaChange', this.refreshInsets);
+      this.refreshInsets();
+    }).catch(() => console.warn('Window insets unavailable'));
   }
 
   aboutToDisappear(): void {
+    this.active = false;
+    this.host?.off('avoidAreaChange', this.refreshInsets);
+    this.host = undefined;
     this.files.clear();
   }
 
@@ -48,6 +78,7 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.topInset, bottom: this.bottomInset })
     .backgroundColor($r('app.color.launch_background'))
   }
 }

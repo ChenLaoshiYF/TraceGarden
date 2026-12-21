@@ -105,7 +105,7 @@
 | PCB | 顶底铜线与飞线显示、五档网格、毫米坐标、板边净距、自动布线 |
 | 代码 | 读写 INO，随工程保存，不含编译和烧录 |
 
-Windows 需 WebView2，Android 包已通过签名校验。[小屏界面](docs/images/android07.png) 使用可收起的元件库和检查器。macOS 双架构镜像已通过运行器自测，使用临时签名，未公证。HarmonyOS 提供工程源码，尚未完成原生安装验收。
+Windows 需 WebView2，Android 包已通过签名校验。[小屏界面](docs/images/android07.png) 使用可收起的元件库和检查器。macOS 双架构镜像已通过运行器自测，使用临时签名，未公证。[OpenHarmony 7.0 模拟器实测](harmony/README.md) 已覆盖调试签名安装、冷启动、仿真和工程读写。华为 HarmonyOS 真机仍待验证。
 
 **制造边界**　双层通孔 CAM 仅适用于指定的轴向电阻、LED、电源端子和接地测试孔。导入的图形与器件可能被简化。请在打样前校验封装、极性和板厂规则。
 

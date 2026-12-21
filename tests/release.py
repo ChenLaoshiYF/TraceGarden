@@ -69,5 +69,13 @@ with ZipFile(root/'packages/TraceGarden-0.16-MCU.zip') as projects:
     for file in fixtures.iterdir():
         if file.suffix in ('.md','.tgarden','.json'):
             assert file.read_bytes().replace(b'\r\n',b'\n')==projects.read(file.name)
+with ZipFile(root/'packages/TraceGarden-0.16.1-OpenHarmony-unsigned.hap') as hap:
+    assert hap.testzip() is None
+    meta=json.loads(hap.read('module.json'))
+    assert meta['app']['bundleName']=='org.tracegarden.editor'
+    assert meta['app']['versionCode']==1601 and '2in1' in meta['module']['deviceTypes']
+    assert hap.read('resources/rawfile/index.html').decode().replace('\r\n','\n')==html
+    assert hap.getinfo('ets/modules.abc').file_size>0
+    assert not any(n.endswith(('.p7b','.p12','.jks','.pem')) for n in hap.namelist())
 for file in sorted((root/'packages').iterdir()):
     print(hashlib.sha256(file.read_bytes()).hexdigest(),file.name)

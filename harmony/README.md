@@ -2,7 +2,26 @@
 
 这是面向手机、平板与二合一设备的 ArkTS Stage 工程，最低兼容 HarmonyOS 5.0.0（API 12）。原生部分负责窗口、软键盘避让、横竖屏与文件读写。编辑界面和计算模块与桌面端共用，通过 ArkWeb 加载应用包中的本地页面。没有申请网络、公共目录或长期文件访问权限。
 
-**交付状态**　应用配置、桥接逻辑和模拟文件读写已检查。当前环境有 API 12 类型声明，缺少 DevEco Studio、完整编译工具链及设备，本版没有完成鸿蒙编译、签名、真机或模拟器验收。代码包不能直接安装到手机。
+## OpenHarmony 7.0 实测
+
+![二合一虚拟机上的双色指示灯仿真](../docs/images/openharmony16.png)
+
+0.16.1 在 [OpenHarmony 社区镜像 v20261213](https://github.com/harmony-contrib/ohos-qemu/releases/tag/v20261213) 的 x86_64 二合一设备上完成调试安装。系统版本 7.0.0.39，Windows WHPX 加速，4 核、4096 MiB，1280 × 800。限制来宾外网访问，仅使用本机环回地址进行调试。每次启动都有 WHPX 寄存器警告，仍能进入桌面。冷启动时请等 `hdc shell param get bootevent.boot.completed` 返回 true。
+
+在设备上切换面包板和原理图，保存「双色指示灯.tgarden」，通过系统文件选择器打开，启动仿真后两灯点亮。虚拟机重启后仍能启动应用。已修复 ArkTS 的缓冲区类型错误，以及系统栏遮挡保存和仿真按钮的问题。手机竖屏、物理外设、华为 HarmonyOS 真机及商店发布未验证。
+
+[下载未签名调试 HAP](../packages/TraceGarden-0.16.1-OpenHarmony-unsigned.hap?raw=true)。安装前必须按目标环境签名。本机使用 OpenHarmony SDK 的测试证书和仅针对测试设备的调试描述文件。仓库不含设备标识、描述文件、签名密钥或已绑定设备的包。
+
+### 独立构建 OpenHarmony 版本
+
+使用 [OpenHarmony SDK 7.0 Release](https://repo.huaweicloud.com/openharmony/os/7.0-Release/) 的 Windows 组件，解到同一个 SDK 根目录下的 `26.0.0` 子目录。实测 Node 24、JBR 和 Hvigor 6.26.22。在仓库根目录执行以下命令，已有构建工具时复用对应目录。使用空的 HAP 目标路径。
+
+```powershell
+npm install --prefix D:/app/OpenHarmony/hvigor --ignore-scripts --registry=https://repo.harmonyos.com/npm/ @ohos/hvigor@6.26.22 @ohos/hvigor-ohos-plugin@6.26.22
+python tools/build-openharmony.py --sdk D:/app/OpenHarmony/sdk --hvigor D:/app/OpenHarmony/hvigor --out D:/TraceGarden/build-unsigned.hap
+```
+
+脚本在独立目录将设备类型映射为 default、tablet、2in1，并使用 API 26 编译。保留原 HarmonyOS 工程配置。用目标设备合法的调试签名签署后，使用 `hdc install -r signed.hap` 与 `hdc shell aa start -a EntryAbility -b org.tracegarden.editor` 验证。
 
 ## 在 DevEco Studio 中构建
 

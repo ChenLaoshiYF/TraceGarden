@@ -151,7 +151,8 @@ export class TracePicker {
       try {
         let offset: number = 0;
         while (offset < this.bytes.length) {
-          const block: ArrayBuffer = this.bytes.slice(offset, offset + 256 * 1024).buffer;
+          const block = new ArrayBuffer(Math.min(this.bytes.length - offset, 256 * 1024));
+          new Uint8Array(block).set(this.bytes.subarray(offset, offset + block.byteLength));
           const count: number = await fs.write(file.fd, block, { offset: offset });
           if (count <= 0 || count > block.byteLength) {
             return 'write';
