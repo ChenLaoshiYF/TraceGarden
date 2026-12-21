@@ -2,7 +2,7 @@
 
 **0.11.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.11-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.10.1 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/b8aec529834118cf16a288b5bcec2b6c8bb00a5c/packages/TraceGarden-0.10-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.11-Android.apk?raw=true)　·　[版本验收](docs/11.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.11-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.11-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.11-Android.apk?raw=true)　·　[版本验收](docs/11.md)　·　[格式支持](docs/formats.md)
 
 ![迹光工程工作区](docs/images/workspace10.png)
 
