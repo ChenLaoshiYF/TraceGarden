@@ -8,7 +8,7 @@
 
 0.16.1 在 [OpenHarmony 社区镜像 v20261213](https://github.com/harmony-contrib/ohos-qemu/releases/tag/v20261213) 的 x86_64 二合一设备上完成调试安装。系统版本 7.0.0.39，Windows WHPX 加速，4 核、4096 MiB，1280 × 800。限制来宾外网访问，仅使用本机环回地址进行调试。每次启动都有 WHPX 寄存器警告，仍能进入桌面。冷启动时请等 `hdc shell param get bootevent.boot.completed` 返回 true。
 
-在设备上切换面包板和原理图，保存「双色指示灯.tgarden」，通过系统文件选择器打开，启动仿真后两灯点亮。虚拟机重启后仍能启动应用。已修复 ArkTS 的缓冲区类型错误，以及系统栏遮挡保存和仿真按钮的问题。手机竖屏、物理外设、华为 HarmonyOS 真机及商店发布未验证。
+在设备上切换面包板和原理图，保存「双色指示灯.tgarden」，通过系统文件选择器打开，启动仿真后两灯点亮。将 R1 改为 470 Ω 后保存到 Documents，再改回 220 Ω，重新打开该文件后核对为 470 Ω。同名保存有替换确认。虚拟机重启后仍能启动应用。已修复 ArkTS 的缓冲区类型错误，以及系统栏遮挡保存和仿真按钮的问题。手机竖屏、物理外设、华为 HarmonyOS 真机及商店发布未验证。
 
 [下载未签名调试 HAP](../packages/TraceGarden-0.16.1-OpenHarmony-unsigned.hap?raw=true)。安装前必须按目标环境签名。本机使用 OpenHarmony SDK 的测试证书和仅针对测试设备的调试描述文件。仓库不含设备标识、描述文件、签名密钥或已绑定设备的包。
 

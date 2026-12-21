@@ -26,7 +26,9 @@ def manifest(root):
                                       'tools/render-parts.py','tools/train-paper.py','tools/train-locator.py','tools/build.py','tools/build-openharmony.py','tools/icons.cjs','tools/inventory.py','desktop/TraceGarden.ico','core/Cargo.toml','core/Cargo.lock')]
     for folder in ('web','core/src','data','harmony','native','packages'):
         files.extend(p for p in (root / folder).rglob('*') if p.is_file() and
-                     '__pycache__' not in p.parts and p.suffix not in ('.pyc','.keystore','.jks','.p12','.pem','.pfx'))
+                     not {'__pycache__', '.hvigor', 'oh_modules', 'node_modules', '.idea'}.intersection(p.parts) and
+                     not (folder == 'harmony' and ('build' in p.parts or p.name == 'local.properties')) and
+                     p.suffix not in ('.pyc','.keystore','.jks','.p12','.pem','.pfx'))
     return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
 
 if __name__ == '__main__':
