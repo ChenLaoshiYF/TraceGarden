@@ -12,6 +12,12 @@
 
 [下载未签名调试 HAP](../packages/TraceGarden-0.16.1-OpenHarmony-unsigned.hap?raw=true)。安装前必须按目标环境签名。本机使用 OpenHarmony SDK 的测试证书和仅针对测试设备的调试描述文件。仓库不含设备标识、描述文件、签名密钥或已绑定设备的包。
 
+### 鼠标拖放
+
+在 OpenHarmony 的 ArkWeb 中，元件库使用指针捕获。拖过画布时，青色圆圈标出吸附点。在画布外松开或按 Esc 可取消。点击元件库仍可直接添加。测试使用 QEMU 的可见 SDL 窗口与系统鼠标事件，覆盖电阻从库中拖出、移动、从引脚接到 B1.B+27、空孔之间拉线和撤销。测试使用二合一设备，未验证手机触屏拖放。虚拟机下连续操作可能延迟，请观察底栏计数。
+
+`node tests/ark-drag.cjs` 在桌面自动化中为三视图启用相同的输入逻辑，检查落点、撤销、Esc、画布外释放和单击添加。
+
 ### 独立构建 OpenHarmony 版本
 
 使用 [OpenHarmony SDK 7.0 Release](https://repo.huaweicloud.com/openharmony/os/7.0-Release/) 的 Windows 组件，解到同一个 SDK 根目录下的 `26.0.0` 子目录。实测 Node 24、JBR 和 Hvigor 6.26.22。在仓库根目录执行以下命令，已有构建工具时复用对应目录。使用空的 HAP 目标路径。

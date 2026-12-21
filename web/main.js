@@ -138,6 +138,63 @@ $('#editor').oninput=e=>{
  if(!editStart){snapState();editStart=true}
  project.code=e.target.value;saveDraft();clearTimeout(editorTimer);editorTimer=setTimeout(()=>editStart=false,500)
 };
+// ArkWeb may swallow the custom DataTransfer payload before drop. Keep
+// mouse and pen placement inside this document, preserving touch scrolling.
+if(window.TracePicker){
+ const shelf=$('#catalog')
+ let pick=null,skipClick=false
+ const over=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('#canvas')===canvas
+ const far=e=>Math.hypot(e.clientX-pick.x,e.clientY-pick.y)>=5
+ function clearPick(){
+  const old=pick
+  if(!old)return
+  pick=null
+  old.ghost?.remove()
+  old.tile.draggable=true
+  if(old.tile.hasPointerCapture(old.id))old.tile.releasePointerCapture(old.id)
+  return old
+ }
+ shelf.addEventListener('pointerdown',e=>{
+  skipClick=false
+  const tile=e.target.closest('[data-add]')
+  if(!tile||e.target.closest('[data-star]')||e.button!==0||e.pointerType==='touch'||!e.isPrimary)return
+  clearPick()
+  pick={tile,part:listed[tile.dataset.add],id:e.pointerId,x:e.clientX,y:e.clientY}
+  tile.draggable=false
+  tile.setPointerCapture(e.pointerId)
+  e.preventDefault()
+ })
+ shelf.addEventListener('pointermove',e=>{
+  if(!pick||pick.id!==e.pointerId||(!pick.ghost&&!far(e)))return
+  if(!pick.ghost){
+   const badge=document.createElement('div')
+   badge.style.cssText='position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;border:2px solid currentColor;box-shadow:0 0 0 1px #12202b'
+   const label=document.createElement('span')
+   label.textContent=pick.part.name
+   label.style.cssText='position:absolute;left:16px;top:14px;background:#142435;padding:4px 9px;white-space:nowrap;border:1px solid currentColor;border-radius:3px;font:12px sans-serif'
+   badge.append(label);document.body.append(badge);pick.ghost=badge
+  }
+  const valid=over(e),pt=clientPt(e),grid=valid?snap(pt,pick.part):pt
+  Object.assign(pick.ghost.style,{left:(e.clientX+(grid.x-pt.x)*scale)+'px',top:(e.clientY+(grid.y-pt.y)*scale)+'px',color:valid?'#64e4ee':'#ffad62'})
+ })
+ shelf.addEventListener('pointerup',e=>{
+  if(!pick||pick.id!==e.pointerId)return
+  const moved=pick.ghost||far(e),item=clearPick()
+  if(!moved)return
+  skipClick=true
+  if(over(e))try{addPart(item.part,clientPt(e))}catch(err){failure(err)}
+ })
+ shelf.addEventListener('click',e=>{
+  if(skipClick&&e.detail){skipClick=false;e.preventDefault();e.stopImmediatePropagation()}
+ },true)
+ for(const name of ['pointercancel','lostpointercapture'])shelf.addEventListener(name,e=>{
+  if(pick?.id===e.pointerId){skipClick=true;clearPick()}
+ })
+ window.addEventListener('blur',clearPick)
+ window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&pick){skipClick=true;clearPick();e.stopImmediatePropagation()}
+ },true)
+}
 $('#catalog').ondragstart=e=>{
  const tile=e.target.closest('[data-add]');if(tile)e.dataTransfer.setData('text/trace-index',tile.dataset.add)
 };
