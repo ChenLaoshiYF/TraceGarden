@@ -8,7 +8,7 @@ function stored(k,otherwise){
 function storeLocal(k,v){try{localStorage.setItem(storeKey+k,JSON.stringify(v));return true}catch{return false}}
 function show(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3200)}
 function modal(title,content){
- $('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));if(!$('#modal').open)$('#modal').showModal();$('#content').scrollTop=0
+ $('#modal').classList.toggle('cad11',content.includes('id="panel10"'));$('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));if(!$('#modal').open)$('#modal').showModal();$('#content').scrollTop=0
 }
 function failure(e){
  if(e.name==='AbortError')return;
@@ -128,6 +128,7 @@ function details(){
   else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
   html+=Catalog.enter(p)
   if(p.pins.length&&!p.generator&&!p.scope&&p.type!=='junction')html+='<button data-do="substitute" class="wide">选型替代 · 库存与实测</button>'
+  if(view==='pcb'&&Room.type(p))html+='<button class="wide" data-do="room11">外形与装配约束</button>'
   if(Substitute.obsolete(p))html+='<p class="muted">旧版器件 · 已保留原设计，请核对封装。</p>'
   if(p.opamp)html+=field('开环增益','gain7',p.opamp.gain)+field('增益带宽 Hz','gbw7',p.opamp.gbw)+'<button class="wide primary" data-do="signals">运放信号分析</button><p class="muted">仅用于交流、阶跃与时域。接好正负电源并以激励负端为参考。</p>'
   if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
@@ -209,7 +210,7 @@ function action(key,ico,name,desc=''){
 function menu(){
  const a=$('#file').getBoundingClientRect(),m=$('#popup');
  m.hidden=!m.hidden;m.style.left=Math.min(a.left,innerWidth-235)+'px';m.style.top=(a.bottom+8)+'px';
- m.innerHTML=action('traces','pcb','布线约束','差分对 / 等长 / 过孔')+action('example10','wire','双线布线练习')+action('commands10','search','查找命令','Ctrl K')+action('instruments','bolt','示波器 / 信号源','两通道 · 函数激励')+action('modules','box','子电路库','框选 B · 多通道')+action('inkSettings','pen','批注图层','书写 P · 显示 / 清除')+action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
+ m.innerHTML=action('traces','pcb','布线约束','差分对 / 等长 / 过孔')+action('room11','box','外形与装配约束')+action('mechanical','pcb','板框与安装孔','定位治具 / 拼板')+action('example10','wire','双线布线练习')+action('commands10','search','查找命令','Ctrl K')+action('instruments','bolt','示波器 / 信号源','两通道 · 函数激励')+action('modules','box','子电路库','框选 B · 多通道')+action('inkSettings','pen','批注图层','书写 P · 显示 / 清除')+action('linked','sch','交叉探查','原理图 / PCB / 引脚')+action('transfer','folder','文件迁移','预检 / 批量转换')+action('signals','bolt','信号分析','交流 / 上电 / 温度')+action('desk','grid','工程分析','装配 / 仿真 / 巡检 / 采购')+action('blank','plus','新建工程','Ctrl+N')+action('open','folder','打开 / 导入','Ctrl+O')+action('save','save','另存工程','Ctrl+S')+action('rename','edit','重命名')+action('bom','list','物料清单')+action('sweep','bolt','参数扫描')+(view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+'<hr>'+action('demo1','bb','双色指示灯','示例 1')+action('demo2','sch','电阻分压器','示例 2')+action('demo3','bolt','单灯回路','示例 3')+action('examples','folder','Fritzing 示例',EXAMPLES.length+' 份')+'<hr>'+action('help','help','使用指南与版本')
 }
 function showChecks(){
  modal('设计检查 · '+vNames[view],(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
@@ -271,7 +272,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.10.1 · 工作区指南',`<h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.11.0 · 工作区指南',`<h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

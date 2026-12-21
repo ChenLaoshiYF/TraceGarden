@@ -285,6 +285,8 @@
           }
         }
       }
+      if(board.cap11||project.parts.some(t=>t.room11))for(const e of Room.run(project,positions).issues)flag(e.id,e.message)
+      if(board.mount11)for(const e of Fixture.check(project,positions))flag(e.id,e.message)
     } catch (error) {
       issues.push(problem('PCB 检查未完成。'+error.message));
     }

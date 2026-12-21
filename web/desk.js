@@ -73,6 +73,10 @@ function openDesk(){
     '<div class="boardCharts">'+map('焊盘分区数量',result.zones,true)+map('布线拥塞 · 区内累计线长 mm',result.traffic,false)+'</div>'+
     (result.outside.length?plain([['位号或导线','最小净距 mm'],...result.outside.map(([i,n])=>[i,num(n)])]):'')
    $('#resizeBoard').disabled=!!result.outside.length
+   if(b.mount11||b.sheet11||b.cap11){
+    $('#resizeBoard').disabled=true
+    $('#boardResult').insertAdjacentHTML('afterbegin','<p>已有安装孔或拼板参数，请通过制造菜单中的板框与安装孔编辑。</p>')
+   }
   }
   on('previewBoard',preview);on('bw',preview,'oninput');on('bh',preview,'oninput');preview()
   on('resizeBoard',()=>{preview();if($('#resizeBoard').disabled)return

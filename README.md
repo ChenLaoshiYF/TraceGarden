@@ -1,10 +1,16 @@
 # TraceGarden · 迹光 EDA
 
-**0.10.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.11.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.10-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.10-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.10-Android.apk?raw=true)　·　[版本验收](docs/10.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.11-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.10.1 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/b8aec529834118cf16a288b5bcec2b6c8bb00a5c/packages/TraceGarden-0.10-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.11-Android.apk?raw=true)　·　[版本验收](docs/11.md)　·　[格式支持](docs/formats.md)
 
 ![迹光工程工作区](docs/images/workspace10.png)
+
+## 机械与装配
+
+在「制造」中调整板框、安装孔、拼板和定位治具，或打开毫米、英寸制矩形 DXF。选元件可设置高度、散热区、晶振禁布区、插拔和弯折空间。导出通孔 CAM 时，安装孔列入独立的非金属化钻孔文件。详见[支持范围和工程复测](docs/11.md)。
+
+![安装孔与螺柱](docs/images/board11.png)
 
 ## PCB 布线
 
@@ -42,7 +48,7 @@
 
 ## 信号分析
 
-选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[113 项已有范围明确的实现](docs/ideas.md)，37 项待完成。查看[项目目标与连续验收](docs/continuity.md)了解回归方法和后续重点。
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[125 项已有范围明确的实现](docs/ideas.md)，25 项待完成。查看[项目目标与连续验收](docs/continuity.md)了解回归方法和后续重点。
 
 ![幅相与实测曲线](docs/images/signals06.png)
 

@@ -19,6 +19,15 @@ pins = {k:(round((p['x']-board['x'])*.254,6),round((board['h']-p['y']+board['y']
 assert len(pins)==len(set(pins.values()))==hole_count
 with ZipFile(prefix.with_suffix('.zip')) as z:
     assert not z.testzip()
+    if board.get('mount11'):
+        nonplated = ExcellonFile.from_string(z.read('board-NPTH.DRL').decode('ascii')).objects
+        mounts = list(csv.DictReader(z.read('mounting.csv').decode().splitlines()))
+        expected = {(x,y) for x in (5,35.64) for y in (5,35.64)}
+        assert len(nonplated)==4 and {(o.x,o.y) for o in nonplated}==expected
+        assert all(abs(o.tool.diameter-3.2)<1e-8 for o in nonplated)
+        assert {(float(t['X_mm']),float(t['Y_mm'])) for t in mounts}==expected
+        assert len(mounts)==4 and all(float(t['Diameter_mm'])==3.2 for t in mounts)
+        print('PASS separate 4 x 3.2 mm NPTH, locations agree with CSV')
     assert {r['Pin']:(float(r['X_mm']),float(r['Y_mm'])) for r in
             csv.DictReader(z.read('holes.csv').decode().splitlines())}==pins
     layers = {ext:(ExcellonFile if ext=='DRL' else GerberFile).from_string(

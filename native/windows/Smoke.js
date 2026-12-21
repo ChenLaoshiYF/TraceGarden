@@ -87,6 +87,14 @@
       const trial=Engineering.experiment(computed,'VCC1','R1','LED1',5,42)
       check(trial.samples.length===128 && Math.abs(trial.grid[3][3]-1000*after)<1e-7,'tolerance sweep')
       document.querySelector('#modal').close()
+      await act('mechanical')
+      document.querySelector('#use11').click()
+      check(!document.querySelector('#apply11').disabled,'mount array')
+      document.querySelector('#apply11').click()
+      check(Fixture.holes(project.board).length===4&&!Engine.check(computed,pins,analysis).length,'mounting DRC')
+      const outline11=Fixture.drawing(project.board)
+      check(Fixture.read(outline11).w===40.64,'DXF board width')
+      await traceFiles.save('profile.dxf',new Blob([Fixture.drawing(project.board,'jig')]))
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');

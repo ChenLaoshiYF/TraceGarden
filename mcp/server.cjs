@@ -79,7 +79,7 @@ function answer(line){
   if(line.length>4000000)throw Error('Request too large');
   const msg=JSON.parse(line);if(!Object.hasOwn(msg,'id'))return;
   id=msg.id;let result;
-  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.10.1'}};
+  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.11.0'}};
   else if(msg.method==='tools/list')result={tools:defs};
   else if(msg.method==='ping')result={};
   else if(msg.method==='tools/call'){

@@ -10,8 +10,8 @@ import Foundation
     private let entry = Bundle.main.url(forResource: "editor", withExtension: "html")!
     private let maxBytes = 16 * 1024 * 1024
     private let chunk = 48 * 1024
-    private let inputs = Set("tgarden json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
-    private let outputs = Set("tgarden svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
+    private let inputs = Set("tgarden dxf json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
+    private let outputs = Set("tgarden dxf svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
     private var data = Data()
     private var cursor = 0
     private var length = 0
@@ -91,6 +91,10 @@ import Foundation
         const total10=Copper.length(Copper.points(board10.wires[0],spec10.pins))
         const tune10=Copper.tune(spec10,'D1',total10+5,4,4)
         if(Math.abs(tune10.actual-total10-5)>.0001) throw Error('differential length')
+        const mb={...board10.board,mount11:Fixture.defaults}
+        if(Fixture.read(Fixture.drawing(mb)).w!==91.44||Fixture.holes(mb).length!==4||!Fixture.drawing(mb,'jig').includes('POCKET')) throw Error('mechanical drawing')
+        await act('room11')
+        if(!document.querySelector('#r-width')) throw Error('assembly inspector')
         return 'TraceGarden PASS'
         """
         webView.callAsyncJavaScript(test, arguments: [:], in: nil, in: .page) { result in

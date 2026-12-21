@@ -192,6 +192,14 @@ function renderScene(v,clean=false){
  }
  if(v==='pcb'){
   html+=rect(b.x,b.y,b.w,b.h,0,'#142b37','stroke="#d9bd79" stroke-width="1.1" filter="url(#shadow)"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
+  if(!clean&&Room.enabled(project)){
+   try{html+=Room.overlay(computed,pins,selected)}catch(e){html+=label(b.x+b.w/2,b.y+9,'装配检查未完成，请查看问题列表',9,'#ffb272')}
+  }
+  if(b.mount11)for(const t of Fixture.holes(b)){
+   const x=b.x+t.x/.254,y=b.y+t.y/.254
+   html+=dot(x,y,t.R/.254,'none','stroke="#e9b365" stroke-dasharray="3 2"')+dot(x,y,t.r/.254,'#0b141d','stroke="#c4cbd4"')
+   if(!clean)html+=label(x,y+t.R/.254+7,t.id,7,'#e8b975')
+  }
   html+=label(b.x+b.w/2,b.y-13,unit(b.w*.254,'mm')+' × '+unit(b.h*.254,'mm'),12,'#b4c8d6')
  }
  html+=window.Formats?.underlay(project,v)||'';

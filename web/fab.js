@@ -173,6 +173,26 @@
       'README.txt': notes, 'preview.GTL': copper(0), 'preview.GBL': copper(1),
       'preview.GKO': outline, 'preview.DRL': drill, 'placement.csv': '\ufeff' + lines(placement)
     }
+    if (b.cap11 || parts.some(t=>t.room11)) {
+      const {issues,missing} = Room.run(project,positions)
+      if (issues.length) throw Error(issues[0].message)
+      if (missing) files['README.txt'] += lines(['限高区域内仍有 '+missing+' 个插入点未定义高度。'])
+    }
+    if (b.mount11) {
+      const conflicts = Fixture.check(project,positions)
+      if (conflicts.length) throw Error(conflicts[0].message)
+      const drills = Fixture.holes(b)
+      const locations = drills.map(t=>[t.id,fixed(t.x),fixed(height-t.y),fixed(2*t.r)])
+      const npth = lines(['M48',';NON_PLATED','METRIC','T01C'+fixed(b.mount11.bore),'G90','%','G05','T01',
+        ...locations.map(([,x,y])=>'X'+x+'Y'+y),'T00','M30'])
+      files['preview-NPTH.DRL'] = npth
+      files['mounting.csv'] = lines(['Hole,X_mm,Y_mm,Diameter_mm',...locations.map(row=>row.join(','))])
+      files['README.txt'] += lines(['安装孔 '+locations.length+' 个，另见 '+(tht?'board':'preview')+'-NPTH.DRL 非金属化钻孔及 mounting.csv。螺柱外径 '+fixed(b.mount11.boss)+' mm。'])
+      if (tht) {
+        files['board-NPTH.DRL'] = npth
+        delete files['preview-NPTH.DRL']
+      }
+    }
     if (tht) {
       files['footprints.csv'] = lines(['Reference,Footprint,Pitch_mm',...parts.filter(p=>p.type!=='note')
         .map(p=>[csv(p.id),...(p.via10?['Plated transition',0]:footprints.get(p.type))].join(','))])

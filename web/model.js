@@ -162,6 +162,7 @@ function validate(q){
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   if(p.via10!==undefined&&(p.type!=='junction'||p.via10!==true))fail('过孔类型')
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
+  if(p.room11!==undefined)Room.verifyPart(p)
   if(p.dimension8&&(![p.dimension8.width,p.dimension8.height,p.dimension8.pitch].every(x=>Number.isFinite(x)&&x>0&&x<=10000)||typeof p.dimension8.ref!=='string'||p.dimension8.ref.length>96||p.dimension8.module!==(p.moduleId||p.type)))fail('实物尺寸')
   if(p.opamp&&(p.type!=='custom'||p.pins.length!==5||![p.opamp.gain,p.opamp.gbw].every(v=>Number.isFinite(v)&&v>=1&&v<=1e10)))fail('运放模型')
   if(p.msScope&&(p.msScope!==true||p.type!=='custom'||p.pins.length!==6))fail('仪器引脚')
@@ -183,6 +184,9 @@ function validate(q){
  if(q.wires.some(w=>w.pair10!==undefined))Copper.verifyPairs(q)
  if(q.busRoutes)for(const r of Object.values(q.busRoutes)){if(!Array.isArray(r.pcb)||r.pcb.length>2048)fail('孔组布线');r.pcb.forEach(point)}
  point(q.board);if(![q.board.w,q.board.h].every(n=>Number.isFinite(n)&&n>0&&n<=1e6))fail('板框');
+ if(q.board.cap11!==undefined)Room.verifyCap(q.board)
+ if(q.board.mount11!==undefined)Fixture.holes(q.board)
+ if(q.board.sheet11!==undefined)Fixture.sheet(q.board,q.board.sheet11)
  q.name=String(q.name||'未命名工程').slice(0,100);q.code=String(q.code||'');
  return q
 }

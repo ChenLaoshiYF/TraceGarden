@@ -8,15 +8,15 @@ namespace TraceGarden {
         public const int ReadLimit = 16 * 1024 * 1024;
         public const int WriteLimit = 64 * 1024 * 1024;
         const string Inputs = ".tgarden .json .fz .fzz .fzp .fzpz .fzb .fzbz .ino " +
-            ".ms10 .ms11 .ms12 .ms13 .ms14 .ms15 .ms16 .ms17 .ms18 .ms19 .kicad_pcb .kicad_sch .brd .sch .cir .sp .spice .net .asc .png .jpg .jpeg .webp .gbr .gtl .gbl .gko .gm1 .gts .gbs .gto .gbo .drl";
+            ".ms10 .ms11 .ms12 .ms13 .ms14 .ms15 .ms16 .ms17 .ms18 .ms19 .kicad_pcb .kicad_sch .brd .sch .cir .sp .spice .net .asc .png .jpg .jpeg .webp .gbr .gtl .gbl .gko .gm1 .gts .gbs .gto .gbo .drl .dxf";
         const string Outputs = ".tgarden .svg .csv .json .zip .fz .fzz .fzpz .ino .png .cir " +
-            ".ms10 .ms11 .ms12 .ms13 .ms14 .ms15 .ms16 .ms17 .ms18 .ms19 .kicad_pcb .kicad_sch .net .brd .sch .sp .spice .asc .gbr .gtl .gbl .gko .gm1 .gts .gbs .gto .gbo .drl";
+            ".ms10 .ms11 .ms12 .ms13 .ms14 .ms15 .ms16 .ms17 .ms18 .ms19 .kicad_pcb .kicad_sch .net .brd .sch .sp .spice .asc .gbr .gtl .gbl .gko .gm1 .gts .gbs .gto .gbo .drl .dxf";
         const string Filters =
-            "所有支持的文件|*.tgarden;*.json;*.fz;*.fzz;*.fzp;*.fzpz;*.fzb;*.fzbz;*.ino;*.ms10;*.ms11;*.ms12;*.ms13;*.ms14;*.ms15;*.ms16;*.ms17;*.ms18;*.ms19;*.kicad_pcb;*.kicad_sch;*.brd;*.sch;*.cir;*.sp;*.spice;*.net;*.asc;*.png;*.jpg;*.jpeg;*.webp;*.gbr;*.gtl;*.gbl;*.gko;*.gm1;*.gts;*.gbs;*.gto;*.gbo;*.drl|" +
+            "所有支持的文件|*.tgarden;*.json;*.fz;*.fzz;*.fzp;*.fzpz;*.fzb;*.fzbz;*.ino;*.ms10;*.ms11;*.ms12;*.ms13;*.ms14;*.ms15;*.ms16;*.ms17;*.ms18;*.ms19;*.kicad_pcb;*.kicad_sch;*.brd;*.sch;*.cir;*.sp;*.spice;*.net;*.asc;*.png;*.jpg;*.jpeg;*.webp;*.gbr;*.gtl;*.gbl;*.gko;*.gm1;*.gts;*.gbs;*.gto;*.gbo;*.drl;*.dxf|" +
             "TraceGarden 工程|*.tgarden;*.json|Fritzing 工程及元件|*.fz;*.fzz;*.fzp;*.fzpz;*.fzb;*.fzbz|" +
             "NI Multisim|*.ms10;*.ms11;*.ms12;*.ms13;*.ms14;*.ms15;*.ms16;*.ms17;*.ms18;*.ms19|" +
             "KiCad / EAGLE|*.kicad_pcb;*.kicad_sch;*.brd;*.sch|电路与网表|*.cir;*.sp;*.spice;*.net;*.asc|" +
-            "图像文件|*.png;*.jpg;*.jpeg;*.webp;*.svg|Arduino 程序|*.ino";
+            "DXF 板框|*.dxf|图像文件|*.png;*.jpg;*.jpeg;*.webp;*.svg|Arduino 程序|*.ino";
         readonly Form owner;
         readonly string smokeFolder;
         string startupFile;

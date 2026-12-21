@@ -8,7 +8,7 @@ const Workspace=(()=>{
   '视图':[['fit','适合画布','0'],['actual','实际尺寸'],['mesh','显示网格'],['linked','交叉探查'],['toggleInspector','属性面板'],['style10','切换明暗主题']],
   '布线':[['wire','手动接线','W'],['flipRoute','切换转角','Space'],['repeatWire','连续接线'],['traces','差分对与间距','L'],['timing','等长补偿'],['via','过孔与换层'],['returns','回流与锐角'],['route','自动布线'],['fillTraces','补齐飞线'],['example10','双线布线练习']],
   '分析':[['run','直流仿真'],['instruments','示波器 / 信号源'],['signals','信号分析'],['sweep','参数扫描'],['desk','工程分析'],['lab','本地智能工具'],['check','设计检查']],
-  '制造':[['bom','物料清单'],['check','制板前检查'],['export','导出选项'],['tht','通孔 CAM'],['fab','几何预览包']],
+  '制造':[['mechanical','板框与安装孔'],['panel11','拼板与治具'],['room11','外形与装配约束'],['bom','物料清单'],['check','制板前检查'],['export','导出选项'],['tht','通孔 CAM'],['fab','几何预览包']],
   '帮助':[['help','工作区指南'],['commands10','查找命令','Ctrl K']]
  }
  const panes=[['parts','box','元件库'],['tree','tree10','工程结构'],['nets','wire','网络导航'],['issues','check','设计检查']]

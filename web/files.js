@@ -15,6 +15,7 @@ async function saveFile(name,blob){
 async function importFile(file){
  if(!file)return;
  if(file.size>16*1024*1024)throw Error('文件超过 16 MiB。');
+ if(/\.dxf$/i.test(file.name))return Tooling.open('board',Fixture.read(await file.text()))
  if(/\.fzbz?$/i.test(file.name)){
   const bin=await Fritzing.bin(file);
   if(!bin.parts.length)throw Error('此分组中没有可解析的带引脚元件。');

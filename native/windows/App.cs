@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.10.1.0")]
-[assembly: AssemblyFileVersion("0.10.1.0")]
+[assembly: AssemblyVersion("0.11.0.0")]
+[assembly: AssemblyFileVersion("0.11.0.0")]
 
 namespace TraceGarden {
     static class Program {
@@ -221,7 +221,7 @@ namespace TraceGarden {
                     if(status!="\"PASS\"") throw new Exception("Editor smoke check failed.");
                     if (!File.Exists(Path.Combine(testFolder,"check.png"))) throw new Exception("Native file write missing.");
                     var prefix=Path.Combine(Path.GetTempPath(),"TraceGarden-Test-"+Process.GetCurrentProcess().Id);
-                    foreach (var ext in new[]{".tgarden",".zip",".json"})
+                    foreach (var ext in new[]{".tgarden",".zip",".json",".dxf"})
                         File.Copy(Path.Combine(testFolder,"check"+ext),prefix+ext,true);
                     Program.TraceTest(await core.ExecuteScriptAsync("window.tgReport"));
                     Result=0;
