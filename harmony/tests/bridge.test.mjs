@@ -104,7 +104,7 @@ test('Stage metadata points to bundled resources, with no declared permissions o
   assert.ok(source('AppScope/resources/base/media/trace_mark.svg').includes('<svg'))
   const paths = svg => Array.from(svg.matchAll(/<path\b[^>]*\sd="([^"]+)"/g),m=>m[1])
   const mark=source('../web/mark.svg')
-  assert.equal(paths(mark).length,2)
+  assert.equal(paths(mark).length,7)
   assert.equal((mark.match(/<circle\b/g)||[]).length,2)
   assert.equal(source('AppScope/resources/base/media/trace_mark.svg').trim(),
     mark.trim().replace('rx="27"','rx="0"').replace('x="2" y="2" width="124" height="124"','x="0" y="0" width="128" height="128"'))

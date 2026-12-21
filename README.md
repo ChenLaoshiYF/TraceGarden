@@ -1,8 +1,8 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**0.16.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.16.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.16-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.16-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.16-Android.apk?raw=true)　·　[版本验收](docs/16.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.16.1-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.16.0 通用 DMG](packages/TraceGarden-0.16-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.16.1-Android.apk?raw=true)　·　[版本验收](docs/16.md)　·　[格式支持](docs/formats.md)
 
 ## 直接编辑
 
