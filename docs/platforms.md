@@ -91,3 +91,7 @@ Windows 安装镜像解包、嵌入式 WebView2 运行和制造包回读见[实�
 [macOS 26 双架构构建及自测](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50808622742) 已通过。运行器挂载 DMG，核验资源、临时签名与双架构，复制应用后启动原生自测。下载产物 ZIP 后比对 GitHub 的 SHA-256，提取 DMG 原文件。没有 Developer ID 公证，未逐一在两种实体 Mac 上验证。
 
 [安卓 11 模拟器中的 PCB 装配预览](images/android15.png)采用原生安装包。旧版 WebView 在首轮中忽略部分选择器，推挤按钮与布线约束文字相挤。已补兼容样式，重新打包覆盖安装后再次进入同一工程核对。
+
+## 0.16.0 客户端实测
+
+[macOS 26 构建](https://github.com/ChenLaoshiYF/TraceGarden/actions/runs/50816446618) 已验证双架构、临时签名、挂载、复制和应用启动。Windows、安卓与鸿蒙见[版本记录](16.md)。

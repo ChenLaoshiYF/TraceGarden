@@ -1,7 +1,8 @@
 """Verify shipped payload, model and assets with the Python standard library."""
 from pathlib import Path
 from zipfile import ZipFile
-import base64,json,re,hashlib
+import base64,json,re,hashlib,struct
+from xml.etree import ElementTree as ET
 root=Path(__file__).resolve().parents[1]
 html=(root/'harmony/entry/src/main/resources/rawfile/index.html').read_text('utf8')
 for key,n in [('EXAMPLES',124),('PROGRAMS',50),('BINS',28)]:
@@ -23,7 +24,29 @@ assert (root/'web/mark.svg').read_text('utf8').strip() in html
 assert (root/'web/workspace.css').read_text('utf8').strip() in html
 ico=(root/'native/windows/TraceGarden.ico').read_bytes()
 assert ico[:6]==bytes([0,0,1,0,10,0]) and ico==(root/'desktop/TraceGarden.ico').read_bytes()
-assert (root/'native/macos/Mark.png').read_bytes()[:8]==bytes([137,80,78,71,13,10,26,10])
+def check_png(data,size):
+    assert data[:8]==bytes([137,80,78,71,13,10,26,10])
+    assert struct.unpack_from('>II',data,16)==(size,size)
+for index,size in enumerate([16,20,24,32,40,48,64,96,128,256]):
+    w,h,depth,length,offset=struct.unpack_from('<BB4xHII',ico,6+index*16)
+    assert (w or 256,h or 256,depth)==(size,size,32)
+    assert offset+length<=len(ico)
+    check_png(ico[offset:offset+length],size)
+check_png((root/'native/macos/Mark.png').read_bytes(),1024)
+mark=ET.parse(root/'web/mark.svg').getroot()
+harmony=ET.parse(root/'harmony/AppScope/resources/base/media/trace_mark.svg').getroot()
+assert [(e.tag,e.attrib) for e in mark[1:]]==[(e.tag,e.attrib) for e in harmony[1:]]
+android=ET.parse(root/'native/android/res/drawable/circuit.xml').findall('group/path')
+ns='{http://schemas.android.com/apk/res/android}'
+assert len(android)==len(mark)-1
+for source,target in zip(mark[1:],android):
+    assert source.attrib['fill']==target.attrib[ns+'fillColor']
+    if 'd' in source.attrib:
+        assert source.attrib['d']==target.attrib[ns+'pathData']
+    else:
+        x,y,r=(int(source.attrib[k]) for k in ('cx','cy','r'))
+        assert target.attrib[ns+'pathData']==f'M{x-r},{y}a{r},{r} 0,1 0,{2*r} 0a{r},{r} 0,1 0,{-2*r} 0'
+print('PASS launcher dimensions and vector layers')
 for source in (root/'web').glob('*.js'):
     assert source.read_text('utf8').strip() in html,source
 apk=next((root/'packages').glob('*.apk'))
