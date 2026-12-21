@@ -1,0 +1,3 @@
+9589ab5d93d15e14a0248a1cefebda8f4a182cc33872a9ac98f9e969fce7a36b  TraceGarden-0.13-Windows-x64-Setup.msi
+5764e3a43dea0930ab2090b5933d93714dc011e87f8ac15e9af1033c783d1d5c  TraceGarden-0.13-macOS.dmg
+ba595c1eb725d4d54c4294f583469118fc2cde5dc4de16e59ef351c37446275c  TraceGarden-0.13-Android.apk
