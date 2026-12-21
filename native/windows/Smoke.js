@@ -110,7 +110,17 @@
         matches+=cmp.matching.length
       }
       check(films.length===7&&matches===52,'film count')
-      window.tgReport={matches,stripCuts:strips.cuts.length,matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      const png=await pngBlob(),beforeCast=await traceFiles.cast()
+      check(!beforeCast.url && beforeCast.hosts.length===1,"cast default")
+      const cast=await traceFiles.cast("127.0.0.1",png)
+      check(cast.url.startsWith("http://127.0.0.1:") && (await traceFiles.cast("update",png)).url===cast.url,"loopback snapshot")
+      await traceFiles.cast("stop")
+      check(!(await traceFiles.cast()).url,"stop cast")
+      const tag=Assembly.label(project,project.parts.find(p=>p.id==="R1"),"LOT-13")
+      check(Assembly.unpack(project,Assembly.scan(tag)).p.id==="R1","R1 label")
+      await Assembly.save("R1-label",tag)
+      const voice=await traceFiles.speak(Assembly.instruction(project.parts.find(p=>p.id==="R1"),0))
+      window.tgReport={speechBytes:voice.bytes,cast:"loopback",label:"R1",matches,stripCuts:strips.cuts.length,matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

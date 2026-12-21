@@ -1,0 +1,81 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
+ try{
+  const page=await b.newPage({viewport:{width:1440,height:900}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto(pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
+  page.setDefaultTimeout(5000)
+  const sample=await page.evaluate(async()=>{
+   const clone=o=>JSON.parse(JSON.stringify(o))
+   const original=demo(2)
+   const here=clone(original),there=clone(original)
+   here.parts[1].value=330;there.parts[1].value=470
+   here.parts[2].bb.x+=32;there.parts[2].sch.x-=40
+   const mixed=Merge.plan(original,here,there)
+   const remote=Merge.plan(original,here,there,new Map([[mixed.pending[0],'remote']]))
+   const base=clone(original)
+   base.wires=[]
+   const a=clone(base),b=clone(base)
+   a.wires.push({...clone(original.wires[0]),id:'a1'})
+   b.wires.push({...clone(original.wires[0]),id:'b1',a:'R1:0',b:'BT1:0'})
+   for(const k of ['pcb','sch','bb'])b.wires[0][k].reverse()
+   const equal=Merge.plan(base,a,b)
+   b.wires[0].a='R2:1'
+   const combined=Merge.plan(base,a,b)
+   b.wires[0].id='a1'
+   const idCollision=Merge.plan(base,a,b)
+   const dead=clone(base)
+   dead.parts.splice(1,1)
+   const broken=Merge.plan(base,a,dead)
+   const first=clone(original),second=clone(original)
+   first.wires[0].a='BT1:1';second.wires[0].b='R2:1'
+   const conflict=Merge.plan(original,first,second)
+   replace(here,'R1');await act('merge')
+   return {original,here,there,items:mixed.pending,merged:remote.merged,alias:equal.aliases,links:equal.merged.wires.length,novel:combined.novel,
+    collision:idCollision.pending.length,broken:broken.failure,endpoints:conflict.pending}
+  })
+  assert.deepEqual(sample.items,['元件 R1 · value'])
+  assert.ok(sample.broken&&sample.endpoints[0].includes('端点'))
+  assert.equal(sample.collision,1)
+  assert.equal(sample.links,1)
+  assert.deepEqual(sample.alias,[['b1','a1']])
+  assert.ok(sample.novel.includes('BT1:0 R1:0 R2:1'))
+  assert.equal(sample.merged.parts[2].bb.x,sample.here.parts[2].bb.x)
+  assert.equal(sample.merged.parts[2].sch.x,sample.there.parts[2].sch.x)
+  const load=async(key,obj)=>{
+   const event=page.waitForEvent('filechooser')
+   await page.click('#'+key+'13')
+   await (await event).setFiles({name:key+'.tgarden',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))})
+   await page.locator('#'+key+'Name13').filter({hasText:'.tgarden'}).waitFor()
+  }
+  await load('base',sample.original);await load('other',sample.there)
+  assert.ok(await page.locator('#apply11').isDisabled())
+  await page.selectOption('[data-choice13]','remote')
+  await page.check('#accept13')
+  if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'merge13.png')})
+  await page.click('#apply11')
+  assert.equal(await page.evaluate(()=>project.parts[1].value),470)
+  await page.evaluate(()=>act('undo'))
+  assert.equal(await page.evaluate(()=>project.parts[1].value),330)
+  const nets=await page.evaluate(async()=>{await act('sheets');return analysis.pinNet})
+  await page.selectOption('#assign13','R1')
+  await page.fill('#sheetName13','Feedback')
+  await page.click('#move13')
+  await page.fill('#tag13','FWD')
+  await page.click('#rename13')
+  await page.click('[data-port13="0"]')
+  if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'sheets13.png')})
+  await page.click('#jump13')
+  assert.deepEqual(await page.evaluate(()=>analysis.pinNet),nets)
+  assert.ok(await page.evaluate(()=>!!focusNet))
+  await page.reload()
+  assert.ok(await page.evaluate(()=>Sheets.index(project).nets.some(n=>n.title==='FWD')))
+  console.log('PASS three-way, alias, emergent nets, orphan guard, conflict selection, undo, persisted cross-sheet labels')
+  assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

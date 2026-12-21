@@ -219,7 +219,7 @@ const Quality=(()=>{
     if(['note','ground'].includes(p.type))continue
     const spec=[p.type,p.name,p.value,p.moduleId||'',p.pins,p.type==='led'?p.color:'']
     const k=JSON.stringify(spec)
-    if(!groups.has(k))groups.set(k,{name:p.name,value:caption(p),module:p.moduleId||p.type,qty:designs.map(()=>0)})
+    if(!groups.has(k))groups.set(k,{name:partTitle(p),value:caption(p),module:p.moduleId||p.type,qty:designs.map(()=>0)})
     groups.get(k).qty[i]++
    }
   }

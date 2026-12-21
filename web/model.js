@@ -71,6 +71,12 @@ function unit(x,u=''){
  const e=x?Math.max(-4,Math.min(3,Math.floor(Math.log10(Math.abs(x))/3))):0;
  return Number((x/1000**e).toPrecision(4))+' '+['p','n','µ','m','','k','M','G'][e+4]+u
 }
+// Library titles often include a nominal value that differs from the placed part.
+function partTitle(p){
+ const passive={resistor:/^\s*[\d.]+\s*[kKmM]?\s*(?:Ω|Ω|ohms?)\s*(?:resistor|电阻)$/i,
+  capacitor:/^\s*[\d.]+\s*[μµpnum]?[fF]\s*(?:capacitor|电容)$/i,inductor:/^\s*[\d.]+\s*[μµpnum]?[hH]\s*(?:inductor|电感)$/i}
+ return passive[p.type]?.test(p.name)?meta[p.type][0]:p.name
+}
 function caption(p){return p.type==='switch'?(p.value?'闭合':'断开'):meta[p.type][4]?unit(p.value,meta[p.type][4]):p.name}
 const pos=(x,y,r=0)=>({x,y,r});
 function blank(name='未命名工程'){return {version:1,name,parts:[],wires:[],board:{x:90,y:60,w:620,h:380},breadboard:true,code:'void setup() {\n  // 初始化\n}\n\nvoid loop() {\n  // 循环\n}\n'}}
@@ -162,6 +168,9 @@ function validate(q){
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   if(p.via10!==undefined&&(p.type!=='junction'||p.via10!==true))fail('过孔类型')
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
+  if(p.sheet13!==undefined&&(typeof p.sheet13!=='string'||!p.sheet13.trim()||p.sheet13.length>40))fail('图纸名称')
+  if(p.names13!==undefined&&(!Array.isArray(p.names13)||p.names13.length!==p.pins.length||!p.names13.every(s=>typeof s==='string'&&s.length<=40)))fail('跨页网名')
+  if(['sourceFont13','font13'].some(k=>p[k]!==undefined&&(p.type!=='note'||!Lettering.valid(p[k]))))fail('注释字体')
   if(p.datum12!==undefined)Datum.validate(p)
   if(p.room11!==undefined)Room.verifyPart(p)
   if(p.dimension8&&(![p.dimension8.width,p.dimension8.height,p.dimension8.pitch].every(x=>Number.isFinite(x)&&x>0&&x<=10000)||typeof p.dimension8.ref!=='string'||p.dimension8.ref.length>96||p.dimension8.module!==(p.moduleId||p.type)))fail('实物尺寸')

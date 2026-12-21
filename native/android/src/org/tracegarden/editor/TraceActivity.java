@@ -2,6 +2,12 @@ package org.tracegarden.editor;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -33,7 +39,7 @@ public final class TraceActivity extends Activity {
     private static final String HOST = "https://appassets.androidplatform.net";
     private static final String ENTRY = HOST + "/editor.html";
     private static final int OPEN = 1, SAVE = 2, BLOCK = 48 * 1024, MAX = 16 * 1024 * 1024;
-    private static final String INPUT = "|tgarden|dxf|zip|gtp|gbp|json|fz|fzz|fzp|fzpz|fzb|fzbz|ino|ms10|ms11|ms12|ms13|ms14|ms15|ms16|ms17|ms18|ms19|kicad_pcb|kicad_sch|brd|sch|cir|sp|spice|net|asc|png|jpg|jpeg|webp|gbr|gtl|gbl|gko|gm1|gts|gbs|gto|gbo|drl|";
+    private static final String INPUT = "|tgarden|dxf|step|stp|zip|gtp|gbp|json|fz|fzz|fzp|fzpz|fzb|fzbz|ino|ms10|ms11|ms12|ms13|ms14|ms15|ms16|ms17|ms18|ms19|kicad_pcb|kicad_sch|brd|sch|cir|sp|spice|net|asc|png|jpg|jpeg|webp|gbr|gtl|gbl|gko|gm1|gts|gbs|gto|gbo|drl|";
     private static final String OUTPUT = "|tgarden|dxf|svg|csv|json|zip|fz|fzz|fzpz|ino|png|cir|ms10|ms11|ms12|ms13|ms14|ms15|ms16|ms17|ms18|ms19|kicad_pcb|kicad_sch|net|brd|sch|sp|spice|asc|";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView editor;
@@ -104,9 +110,80 @@ public final class TraceActivity extends Activity {
             }
         });
         setContentView(editor);
+        editor.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest req) {
+                String[] r=req.getResources();
+                if (pendingCamera!=null || !ENTRY.equals(editor.getUrl()) ||
+                    !HOST.equals(req.getOrigin().toString().replaceFirst("/$", "")) ||
+                    r.length!=1 || !PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r[0])) {
+                    req.deny(); return;
+                }
+                if (canFilm()) req.grant(r);
+                else {
+                    pendingCamera=req;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, 19);
+                }
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest req) {
+                if (req==pendingCamera) pendingCamera=null;
+            }
+        });
         editor.loadUrl(ENTRY);
     }
 
+    private PermissionRequest pendingCamera;
+    private TextToSpeech speech;
+    private Voice offline;
+    private int loadingSpeech=-1;
+    private void cancelLoading() {
+        if (loadingSpeech==-1) return;
+        int pending=loadingSpeech;loadingSpeech=-1;
+        if(speech!=null) speech.shutdown();
+        speech=null;offline=null;
+        reply(pending,"speech");
+    }
+    private boolean canFilm() {
+        return checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED;
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] perms,int[] results) {
+        super.onRequestPermissionsResult(code,perms,results);
+        PermissionRequest req=pendingCamera;
+        if (code!=19 || req==null) return;
+        pendingCamera=null;
+        if (canFilm() && editor!=null && ENTRY.equals(editor.getUrl())) req.grant(req.getResources());
+        else req.deny();
+    }
+    private void speak(int id,String text) {
+        if (text.length()>600) { reply(id,"speech"); return; }
+        cancelLoading();
+        if (text.isEmpty()) { if (speech!=null) speech.stop(); reply(id,"ok"); return; }
+        if (speech==null) {
+            loadingSpeech=id;
+            editor.postDelayed(()->{if (loadingSpeech==id) cancelLoading();},6500);
+            final WebView ui=editor;
+            speech=new TextToSpeech(this,status->ui.post(()->{
+                if (speech==null || loadingSpeech!=id) return;
+                loadingSpeech=-1;
+                if (status==TextToSpeech.SUCCESS && speech.getVoices()!=null)
+                    for (Voice voice:speech.getVoices())
+                        if (!voice.isNetworkConnectionRequired() && "zh".equals(voice.getLocale().getLanguage())) {
+                            offline=voice;
+                            if ("CN".equals(voice.getLocale().getCountry())) break;
+                        }
+                if (offline==null) { speech.shutdown(); speech=null; reply(id,"speech"); }
+                else speak(id,text);
+            }));
+        } else {
+            boolean ok=hasWindowFocus() && offline!=null && speech.setVoice(offline)==TextToSpeech.SUCCESS &&
+                speech.speak(text,TextToSpeech.QUEUE_FLUSH,null,"part-"+id)==TextToSpeech.SUCCESS;
+            reply(id,ok?"ok":"speech");
+        }
+    }
+    @Override protected void onStop() {
+        if (speech!=null) speech.stop();
+        cancelLoading();
+        super.onStop();
+    }
     private static boolean allowed(String name, String types) {
         if (name == null || name.length() > 255 || !name.equals(name.trim())) return false;
         int dot = name.lastIndexOf('.');
@@ -144,8 +221,10 @@ public final class TraceActivity extends Activity {
             if (payload == null || payload.length() > 70000) return;
             JSONObject msg = new JSONObject(payload);
             id = msg.getInt("id");
+            if ("stopSpeech".equals(msg.optString("op"))) {cancelLoading();if (speech!=null) speech.stop();return;}
             if (dialog != 0) { reply(id,"busy"); return; }
             switch (msg.getString("op")) {
+                case "speak": speak(id,msg.getString("text")); return;
                 case "open": clear(); pick(id,OPEN); return;
                 case "start":
                     clear();
@@ -249,6 +328,7 @@ public final class TraceActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (port != null) { port.close(); port = null; }
+        if (speech!=null) { speech.shutdown(); speech=null; }
         worker.shutdownNow();
         clear();
         if (editor != null) {

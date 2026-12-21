@@ -15,3 +15,7 @@ Fritzing 与各元件、示例作者保留其材料的署名和权利。上游 [
 正式发布之前，应逐项复核示例内嵌程序、素材及第三方声明的再分发条件，确认新代码的发布许可、名称与包名。当前包中的上游许可证用于保留既有材料的条款。
 
 The PKWARE DCL tables in web/multisim.js come from [node-pkware 5.9.1](https://github.com/arx-tools/node-pkware) under the MIT license. The copyright and license text are embedded in that source and the offline editor. NI example projects and proprietary device libraries are not distributed.
+
+## Offline matrix labels
+
+The bundled editor contains [qrcode-generator 1.4.4](https://www.npmjs.com/package/qrcode-generator/v/1.4.4) by Kazuhiko Arase under the MIT License and [jsQR 1.4.0](https://www.npmjs.com/package/jsqr/v/1.4.0) by Cosmo Wolfe and contributors under Apache-2.0. The corresponding notices, license texts, npm source URLs and integrity digests appear at the start of data/vendor/qrcode.js and data/vendor/jsQR.js, also included in the editor. QR Code is a registered trademark of DENSO WAVE INCORPORATED.

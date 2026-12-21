@@ -121,8 +121,8 @@ function details(){
  let html='';
  if(p){
   const m=meta[p.type],d=byModule.get(p.moduleId);
-  html=`<div class="hero">${preview(p,true)}</div><div class="parttitle">${esc(p.name)}<small>${esc(p.id)} · ${esc(d?.family||m[6])}${d?' · 近似封装':''}</small></div>`;
-  html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':'名称','name',p.name,'maxlength="200"');
+  html=`<div class="hero">${preview(p,true)}</div><div class="parttitle">${esc(partTitle(p))}<small>${esc(p.id)} · ${esc(d?.family||m[6])}${d?' · 近似封装':''}</small></div>`;
+  html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':partTitle(p)!==p.name?'原库名称':'名称','name',p.name,'maxlength="200"');
   if(p.type==='switch')html+=row('状态',`<button data-do="toggleSwitch">${p.value?'闭合 · ON':'断开 · OFF'}</button>`);
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
   else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
@@ -213,9 +213,10 @@ function menu(){
  if(m.hidden)return
  const group=(title,items)=>'<div class="menu12">'+title+'</div>'+items.map(t=>action(...t)).join('')
  m.innerHTML=action('commands10','search','查找命令','Ctrl K')+
-  group('工程',[['open','folder','打开 / 导入','Ctrl O'],['save','save','另存工程','Ctrl S'],['blank','plus','新建工程','Ctrl N'],['rename','edit','重命名'],['transfer','folder','文件迁移']])+
+  group('工程',[['open','folder','打开 / 导入','Ctrl O'],['save','save','另存工程','Ctrl S'],['blank','plus','新建工程','Ctrl N'],['rename','edit','重命名'],['transfer','folder','文件迁移'],['versions','box','元件库版本与通知'],['letters','note','注释字体替换'],['merge','wire','三方合并'],['sheets','sch','跨页网络']])+
   group('设计',[['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
   (view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+
+  group('装配',[['assembly','list','溯源码与装配朗读'],['scan13','pcb','扫码查位号'],['step13','box','STEP 外壳'],['orient13','image','拍照核对方向'],['repair13','image','返修对照']])+
   group('制造',[['mechanical','pcb','板框与安装孔','治具 / 拼板'],['datum','pcb','封装原点与开孔'],['room11','box','外形与装配约束'],['strip','grid','条形洞洞板'],['films','pcb','制板文件比对'],['bom','list','物料清单']])+
   group('分析',[['instruments','bolt','示波器 / 信号源'],['signals','bolt','信号分析'],['desk','grid','工程分析'],['sweep','bolt','参数扫描']])+
   group('示例与帮助',[['example10','wire','双线布线练习'],['demo1','bb','双色指示灯'],['demo2','sch','电阻分压器'],['demo3','bolt','单灯回路'],['examples','folder','Fritzing 示例',EXAMPLES.length+' 份'],['help','help','使用指南与版本']])
@@ -283,7 +284,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.12.1 · 工作区指南',`<h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.13.0 · 工作区指南',`<h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

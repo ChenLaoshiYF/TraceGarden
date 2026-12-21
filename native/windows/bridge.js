@@ -45,7 +45,7 @@
       json:"application/json",tgarden:"application/json",ino:"text/plain"})[suffix] || "application/octet-stream";
     return new File([bytes],name,{type});
   });
-  const save = (filename,blob) => one(async () => {
+  const transfer = (filename,blob,finish) => one(async () => {
     if (!(blob instanceof Blob) || blob.size>64*1024*1024) throw new Error("导出文件上限为 64 MiB。");
     const name = String(filename).replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").trim();
     await request("write:"+blob.size+":"+name);
@@ -55,7 +55,14 @@
       for (let j=0;j<bytes.length;j+=24576) data+=String.fromCharCode(...bytes.subarray(j,j+24576));
       await request("send:"+btoa(data));
     }
-    await request("commit");
+    return await request(finish);
   });
-  window.traceFiles = Object.freeze({open,save});
+  const save=(name,blob)=>transfer(name,blob,"commit");
+  const cast = (host,blob) => blob?transfer("snapshot.png",blob,"cast:"+host):
+    one(()=>request(host==="stop"?"castStop":"castInfo"));
+  const speak=async text=>{
+    if(!text){native.postMessage("stopVoice");return}
+    return one(()=>request("speak:"+text))
+  };
+  window.traceFiles = Object.freeze({open,save,cast,speak});
 })();

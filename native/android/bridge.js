@@ -17,6 +17,7 @@
   if (!window.structuredClone) window.structuredClone = v => v===undefined ? undefined : JSON.parse(JSON.stringify(v));
   const MAX = 16 * 1024 * 1024, CHUNK = 48 * 1024;
   const errors = {
+    speech: '没有可用的离线中文语音。请在系统文字转语音设置中安装。',
     busy: '文件选择器正在使用。', size: '单个文件上限 16 MiB。',
     format: '此文件格式或文件名不受支持。', read: '未能读取文件。',
     write: '未能完整写入文件。请检查存储空间和权限。', port: '应用文件通道尚未就绪，请重新打开应用。',
@@ -97,5 +98,5 @@
       await rpc('save');
     });
   }
-  Object.defineProperty(window,'traceFiles',{value:Object.freeze({open,save})});
+  Object.defineProperty(window,'traceFiles',{value:Object.freeze(android?{open,save,speak:async text=>{if(!text){if(port)port.postMessage(JSON.stringify({op:'stopSpeech',id:0}));return}return transaction(()=>rpc('speak',{text}))}}:{open,save})});
 })();

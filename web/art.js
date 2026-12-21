@@ -117,12 +117,7 @@ function bodyArt(p,live=false){
  case 'capacitor':return rect(-16,-2,32,4,2,'url(#steel)')+rect(-14,-17,28,34,5,'url(#can)')+rect(6,-17,5,34,1,'#c2d5ef')+label(-4,4,'C',12,'white');
  case 'inductor':return lead+repeat(7,i=>rect(-30+8*i,-14,10,28,5,'url(#gold)','stroke="#a76333"'));
  case 'ground':return path('M0 0v20m-15 0h30m-24 6h18m-12 6h6','#405458',3);
- case 'note':{
-  const lines=[];let t='',len=0;
-  for(const c of p.name){const a=c.codePointAt(0)>255?2:1;if(len+a>18){lines.push(t);t='';len=0}t+=c;len+=a}
-  lines.push(t);
-  return '<title>'+esc(p.name)+'</title>'+rect(-65,-26,130,52,4,'#ffe7a1')+lines.slice(0,3).map((s,i)=>label(0,4+(i-(Math.min(lines.length,3)-1)/2)*14,s+(i===2&&lines.length>3?'…':''),11,'#604925')).join('')
- }
+ case 'note':return Lettering.art(p)
  default:{
  if(developmentBoard(p))return devArt(p);
  const count=Math.ceil(p.pins.length/2),w=Math.max(38,(count-1)*16+14);

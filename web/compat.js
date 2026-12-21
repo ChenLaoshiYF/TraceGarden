@@ -518,6 +518,8 @@
         while (ids.has(id) || Object.hasOwn(Object.prototype,id) || /^_link/.test(id)) id = 'Note' + n++;
         ids.add(id);
         const p = {type:'note', name:note || title, value:0, id, pins:[],color:'#e6aa45'};
+        const font=raw.match(/font-family\s*:\s*['"]?([\w .\-\u3400-\u9fff]{1,64})/i)?.[1]?.trim()
+        if(font)p.sourceFont13=font
         const g = one(el, 'views > * > geometry');
         for (const v of Object.keys(views)) p[v] = place(geometry(el,v) || g,{x:100,y:100});
         project.parts.push(p);
@@ -578,6 +580,11 @@
         warnings.add('同电压电源符号已合并，仅表示连通性。');
         continue;
       }
+      const mapped=!defs.has(moduleId)&&typeof Revisions!=='undefined'&&Revisions.resolve(moduleId,refs)
+      if(mapped){
+        def=mapped
+        warnings.add('已按本机映射替换旧编号 '+moduleId+' → '+mapped.moduleId+'，请核对引脚功能。')
+      }
       if (!def?.pins?.length) { def = fallbackDefinition(row); unknown++; }
       const extra = [...refs].filter(c => !def.connectorIds.includes(c));
       if (extra.length) {
@@ -585,6 +592,7 @@
         warnings.add('有引脚与当前元件库不符，已追加原编号。');
       }
       const p = component(def, props, title);
+      if(mapped)p.sourceID13=moduleId
       if(moduleId==='1_PulsePowerSupplyModuleID'&&p.type==='battery'){
        const t=k=>scalar(props[k],0)
        p.pulse={low:t('initial voltage'),high:t('pulsed voltage'),period:t('period'),width:t('pulse width'),delay:t('delay time'),rise:t('rise time'),fall:t('fall time'),cycles:t('number of pulses')}

@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.12.1.0")]
-[assembly: AssemblyFileVersion("0.12.1.0")]
+[assembly: AssemblyVersion("0.13.0.0")]
+[assembly: AssemblyFileVersion("0.13.0.0")]
 
 namespace TraceGarden {
     static class Program {
@@ -78,12 +78,14 @@ namespace TraceGarden {
                 Group("视图(&V)",ViewItem("面包板","bb"),ViewItem("原理图","sch"),
                     ViewItem("PCB","pcb"),ViewItem("程序","code"),new MenuItem("-"),
                     ActionItem("适合画布  0","fit"),ActionItem("放大","inZoom"),ActionItem("缩小","outZoom"),
-                    ActionItem("网格","mesh"),ActionItem("自动整理当前布局","arrange")),
+                    ActionItem("网格","mesh"),ActionItem("自动整理当前布局","arrange"),ActionItem("只读投屏…","cast13")),
                 Group("分析(&A)",ActionItem("电路检查","check"),ActionItem("开始或停止直流仿真","run"),
                     ActionItem("信号分析","signals"),ActionItem("交叉探查","linked"),ActionItem("工程分析","desk"),ActionItem("参数扫描","sweep"),ActionItem("物料清单","bom")),
+                Group("装配(&M)",ActionItem("外壳与安装孔","mechanical"),ActionItem("STEP 外壳","step13"),
+                    ActionItem("装配朗读与溯源","assembly"),ActionItem("扫码查位号","scan13"),ActionItem("拍照核对方向","orient13"),ActionItem("返修对照","repair13")),
                 Group("帮助(&H)",ActionItem("操作指南","help"),
                     new MenuItem("关于 TraceGarden",delegate {
-                        MessageBox.Show(this,"TraceGarden EDA 0.9  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n离线运行，封装和制板输出仅供预览。","TraceGarden");
+                        MessageBox.Show(this,"TraceGarden EDA "+Application.ProductVersion+"  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n本地工程编辑与分析。投屏仅在手动开启时运行。制板前请核实封装、钻孔与工艺。","TraceGarden");
                     }))
             });
             if (testFolder==null) WindowState=FormWindowState.Maximized;
@@ -95,7 +97,7 @@ namespace TraceGarden {
                 watchdog.Start();
             }
             Shown+=async delegate {await Start();};
-            FormClosed+=delegate {watchdog.Stop();files.Clear();};
+            FormClosed+=delegate {watchdog.Stop();files.EndVoice();files.StopCast();files.Clear();};
         }
 
         MenuItem Group(string name,params MenuItem[] children) {return new MenuItem(name,children);}
@@ -143,12 +145,16 @@ namespace TraceGarden {
                 s.IsGeneralAutofillEnabled=false;
                 core.NavigationStarting+=(sender,e)=>{
                     if (e.Uri!=Origin) {e.Cancel=true;return;}
-                    ready=false;
+                    files.EndVoice();files.StopCast();ready=false;
                 };
                 core.FrameNavigationStarting+=(sender,e)=>e.Cancel=true;
                 core.NewWindowRequested+=(sender,e)=>e.Handled=true;
                 core.LaunchingExternalUriScheme+=(sender,e)=>e.Cancel=true;
-                core.PermissionRequested+=(sender,e)=>e.State=CoreWebView2PermissionState.Deny;
+                core.PermissionRequested+=(sender,e)=>{
+                    e.State=e.PermissionKind==CoreWebView2PermissionKind.Camera && testFolder==null &&
+                        e.IsUserInitiated && core.Source==Origin && e.Uri.StartsWith("https://tracegarden.invalid/",StringComparison.Ordinal)
+                        ?CoreWebView2PermissionState.Default:CoreWebView2PermissionState.Deny;
+                };
                 core.DownloadStarting+=(sender,e)=>e.Cancel=true;
                 core.WebMessageReceived+=Receive;
                 core.DocumentTitleChanged+=delegate {
@@ -184,6 +190,7 @@ namespace TraceGarden {
             if (!ready || e.Source!=Origin || view.CoreWebView2.Source!=Origin || receiving) return;
             string msg;
             try {msg=e.TryGetWebMessageAsString();} catch {return;}
+            if(msg=="stopVoice"){files.EndVoice();return;}
             receiving=true;
             // Avoid entering a nested modal loop inside a WebView2 callback.
             BeginInvoke((Action)delegate {
@@ -223,6 +230,9 @@ namespace TraceGarden {
                     var prefix=Path.Combine(Path.GetTempPath(),"TraceGarden-Test-"+Process.GetCurrentProcess().Id);
                     foreach (var ext in new[]{".tgarden",".zip",".json",".dxf"})
                         File.Copy(Path.Combine(testFolder,"check"+ext),prefix+ext,true);
+                    File.Copy(Path.Combine(testFolder,"check.png"),prefix+".png",true);
+                    if(File.Exists(Path.Combine(testFolder,"check.wav")))
+                        File.Copy(Path.Combine(testFolder,"check.wav"),prefix+".wav",true);
                     Program.TraceTest(await core.ExecuteScriptAsync("window.tgReport"));
                     Result=0;
                     Close();

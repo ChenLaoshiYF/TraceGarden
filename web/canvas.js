@@ -28,7 +28,10 @@ function bounds(v){
  if(v==='pcb'){const a=project.board;add(a.x,a.y);add(a.x+a.w,a.y+a.h)}
  for(const p of project.parts){
   const {x,y}=p[v],a=v==='bb'?(p.type==='battery'?120:58):v==='pcb'?28:62;
-  add(x,y,a,v==='bb'?59:v==='pcb'?26:48)
+  if(p.type==='note'){
+   const t=p[v].r*Math.PI/180,cs=Math.abs(Math.cos(t)),sn=Math.abs(Math.sin(t))
+   add(x,y,66*cs+27*sn,66*sn+27*cs)
+  }else add(x,y,a,v==='bb'?59:v==='pcb'?26:48)
  }
  if(v==='sch')for(const pair of planLabels(project.parts,project.wires,pinPositions(project,v)).values())for(const m of pair)add(m.x,m.y,m.w,m.h);
  for(const w of project.wires)for(const q of w[v])add(q.x,q.y,9);

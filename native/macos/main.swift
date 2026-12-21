@@ -10,7 +10,7 @@ import Foundation
     private let entry = Bundle.main.url(forResource: "editor", withExtension: "html")!
     private let maxBytes = 16 * 1024 * 1024
     private let chunk = 48 * 1024
-    private let inputs = Set("tgarden dxf zip gtp gbp json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
+    private let inputs = Set("tgarden dxf step stp zip gtp gbp json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
     private let outputs = Set("tgarden dxf svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
     private var data = Data()
     private var cursor = 0
@@ -99,6 +99,10 @@ import Foundation
         if(Strip.audit(strip12)!==5||Film.role('demo-F_Cu.gbr')!=='gtl') throw Error('assembly')
         const loop12=Integrity.loop(project,pinPositions(project,'pcb'),'D1','D2')
         if(Math.abs(loop12.area-503.2248)>.0001) throw Error('loop area')
+        const q13=demo(1),p13=q13.parts.find(Assembly.part)
+        const tag13=Assembly.label(q13,p13,'sample')
+        if(Assembly.unpack(q13,Assembly.scan(tag13)).p.id!==p13.id) throw Error('label')
+        if(Photos.solve([{x:0,y:0},{x:40,y:0}],[{x:0,y:0},{x:20,y:0}])[0]!==2) throw Error('registration')
         return 'TraceGarden PASS'
         """
         webView.callAsyncJavaScript(test, arguments: [:], in: nil, in: .page) { result in

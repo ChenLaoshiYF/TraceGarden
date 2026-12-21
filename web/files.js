@@ -16,6 +16,7 @@ async function importFile(file){
  if(!file)return;
  if(file.size>16*1024*1024)throw Error('文件超过 16 MiB。');
  if(/\.(zip|gtp|gbp)$/i.test(file.name))return filmEditor(file)
+ if(/\.(step|stp)$/i.test(file.name))return Step.open(Step.parse(await file.text()))
  if(/\.dxf$/i.test(file.name))return Tooling.open('board',Fixture.read(await file.text()))
  if(/\.fzbz?$/i.test(file.name)){
   const bin=await Fritzing.bin(file);
@@ -61,8 +62,8 @@ function csvText(rows){
 function bomRows(){
  const parts=new Map();
  for(const p of project.parts)if(!['note','ground','junction'].includes(p.type)){
-  const key=[p.name,caption(p),p.moduleId,p.type==='led'?p.color:''].join('/');
-  if(!parts.has(key))parts.set(key,[[],p.name,caption(p),p.moduleId||'',p.type==='led'?p.color:'']);
+  const key=[partTitle(p),caption(p),p.moduleId,p.type==='led'?p.color:''].join('/');
+  if(!parts.has(key))parts.set(key,[[],partTitle(p),caption(p),p.moduleId||'',p.type==='led'?p.color:'']);
   parts.get(key)[0].push(p.id)
  }
  return [['位号','数量','名称','规格','元件 ID','颜色'],...[...parts.values()].map(([ids,...other])=>[ids.join(', '),ids.length,...other])]

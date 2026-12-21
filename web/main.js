@@ -11,7 +11,7 @@ function setup(){
  }catch{project=demo();analyze();show('暂存工程无法恢复，已打开示例。')}
  $('#state').textContent=draft?'本机草稿':'本地示例';
  $('#editor').value=project.code;
- library();fit();refresh();
+ library();fit();refresh();Revisions.signal()
  new ResizeObserver(()=>{if(hasFit)fit();draw()}).observe(stage)
 }
 async function act(k){
@@ -21,7 +21,7 @@ async function act(k){
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
   style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
-  datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
+  cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
   ink:Review.arm,inkSettings:Review.options,modules:Modules.library,boxSelect:()=>{if(view==='code')changeView('sch');document.body.classList.remove('inspect','parts');cancelWire();tool='box';refresh();show('拖动框选，或双指指定对角')},
   resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,

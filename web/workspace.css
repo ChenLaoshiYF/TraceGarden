@@ -246,3 +246,39 @@ footer button{color:#cbd4df}
 #popup .menu12{padding:9px 11px 4px;color:var(--accent);font-size:12px;font-weight:600;border-top:1px solid var(--line);margin-top:4px}
 #fly10{max-height:calc(100vh - 54px);overflow:auto}
 @media(pointer:coarse){#popup button{height:41px}}
+
+.rows13{overflow:auto;max-height:52vh;overflow-wrap:anywhere}
+#modal.cad11 .rows13 select{background:var(--field);color:var(--text);border-color:var(--line)}
+.rows13 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:150px;overflow:auto}
+#modal.cad11 #pick13{display:none}
+#modal.cad11 #assign13{height:112px}
+#ports13{max-height:142px}
+#ports13 button{white-space:nowrap}
+.fonts13 svg{display:block;width:100%;max-height:110px}
+.rows13>div{display:flex;align-items:center;gap:7px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rows13>div>div{flex:1;min-width:0}
+.rows13 p{margin:3px 0}
+.rows13 button,#modal.cad11 #left10 button{padding:0 9px;min-height:31px;font-size:12px}
+#pins13{font:12px Consolas,var(--font10);margin:6px 0;overflow-wrap:anywhere}
+#modal.cad11 #left10 textarea{background:var(--field);color:var(--text);border-color:var(--line);width:100%;padding:7px}
+
+.buttons13{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.buttons13>button{flex:1;white-space:nowrap;font-size:12px;padding:0 7px;min-height:31px}
+#panel10 #code13 canvas,#panel10 #live13{max-width:100%;max-height:36vh;margin:auto;display:block}
+#panel10 #live13[hidden],#panel10 #live13:not([hidden])+#code13,#panel10 #photo13{display:none}
+#panel10 #live13:not([hidden]){background:#171c25;width:100%;object-fit:contain}
+#panel10 #notice11{overflow-wrap:anywhere}
+
+#panel10 #frame13{min-height:140px;background:#18212d;display:flex;align-items:center;justify-content:center}
+#panel10 #image13{cursor:crosshair;max-width:100%;max-height:44vh;touch-action:manipulation}
+#panel10 #live13:not([hidden])+#frame13{display:none}
+
+#panel10 #stepFile13{display:none}
+#offsets13{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#offsets13 input{min-width:0}
+#panel10 #scene13{display:block;width:100%;background:#111924}
+#panel10 #scene13~label{display:grid;grid-template-columns:110px 1fr;align-items:center;font-size:12px}
+
+#onAir13{position:fixed;z-index:50;right:14px;bottom:38px;background:#085c61;color:white;border:1px solid #49b3ae;padding:4px 12px}
+#castImage13{width:100%;max-height:52vh;object-fit:contain}
+#address13{overflow-wrap:anywhere;user-select:text}
