@@ -52,7 +52,22 @@ async function act(k){
   pins:()=>modal('编辑 '+p.id+' 引脚','<p>按引脚编号修改名称，保留原有连线和编号。修改仅作用于该实例。</p>'+p.pins.map((name,i)=>'<label class="line"><span>'+(i+1)+'</span><input data-index="'+i+'" maxlength="90" value="'+esc(name)+'"></label>').join('')+'<button data-do="applyPins" class="wide primary">应用</button>'),
   applyPins:()=>commit(()=>{p.pins=Array.from(document.querySelectorAll('#content [data-index]'),(el,i)=>el.value.trim()||String(i+1))}),
   blank:()=>replace(blank()),demo1:()=>replace(demo(),'D1'),demo2:()=>replace(demo(2),'R2'),demo3:()=>replace(demo(3),'D1'),
-  copy:()=>p&&addPart(p,{x:p[activeView()].x+48,y:p[activeView()].y+64}),rotate:turn,trash:removeSelected,
+  copy:()=>{
+   if(!p||p.anchor14)return
+   if(view==='bb'&&p.dip14){addPart(p);return}
+   const a=p[activeView()]
+   for(const [dx,dy] of [[48,64],[-48,64],[48,-64],[-48,-64],[112,0],[-112,0],[0,160],[0,-160]]){
+    const pt={x:a.x+dx,y:a.y+dy}
+    if(project.parts.some(t=>Math.abs(t[activeView()].x-pt.x)<48&&Math.abs(t[activeView()].y-pt.y)<48))continue
+    if(view==='bb'&&project.breadboard){
+     const q=structuredClone(project)
+     q.parts.push({...p,id:newID('COPY'),bb:{...snap(pt,p),r:0}})
+     try{Benches.guard(project,q)}catch{continue}
+    }
+    addPart(p,pt);return
+   }
+   throw Error('附近没有合适的位置。请先腾出空间。')
+  },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
   mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
   run:()=>{
@@ -237,6 +252,7 @@ canvas.onpointermove=e=>{
  draw()
 };
 canvas.onpointerup=e=>{
+ if(e.button===2)return
  if(drag?.kind==='ink'&&touches.has(e.pointerId)){
   touches.delete(e.pointerId);try{Review.move(clientPt(e));Review.finish()}catch(err){failure(err)}return
  }
@@ -246,7 +262,79 @@ canvas.onpointerup=e=>{
  }
  touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
 canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(routeStart){cancelWire();tool='select';refresh()}if(drag)stopDrag(true)};
-canvas.oncontextmenu=e=>{e.preventDefault();cancelWire();tool='select';refresh()};
+// Right click targets the hit object, even when the previous selection was different.
+const context16=document.createElement('div')
+context16.id='context16';context16.hidden=true;context16.setAttribute('role','menu')
+document.body.appendChild(context16)
+function dismiss16(){context16.hidden=true}
+function menu16(x,y,id){
+ const p=project.parts.find(t=>t.id===id),w=project.wires.find(t=>t.id===id)
+ if(!p&&!w)id=''
+ selected=id;focusNet='';tool='select';refresh()
+ const items=[],add=(k,label,key='',disabled=false)=>items.push(`<button role="menuitem" data-command="${k}" ${disabled?'disabled':''}>${label}<kbd>${key}</kbd></button>`)
+ let title='画布'
+ if(p||w){
+  const links=p?project.wires.filter(l=>[l.a,l.b].some(s=>s.startsWith(id+':'))):[w]
+  const locked=links.some(l=>l.pair10||l.routeLock)
+  title=id+'　'+(p?p.name:w.a+' → '+w.b)
+  add('properties','属性')
+  if(p){
+   if(p.type==='switch')add('toggleSwitch',p.value?'断开开关':'闭合开关')
+   if(p.scope||p.generator)add('instruments','仪器设置')
+   add('rotate','旋转 90°','R',locked)
+   if(!p.anchor14)add('copy','复制元件','Ctrl+D')
+  }else{
+   if(view==='pcb'&&!w.pair10)add('holdNet',w.routeLock?'解除网络锁定':'锁定网络')
+   add('straight','拉直导线','',locked||!w[view].length)
+  }
+  add('trash',locked?'请先解除走线锁定':p?'删除元件'+(links.length?'及 '+links.length+' 根连线':''):'删除导线','Del',locked)
+ }else{
+  add('wire','开始接线','W');add('note','添加注释','T');add('fit','适合画布','0')
+ }
+ add('undo','撤销','Ctrl+Z',!historyPast.length)
+ add('redo','重做','Ctrl+Y',!historyNext.length)
+ context16.innerHTML='<strong>'+esc(title)+'</strong>'+items.join('')
+ context16.hidden=false
+ context16.style.left=Math.max(4,Math.min(x,innerWidth-context16.offsetWidth-5))+'px'
+ context16.style.top=Math.max(4,Math.min(y,innerHeight-context16.offsetHeight-5))+'px'
+ context16.querySelector('button:enabled').focus({preventScroll:true})
+ context16.onclick=e=>{
+  const k=e.target.closest('button:enabled')?.dataset.command
+  if(!k)return
+  dismiss16();canvas.focus({preventScroll:true})
+  if(selected!==id)return
+  if(k==='properties'){document.body.classList.remove('collapsed','parts');document.body.classList.add('inspect');$('#details').scrollTop=0;return}
+  runAction(k)
+ }
+}
+canvas.oncontextmenu=e=>{
+ e.preventDefault()
+ if(drag){stopDrag(true);return}
+ if(routeStart||tool!=='select'){cancelWire();tool='select';refresh();return}
+ const d=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]')?.dataset
+ const id=d?.pin?.split(':')[0]||d?.part||(d?.wire?Wiring.nearestWire(d.wire,clientPt(e)):d?.bend!==undefined?selected:'')
+ menu16(e.clientX,e.clientY,id)
+}
+document.addEventListener('pointerdown',e=>{if(!context16.contains(e.target))dismiss16()},true)
+window.addEventListener('blur',dismiss16)
+window.addEventListener('resize',dismiss16)
+document.addEventListener('wheel',e=>{if(!context16.contains(e.target))dismiss16()},true)
+document.addEventListener('keydown',e=>{
+ if(context16.hidden){
+  if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&!$('#modal').open&&view!=='code'&&!e.target.closest('input,textarea,select')){
+   e.preventDefault();e.stopPropagation()
+   const r=canvas.getBoundingClientRect();menu16(r.x+r.width/2,r.y+r.height/2,selected)
+  }
+  return
+ }
+ if(e.key==='Escape'||e.key==='Tab'){dismiss16();canvas.focus();e.preventDefault();e.stopPropagation();return}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){
+  const a=[...context16.querySelectorAll('button:enabled')]
+  a[(a.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)+a.length)%a.length].focus()
+  e.preventDefault();e.stopPropagation();return
+ }
+ if(!['Enter',' '].includes(e.key))dismiss16()
+},true)
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017),clientPt(e))},{passive:false});
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;

@@ -73,6 +73,49 @@ const Paper=(()=>{
  function traces(im,boxes){
   const {w,h}=im,bits=im.mask.slice(),groups=new Int32Array(bits.length),queue=new Int32Array(bits.length)
   for(const b of boxes)for(let y=b.y;y<b.y+b.h;y++)bits.fill(0,y*w+b.x,y*w+b.x+b.w)
+  if(boxes.some(b=>b.printed16)){
+   // Suppress glyphs, outlines and slanted symbol edges. At a bare T or
+   // crossing, avoid following a stroke into another symbol unless a dot is present.
+   const runs=new Uint8Array(bits.length)
+   const min=Math.max(7,Math.round(Math.max(w,h)*.007))
+   for(const hor of [true,false]){
+    const step=hor?1:w,len=hor?w:h
+    for(let j=0;j<(hor?h:w);j++){
+     const origin=hor?w*j:j
+     for(let i=0;i<len;i++){
+      if(!bits[origin+i*step])continue
+      const a=i
+      while(i+1<len&&bits[origin+(i+1)*step])i++
+      if(i-a+1>=min)for(let k=a;k<=i;k++)runs[origin+k*step]|=hor?1:2
+     }
+    }
+   }
+   bits.set(runs)
+   for(let y=12;y<h-12;y++)for(let x=12;x<w-12;x++){
+    const i=y*w+x
+    if(runs[i]!==3)continue
+    const throughX=(runs[i-5]&runs[i+5]&1),throughY=(runs[i-5*w]&runs[i+5*w]&2)
+    if(!throughX&&!throughY)continue
+    // Dots expand in both directions relative to the incoming line.
+    let width=0
+    for(let v=-4;v<=4;v++){
+     const step=throughX?w:1,axis=throughX?1:w
+     width+=im.mask[i+v*step-11*axis]&im.mask[i+v*step+11*axis]
+    }
+    const radius=Math.max(2,Math.ceil(width*.58))
+    let dot=false
+    for(let dy=-2;dy<=2&&!dot;dy++)for(let dx=-2;dx<=2;dx++){
+     const k=i+dy*w+dx
+     if(!im.mask[k])continue
+     if(im.mask[k-radius*w-radius]&&im.mask[k-radius*w+radius]&&im.mask[k+radius*w-radius]&&im.mask[k+radius*w+radius])dot=true
+    }
+    if(dot)continue
+    for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){
+     const k=i+w*v+u
+     bits[k]&=throughX&&throughY?0:throughX?1:2
+    }
+   }
+  }
   let serial=0
   for(let i=0;i<bits.length;i++){
    if(!bits[i]||groups[i])continue
@@ -102,6 +145,50 @@ const Paper=(()=>{
   }))
  }
  // Look for widened ink bounded by two long, approximately collinear leads.
+ // A printed zigzag has five internal zero crossings and two straight leads.
+ // Localize on the bitmap alone. The neural classifier still checks each crop.
+ function printed(im){
+  const {w,h,mask}=im,found=[]
+  for(const hor of [true,false]){
+   const width=hor?w:h,height=hor?h:w
+   const ink=(x,y)=>mask[hor?x+y*w:y+x*w]
+   for(let y=8;y<height-8;y++){
+    const runs=[]
+    for(let x=0;x<width;x++){
+     if(!ink(x,y))continue
+     const a=x
+     while(x+1<width&&ink(x+1,y))x++
+     runs.push([a,x])
+    }
+    for(let j=0;j+6<runs.length;j++){
+     const a=runs[j],b=runs[j+6],start=a[1],end=b[0],step=(end-start)/6
+     if(step<3||step>32||start-a[0]<step*.65||b[1]-end<step*.65||y<step+2||y>=height-step-2)continue
+     let ok=true
+     for(let i=1;i<6;i++){
+      const [l,r]=runs[j+i]
+      if(r-l>step*.75||Math.abs((l+r)/2-start-i*step)>step*.36){ok=false;break}
+     }
+     if(!ok)continue
+     let score=0
+     for(const sign of [-1,1]){
+      let n=0
+      for(let i=0;i<6;i++){
+       const x=Math.round(start+(i+.5)*step),v=Math.round(y+sign*(i%2?1:-1)*step*.68)
+       if(ink(x,v)||ink(x+1,v)||ink(x-1,v))n++
+      }
+      score=Math.max(score,n)
+     }
+     if(score<5)continue
+     const l=Math.max(0,start-1),r=Math.min(width,end+2),t=Math.round(y-step-1),d=Math.round(y+step+1)
+     const box=hor?{x:l,y:t,w:r-l,h:d-t,axis:'x'}:{x:t,y:l,w:d-t,h:r-l,axis:'y'}
+     if(found.some(f=>Math.abs(f.x-box.x)<step&&Math.abs(f.y-box.y)<step))continue
+     if(predict(sample(im,box)).type==='resistor')found.push({...box,printed16:true})
+     if(found.length>=36)return found
+    }
+   }
+  }
+  return found
+ }
  function suggest(im){
   const candidates=locatePaper(im)
   if(candidates.length)return candidates
@@ -186,5 +273,5 @@ const Paper=(()=>{
   }
   return q
  }
- return {grayscale,sample,predict,traces,suggest,leads,build,kinds}
+ return {grayscale,sample,predict,traces,printed,suggest,leads,build,kinds}
 })()

@@ -795,6 +795,16 @@ body.full15 #focus15{display:inline-flex}
  body button[aria-pressed=true],body button.active,body #views button.active,body #tools button.active{outline:2px solid Highlight;outline-offset:-2px;text-decoration:underline}
  body button:focus-visible,body .tile:focus-visible{outline:2px dashed Highlight;outline-offset:-3px}
 }
+
+#context16{position:fixed;z-index:90;background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:0 9px 30px #0006;width:min(249px,96vw);max-height:95vh;overflow:auto;padding:4px;border-radius:4px}
+#context16 strong{display:block;padding:7px 9px;font-size:12px;color:var(--minor);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line)}
+#context16 button{justify-content:space-between;width:100%;height:34px;font-size:13px;font-weight:400}
+#context16 button:hover,#context16 button:focus-visible{background:var(--focus)}
+#context16 kbd{background:none;border:0;color:var(--minor)}
+#context16 [data-command=trash],#details .remove16{color:#ff998e}
+.light10 #context16 [data-command=trash],.light10 #details .remove16{color:#a32c22}
+#context16 [data-command=undo]{border-top:1px solid var(--line)}
+@media(pointer:coarse){#context16 button{height:41px}}
 </style>
 </head>
 <body>
@@ -802,16 +812,10 @@ body.full15 #focus15{display:inline-flex}
 <header>
  <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
  <rect x="2" y="2" width="124" height="124" rx="27" fill="#121c2c"/>
- <path fill="#20334a" d="M29 2H99Q126 2 126 29V36L2 102V29Q2 2 29 2Z"/>
- <path fill="#1a9fd9" d="M19 40L34 25H111L96 40H74L65 49V74L48 91V40Z"/>
- <path fill="#65e9f4" d="M17 38L32 23H109L94 38H70L63 45V71L48 86V38Z"/>
- <path fill="#efffff" d="M32 23H109L105 27H28Z"/>
- <path fill="#e86624" d="M34 107L51 90H86L97 79V71H76L91 56H112V86L91 107Z"/>
- <path fill="#ffad45" d="M31 104L48 87H84L94 77V68H73L88 53H109V83L88 104Z"/>
- <path fill="#ffce80" d="M31 104L48 87H84L80 91H48L35 104Z"/>
- <path fill="#65e9f4" d="M18 84V57L33 42V70Z"/>
- <circle cx="90" cy="61" r="9.6" fill="#fff4de"/>
- <circle cx="90" cy="61" r="4.6" fill="#152035"/>
+ <path fill="#f4f7fb" d="M18 42 40 20H108L94 34H46L32 48V80L46 94H82L96 80V70H79V56H110V86L88 108H40L18 86Z"/>
+ <path fill="#ff6538" d="M42 44H86L73 57H66V75H52V57H42Z"/>
+ <circle cx="59" cy="75" r="12" fill="#ff6538"/>
+ <circle cx="59" cy="75" r="5" fill="#121c2c"/>
 </svg>
 <span>TraceGarden<small>EDA</small></span></div>
  <div id="menu10"></div>
@@ -5277,6 +5281,7 @@ function addPart(d,target){
 }
 function removeSelected(){
  if(!selected)return;
+ if(project.wires.some(w=>w.routeLock&&(w.id===selected||[w.a,w.b].some(k=>k.startsWith(selected+':')))))throw Error('请先解除走线锁定。')
  if(wire()?.pair10||Traces.fixed(selected))throw Error('请先解除差分锁定。')
  commit(()=>{
   project.parts=project.parts.filter(p=>p.id!==selected);
@@ -5362,6 +5367,7 @@ function details(){
   html+='<div class="block"><h3>'+vNames[v]+'布局</h3>'+(v==='pcb'
     ?field('X · mm','x',((p.pcb.x-project.board.x)*.254).toFixed(4))+field('Y · mm','y',((project.board.y+project.board.h-p.pcb.y)*.254).toFixed(4))
     :field('X','x',p[v].x)+field('Y','y',p[v].y))+row('旋转',`<button data-do="rotate">${icon('rotate',16)} ${p[v].r}°</button>`)+'</div>';
+  html+='<button class="wide remove16" data-do="remove16">删除元件　Del</button>'
   if(d)html+=`<p class="muted">${esc(d.file)}<br>${esc(d.author)} · Fritzing contributors<br>CC BY-SA 3.0</p>`;
  }else if(w){
   html=`<div class="parttitle">导线 ${w.id}<small>${w.a} → ${w.b} · ${analysis.pinNet[w.a]}</small></div><h3>面包板线色</h3>${palette(w)}<div class="block">`+row('PCB 层',`<select data-field="layer"><option value="0">顶层</option><option value="1" ${w.layer?'selected':''}>底层</option></select>`)+row('折点',`<button data-do="straight">拉直 · ${w[v].length}</button>`)+'</div><p class="muted">双击导线添加折点，拖动圆点改变走向。</p>'
@@ -5378,6 +5384,7 @@ function details(){
    const x=v==='pcb'?(pt.x-project.board.x)*.254:pt.x,y=v==='pcb'?(project.board.y+project.board.h-pt.y)*.254:pt.y
    return row(String(i+1),'<code>'+Number(x.toFixed(4))+'　'+Number(y.toFixed(4))+'</code>')
   }).join('')+'</div>'
+  html+='<button class="wide remove16" data-do="remove16">删除导线　Del</button>'
   if(v==='pcb')html=Traces.info(w)+html
   if(v==='pcb'&&!w.pair10)html+='<button data-do="holdNet" class="wide">'+(w.routeLock?'解除网络锁定':'自动布线时锁定整网')+'</button>'+(w.routeLock?'':'<button data-do="reroute" class="wide">只重布这条线</button><button data-do="ripup" class="wide">拆线并保留网络</button>')
  }else{
@@ -5524,7 +5531,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.15.0 · 工作区指南',`<h3>器件与视图</h3><p>在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.16.0 · 工作区指南',`<h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
@@ -6976,6 +6983,49 @@ const Paper=(()=>{
  function traces(im,boxes){
   const {w,h}=im,bits=im.mask.slice(),groups=new Int32Array(bits.length),queue=new Int32Array(bits.length)
   for(const b of boxes)for(let y=b.y;y<b.y+b.h;y++)bits.fill(0,y*w+b.x,y*w+b.x+b.w)
+  if(boxes.some(b=>b.printed16)){
+   // Suppress glyphs, outlines and slanted symbol edges. At a bare T or
+   // crossing, avoid following a stroke into another symbol unless a dot is present.
+   const runs=new Uint8Array(bits.length)
+   const min=Math.max(7,Math.round(Math.max(w,h)*.007))
+   for(const hor of [true,false]){
+    const step=hor?1:w,len=hor?w:h
+    for(let j=0;j<(hor?h:w);j++){
+     const origin=hor?w*j:j
+     for(let i=0;i<len;i++){
+      if(!bits[origin+i*step])continue
+      const a=i
+      while(i+1<len&&bits[origin+(i+1)*step])i++
+      if(i-a+1>=min)for(let k=a;k<=i;k++)runs[origin+k*step]|=hor?1:2
+     }
+    }
+   }
+   bits.set(runs)
+   for(let y=12;y<h-12;y++)for(let x=12;x<w-12;x++){
+    const i=y*w+x
+    if(runs[i]!==3)continue
+    const throughX=(runs[i-5]&runs[i+5]&1),throughY=(runs[i-5*w]&runs[i+5*w]&2)
+    if(!throughX&&!throughY)continue
+    // Dots expand in both directions relative to the incoming line.
+    let width=0
+    for(let v=-4;v<=4;v++){
+     const step=throughX?w:1,axis=throughX?1:w
+     width+=im.mask[i+v*step-11*axis]&im.mask[i+v*step+11*axis]
+    }
+    const radius=Math.max(2,Math.ceil(width*.58))
+    let dot=false
+    for(let dy=-2;dy<=2&&!dot;dy++)for(let dx=-2;dx<=2;dx++){
+     const k=i+dy*w+dx
+     if(!im.mask[k])continue
+     if(im.mask[k-radius*w-radius]&&im.mask[k-radius*w+radius]&&im.mask[k+radius*w-radius]&&im.mask[k+radius*w+radius])dot=true
+    }
+    if(dot)continue
+    for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){
+     const k=i+w*v+u
+     bits[k]&=throughX&&throughY?0:throughX?1:2
+    }
+   }
+  }
   let serial=0
   for(let i=0;i<bits.length;i++){
    if(!bits[i]||groups[i])continue
@@ -7005,6 +7055,50 @@ const Paper=(()=>{
   }))
  }
  // Look for widened ink bounded by two long, approximately collinear leads.
+ // A printed zigzag has five internal zero crossings and two straight leads.
+ // Localize on the bitmap alone. The neural classifier still checks each crop.
+ function printed(im){
+  const {w,h,mask}=im,found=[]
+  for(const hor of [true,false]){
+   const width=hor?w:h,height=hor?h:w
+   const ink=(x,y)=>mask[hor?x+y*w:y+x*w]
+   for(let y=8;y<height-8;y++){
+    const runs=[]
+    for(let x=0;x<width;x++){
+     if(!ink(x,y))continue
+     const a=x
+     while(x+1<width&&ink(x+1,y))x++
+     runs.push([a,x])
+    }
+    for(let j=0;j+6<runs.length;j++){
+     const a=runs[j],b=runs[j+6],start=a[1],end=b[0],step=(end-start)/6
+     if(step<3||step>32||start-a[0]<step*.65||b[1]-end<step*.65||y<step+2||y>=height-step-2)continue
+     let ok=true
+     for(let i=1;i<6;i++){
+      const [l,r]=runs[j+i]
+      if(r-l>step*.75||Math.abs((l+r)/2-start-i*step)>step*.36){ok=false;break}
+     }
+     if(!ok)continue
+     let score=0
+     for(const sign of [-1,1]){
+      let n=0
+      for(let i=0;i<6;i++){
+       const x=Math.round(start+(i+.5)*step),v=Math.round(y+sign*(i%2?1:-1)*step*.68)
+       if(ink(x,v)||ink(x+1,v)||ink(x-1,v))n++
+      }
+      score=Math.max(score,n)
+     }
+     if(score<5)continue
+     const l=Math.max(0,start-1),r=Math.min(width,end+2),t=Math.round(y-step-1),d=Math.round(y+step+1)
+     const box=hor?{x:l,y:t,w:r-l,h:d-t,axis:'x'}:{x:t,y:l,w:d-t,h:r-l,axis:'y'}
+     if(found.some(f=>Math.abs(f.x-box.x)<step&&Math.abs(f.y-box.y)<step))continue
+     if(predict(sample(im,box)).type==='resistor')found.push({...box,printed16:true})
+     if(found.length>=36)return found
+    }
+   }
+  }
+  return found
+ }
  function suggest(im){
   const candidates=locatePaper(im)
   if(candidates.length)return candidates
@@ -7089,7 +7183,7 @@ const Paper=(()=>{
   }
   return q
  }
- return {grayscale,sample,predict,traces,suggest,leads,build,kinds}
+ return {grayscale,sample,predict,traces,printed,suggest,leads,build,kinds}
 })()
 
 </script>
@@ -7098,7 +7192,7 @@ function paperEditor(source,initial=[]){
  const im=Paper.grayscale(source),items=[]
  const labels={resistor:'电阻',led:'LED',capacitor:'电容',diode:'二极管',battery:'直流电源',switch:'开关',inductor:'电感',other:'需复核',chip:'集成电路',ground:'地',amp:'运放',bjt:'三极管'}
  modal('纸图　/　提取连接并转面包板',`<div class="instrument" id="panel10"><div id="tool11">
- <div class="buttons13"><button id="guess14">查找双端符号</button><button id="graph14">按笔迹重算网络</button><button id="clearPaper14">清空标记</button></div>
+ <div class="buttons13"><button id="guess14">查找双端符号</button><button id="printed16">定位印刷锯齿电阻</button><button id="graph14">按笔迹重算网络</button><button id="clearPaper14">清空标记</button></div>
  <div id="photoSheet14"><canvas id="paper14"></canvas></div>
  <small>可直接框选。横向从左到右，纵向从上到下。排除文字与交叉线，核对识别、极性并填写数值。同名网络会连接。仅支持双端器件，暂不识别文字或跨线桥。</small>
  <div id="results14"></div>
@@ -7151,6 +7245,11 @@ function paperEditor(source,initial=[]){
  }
  $('#graph14').onclick=trace
  $('#clearPaper14').onclick=()=>{items.length=0;edit()}
+ $('#printed16').onclick=()=>{
+  if(items.length){status.textContent='请先清空标记，避免覆盖手工修正。';return}
+  Paper.printed(im).forEach(append);trace()
+  status.textContent='定位到 '+items.length+' 个印刷电阻候选。仅跟踪直线，交叉点或器件轮廓可能误连。请核对网络与阻值并补齐其他器件。'
+ }
  $('#guess14').onclick=()=>{
   if(items.length){status.textContent='请先清空标记，避免覆盖手工修正。';return}
   Paper.suggest(im).forEach(append);trace()
@@ -25572,7 +25671,22 @@ async function act(k){
   pins:()=>modal('编辑 '+p.id+' 引脚','<p>按引脚编号修改名称，保留原有连线和编号。修改仅作用于该实例。</p>'+p.pins.map((name,i)=>'<label class="line"><span>'+(i+1)+'</span><input data-index="'+i+'" maxlength="90" value="'+esc(name)+'"></label>').join('')+'<button data-do="applyPins" class="wide primary">应用</button>'),
   applyPins:()=>commit(()=>{p.pins=Array.from(document.querySelectorAll('#content [data-index]'),(el,i)=>el.value.trim()||String(i+1))}),
   blank:()=>replace(blank()),demo1:()=>replace(demo(),'D1'),demo2:()=>replace(demo(2),'R2'),demo3:()=>replace(demo(3),'D1'),
-  copy:()=>p&&addPart(p,{x:p[activeView()].x+48,y:p[activeView()].y+64}),rotate:turn,trash:removeSelected,
+  copy:()=>{
+   if(!p||p.anchor14)return
+   if(view==='bb'&&p.dip14){addPart(p);return}
+   const a=p[activeView()]
+   for(const [dx,dy] of [[48,64],[-48,64],[48,-64],[-48,-64],[112,0],[-112,0],[0,160],[0,-160]]){
+    const pt={x:a.x+dx,y:a.y+dy}
+    if(project.parts.some(t=>Math.abs(t[activeView()].x-pt.x)<48&&Math.abs(t[activeView()].y-pt.y)<48))continue
+    if(view==='bb'&&project.breadboard){
+     const q=structuredClone(project)
+     q.parts.push({...p,id:newID('COPY'),bb:{...snap(pt,p),r:0}})
+     try{Benches.guard(project,q)}catch{continue}
+    }
+    addPart(p,pt);return
+   }
+   throw Error('附近没有合适的位置。请先腾出空间。')
+  },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
   mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
   run:()=>{
@@ -25757,6 +25871,7 @@ canvas.onpointermove=e=>{
  draw()
 };
 canvas.onpointerup=e=>{
+ if(e.button===2)return
  if(drag?.kind==='ink'&&touches.has(e.pointerId)){
   touches.delete(e.pointerId);try{Review.move(clientPt(e));Review.finish()}catch(err){failure(err)}return
  }
@@ -25766,7 +25881,79 @@ canvas.onpointerup=e=>{
  }
  touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
 canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(routeStart){cancelWire();tool='select';refresh()}if(drag)stopDrag(true)};
-canvas.oncontextmenu=e=>{e.preventDefault();cancelWire();tool='select';refresh()};
+// Right click targets the hit object, even when the previous selection was different.
+const context16=document.createElement('div')
+context16.id='context16';context16.hidden=true;context16.setAttribute('role','menu')
+document.body.appendChild(context16)
+function dismiss16(){context16.hidden=true}
+function menu16(x,y,id){
+ const p=project.parts.find(t=>t.id===id),w=project.wires.find(t=>t.id===id)
+ if(!p&&!w)id=''
+ selected=id;focusNet='';tool='select';refresh()
+ const items=[],add=(k,label,key='',disabled=false)=>items.push(`<button role="menuitem" data-command="${k}" ${disabled?'disabled':''}>${label}<kbd>${key}</kbd></button>`)
+ let title='画布'
+ if(p||w){
+  const links=p?project.wires.filter(l=>[l.a,l.b].some(s=>s.startsWith(id+':'))):[w]
+  const locked=links.some(l=>l.pair10||l.routeLock)
+  title=id+'　'+(p?p.name:w.a+' → '+w.b)
+  add('properties','属性')
+  if(p){
+   if(p.type==='switch')add('toggleSwitch',p.value?'断开开关':'闭合开关')
+   if(p.scope||p.generator)add('instruments','仪器设置')
+   add('rotate','旋转 90°','R',locked)
+   if(!p.anchor14)add('copy','复制元件','Ctrl+D')
+  }else{
+   if(view==='pcb'&&!w.pair10)add('holdNet',w.routeLock?'解除网络锁定':'锁定网络')
+   add('straight','拉直导线','',locked||!w[view].length)
+  }
+  add('trash',locked?'请先解除走线锁定':p?'删除元件'+(links.length?'及 '+links.length+' 根连线':''):'删除导线','Del',locked)
+ }else{
+  add('wire','开始接线','W');add('note','添加注释','T');add('fit','适合画布','0')
+ }
+ add('undo','撤销','Ctrl+Z',!historyPast.length)
+ add('redo','重做','Ctrl+Y',!historyNext.length)
+ context16.innerHTML='<strong>'+esc(title)+'</strong>'+items.join('')
+ context16.hidden=false
+ context16.style.left=Math.max(4,Math.min(x,innerWidth-context16.offsetWidth-5))+'px'
+ context16.style.top=Math.max(4,Math.min(y,innerHeight-context16.offsetHeight-5))+'px'
+ context16.querySelector('button:enabled').focus({preventScroll:true})
+ context16.onclick=e=>{
+  const k=e.target.closest('button:enabled')?.dataset.command
+  if(!k)return
+  dismiss16();canvas.focus({preventScroll:true})
+  if(selected!==id)return
+  if(k==='properties'){document.body.classList.remove('collapsed','parts');document.body.classList.add('inspect');$('#details').scrollTop=0;return}
+  runAction(k)
+ }
+}
+canvas.oncontextmenu=e=>{
+ e.preventDefault()
+ if(drag){stopDrag(true);return}
+ if(routeStart||tool!=='select'){cancelWire();tool='select';refresh();return}
+ const d=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]')?.dataset
+ const id=d?.pin?.split(':')[0]||d?.part||(d?.wire?Wiring.nearestWire(d.wire,clientPt(e)):d?.bend!==undefined?selected:'')
+ menu16(e.clientX,e.clientY,id)
+}
+document.addEventListener('pointerdown',e=>{if(!context16.contains(e.target))dismiss16()},true)
+window.addEventListener('blur',dismiss16)
+window.addEventListener('resize',dismiss16)
+document.addEventListener('wheel',e=>{if(!context16.contains(e.target))dismiss16()},true)
+document.addEventListener('keydown',e=>{
+ if(context16.hidden){
+  if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&!$('#modal').open&&view!=='code'&&!e.target.closest('input,textarea,select')){
+   e.preventDefault();e.stopPropagation()
+   const r=canvas.getBoundingClientRect();menu16(r.x+r.width/2,r.y+r.height/2,selected)
+  }
+  return
+ }
+ if(e.key==='Escape'||e.key==='Tab'){dismiss16();canvas.focus();e.preventDefault();e.stopPropagation();return}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){
+  const a=[...context16.querySelectorAll('button:enabled')]
+  a[(a.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)+a.length)%a.length].focus()
+  e.preventDefault();e.stopPropagation();return
+ }
+ if(!['Enter',' '].includes(e.key))dismiss16()
+},true)
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017),clientPt(e))},{passive:false});
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;

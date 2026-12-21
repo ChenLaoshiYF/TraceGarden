@@ -2,7 +2,7 @@ function paperEditor(source,initial=[]){
  const im=Paper.grayscale(source),items=[]
  const labels={resistor:'电阻',led:'LED',capacitor:'电容',diode:'二极管',battery:'直流电源',switch:'开关',inductor:'电感',other:'需复核',chip:'集成电路',ground:'地',amp:'运放',bjt:'三极管'}
  modal('纸图　/　提取连接并转面包板',`<div class="instrument" id="panel10"><div id="tool11">
- <div class="buttons13"><button id="guess14">查找双端符号</button><button id="graph14">按笔迹重算网络</button><button id="clearPaper14">清空标记</button></div>
+ <div class="buttons13"><button id="guess14">查找双端符号</button><button id="printed16">定位印刷锯齿电阻</button><button id="graph14">按笔迹重算网络</button><button id="clearPaper14">清空标记</button></div>
  <div id="photoSheet14"><canvas id="paper14"></canvas></div>
  <small>可直接框选。横向从左到右，纵向从上到下。排除文字与交叉线，核对识别、极性并填写数值。同名网络会连接。仅支持双端器件，暂不识别文字或跨线桥。</small>
  <div id="results14"></div>
@@ -55,6 +55,11 @@ function paperEditor(source,initial=[]){
  }
  $('#graph14').onclick=trace
  $('#clearPaper14').onclick=()=>{items.length=0;edit()}
+ $('#printed16').onclick=()=>{
+  if(items.length){status.textContent='请先清空标记，避免覆盖手工修正。';return}
+  Paper.printed(im).forEach(append);trace()
+  status.textContent='定位到 '+items.length+' 个印刷电阻候选。仅跟踪直线，交叉点或器件轮廓可能误连。请核对网络与阻值并补齐其他器件。'
+ }
  $('#guess14').onclick=()=>{
   if(items.length){status.textContent='请先清空标记，避免覆盖手工修正。';return}
   Paper.suggest(im).forEach(append);trace()

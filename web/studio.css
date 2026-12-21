@@ -199,3 +199,13 @@ body.full15 #focus15{display:inline-flex}
  body button[aria-pressed=true],body button.active,body #views button.active,body #tools button.active{outline:2px solid Highlight;outline-offset:-2px;text-decoration:underline}
  body button:focus-visible,body .tile:focus-visible{outline:2px dashed Highlight;outline-offset:-3px}
 }
+
+#context16{position:fixed;z-index:90;background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:0 9px 30px #0006;width:min(249px,96vw);max-height:95vh;overflow:auto;padding:4px;border-radius:4px}
+#context16 strong{display:block;padding:7px 9px;font-size:12px;color:var(--minor);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line)}
+#context16 button{justify-content:space-between;width:100%;height:34px;font-size:13px;font-weight:400}
+#context16 button:hover,#context16 button:focus-visible{background:var(--focus)}
+#context16 kbd{background:none;border:0;color:var(--minor)}
+#context16 [data-command=trash],#details .remove16{color:#ff998e}
+.light10 #context16 [data-command=trash],.light10 #details .remove16{color:#a32c22}
+#context16 [data-command=undo]{border-top:1px solid var(--line)}
+@media(pointer:coarse){#context16 button{height:41px}}

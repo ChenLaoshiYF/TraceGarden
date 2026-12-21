@@ -1,20 +1,26 @@
 # TraceGarden · 迹光 EDA
 
-**0.15.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.16.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.15-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.15-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.15-Android.apk?raw=true)　·　[版本验收](docs/15.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.16-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.15.0 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/c97d430ea2bc903b999e99f9d077ec991a21d030/packages/TraceGarden-0.15-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.16-Android.apk?raw=true)　·　[版本验收](docs/16.md)　·　[格式支持](docs/formats.md)
+
+## 直接编辑
+
+右键元件、引脚或导线，菜单会显示删除范围。可用 Ctrl+Z 恢复。键盘用 Shift+F10，触屏用属性栏底部的删除按钮。正在接线时，右键先取消接线。见 [鼠标操作与 42 份 PDF 复测](docs/16.md)。
+
+![右键删除与关联连线数](docs/images/context16.png)
 
 ## 工作区与实物核对
 
 打开「双色指示灯」，点选元件切换实物、符号和焊盘。手选跳线孔默认固定，点选跳线可解锁。按 F8 收起或恢复面板。PCB 底栏可切换装配预览，示波器可查看 X–Y 图与波峰因数。[界面、测量与已知限制](docs/15.md)
 
-![迹光工程工作区](docs/images/bb15.png)
+[上一版工作区](docs/images/bb15.png)
 
 ## 插接与测量
 
 在「布线 → 单片机与开发板」按型号或引脚搜索。提供 23 个控制器条目，支持 GPIO 外接负载试算。面包板可拼装，针脚和跳线分孔，插孔清单可导出。纸图可以在人工核对后生成面包板，暂不支持自动完整还原。参见[实测和边界](docs/14.md)与[原版命令差异](docs/fritzing-audit.md)。
 
-[下载单片机练习包](packages/TraceGarden-0.15-MCU.zip?raw=true)　·　[按型号选择单个工程](examples/controllers/README.md)　·　[1,000 条改进目标与已核对细节](docs/improvements.md)
+[下载单片机练习包](packages/TraceGarden-0.16-MCU.zip?raw=true)　·　[按型号选择单个工程](examples/controllers/README.md)　·　[1,000 条改进目标与已核对细节](docs/improvements.md)
 
 ![测量工程](docs/images/meter15.png)
 

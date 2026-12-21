@@ -38,7 +38,7 @@ with ZipFile(apk) as z:
             module=module.replace('(project.busRoutes??={})','(project.busRoutes = project.busRoutes ?? {})')
         assert module in editor,name
 assert len(set(re.findall(r'^- \[[ x]\] (\d+)',(root/'docs/ideas.md').read_text('utf8'),re.M)))==150
-with ZipFile(root/'packages/TraceGarden-0.15-MCU.zip') as projects:
+with ZipFile(root/'packages/TraceGarden-0.16-MCU.zip') as projects:
     fixtures=root/'examples/controllers'
     assert len(list(fixtures.glob('*.tgarden')))==23
     assert len(projects.namelist())==25
