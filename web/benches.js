@@ -37,8 +37,17 @@ const Benches=(()=>{
   list.forEach((b,i)=>{
    const [,cols,rail]=sizes[b.kind],f=frame(b),id='B'+(i+1),y0=f.y
    frames.push(f)
-   let s=rect(f.x,y0+4,f.w,f.h,10,'#aab4b7','filter="url(#shadow)"')+rect(f.x,y0,f.w,f.h,10,'url(#base)','stroke="#b4c0c6"')
-   s+=label(f.x+19,y0+14,id,10,'#45606f')
+   let s=rect(f.x,y0+5,f.w,f.h,5,'#636762','filter="url(#shadow)"')+
+    rect(f.x,y0+3,f.w,f.h,5,'#acaca8')+rect(f.x,y0,f.w,f.h,5,'url(#base)','stroke="#c6c7c3"')+
+    rect(f.x+1.15,y0+.9,f.w-2.3,f.h-2,4,'none','stroke="#fff" stroke-opacity=".83"')
+   if(cols&&rail)for(const y of [b.y+125,b.y+347])s+=rect(f.x+1,y-2,f.w-2,4,.7,'url(#board15)')
+   for(const t of [f.x+6,f.x+f.w-6]){
+    for(const sign of [-1,1]){
+     const y=y0+f.h/2+sign*f.h*.215
+     s+=rect(t-2,y-5,4,10,1.1,'#fbfbf6')+rect(t-2,y-5.8,4,10,1.1,'#b8b8b2')+rect(t-1.3,y-5,2.6,8,1,'#9c9d98')
+    }
+   }
+   s+=label(f.x+18,y0+13,id,9,'#6c726d')
    function insert(col,row,x,y,bus){
     const name=id+'.'+row+col,group=id+'/'+bus
     const c={x:x+b.x,y:y+b.y,group,name,col,row,index:i}
@@ -48,11 +57,12 @@ const Benches=(()=>{
    }
    if(cols){
     const w=f.w-4
-    s+=rect(f.x+2,b.y+223,w,23,3,'#fff')+rect(f.x+2,b.y+223,w,20,3,'#c5ced1')+rect(f.x+3,b.y+226,w-2,17,3,'#dde3e6')
-    for(const x of [f.x+22,f.x+f.w-22])rows.forEach((y,j)=>s+=label(x,b.y+y+3,'ABCDEFGHIJ'[j],10,'#526775'))
+    s+=rect(f.x+2,b.y+224,w,24,1,'#fff')+rect(f.x+2,b.y+224,w,22,1,'url(#channel15)')
+    for(let j=0;j<cols;j+=5)s+=rect(b.x+166+j*16,b.y+225,4,20,.65,'#f9f8f445')+rect(b.x+165+j*16,b.y+225,1,20,.25,'#41433c29')
+    for(const x of [f.x+22,f.x+f.w-22])rows.forEach((y,j)=>s+=label(x,b.y+y+3,'ABCDEFGHIJ'[j],9,'#575958'))
     for(let j=0;j<cols;j++){
      const x=168+j*16
-     if(!j||j===cols-1||(j+1)%5===0)for(const y of [138,341])s+=label(b.x+x,b.y+y,j+1,9,'#4a606b')
+     if(!j||j===cols-1||(j+1)%5===0)for(const y of [138,341])s+=label(b.x+x,b.y+y,j+1,9,'#595c59')
      rows.forEach((y,k)=>insert(j+1,'ABCDEFGHIJ'[k],x,y,(k<5?'A':'F')+(j+1)))
     }
    }
@@ -60,7 +70,7 @@ const Benches=(()=>{
     const split=b.cuts.includes(y),gap=b.kind==='legacy'?0:1
     const x0=168+Math.floor(((cols||59)-rail-gap*Math.floor((rail-1)/5))/2)*16
     const x=j=>x0+16*(j+gap*Math.floor(j/5))
-    const c=k%2?'#3579c6':'#d84a42',half=Math.floor(rail/2)
+    const c=k%2?'#22649e':'#c72c22',half=Math.floor(rail/2)
     const yt=b.y+y+(k%2?11:-11),lo=b.x+x(0)-8,hi=b.x+x(rail-1)+8
     const mid=b.x+(x(half-1)+x(half))/2
     s+=path('M'+lo+' '+yt+(split?'H'+(mid-8)+' M'+(mid+8)+' '+yt:'')+'H'+hi,c,1.7)
@@ -129,12 +139,18 @@ const Benches=(()=>{
    ends.set(w.id,pair)
    if(!q.breadboard)continue
    for(const end of ['a','b']){
-    const h=socketFor(w[end])
-    if(!h)continue
-    const manual=a.names.get(w.seat14?.[end])
-    if(manual&&manual.group===h.group&&!used.has(manual.name)&&!blocked.has(manual.name)){
-     used.set(manual.name,w.id);pair[end]=manual
-    }else pending.push({w,end,h,pair})
+    const h=socketFor(w[end]),name=w.seat14?.[end]
+    if(!name){if(h)pending.push({w,end,h,pair});continue}
+    const manual=a.names.get(name)
+    if(manual&&manual.group===h?.group&&!used.has(name)&&!blocked.has(name)){
+     used.set(name,w.id);pair[end]=manual
+    }else{
+     // Never rewrite an explicitly chosen physical contact. Keep the electrical
+     // edge available for repair even if an old file has a conflicting part.
+     const why=!manual?'已不存在':manual.group!==h?.group?'与引脚不在同一铜条':used.has(name)?'被 '+used.get(name)+' 占用':'被外壳遮挡'
+     pair[end]=null
+     issues.push({level:'error',id:w.id,message:w.id+' 固定插孔 '+name+' '+why+'。请移动器件，或在跳线属性中解除固定。'})
+    }
    }
   }
   function free(h,target){

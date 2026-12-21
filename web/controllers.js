@@ -53,18 +53,28 @@ const Controllers=(()=>{
   const pts=pins(p,'bb'),w=p.pins.length*8,h=(p.header14||p.dip14)*8
   const chip=!!p.dip14,ink=chip?'#d0d3d2':'#e1ede5'
   let out=rect(-w/2,chip?-h+7:-h-8,w,chip?2*h-14:2*h+16,chip?3:6,chip?'url(#carbon)':p.mcu14==='Espressif'?'#22313d':'#166346','stroke="#1a2427"')
-  if(chip){
+  const housing='dip'+p.pins.length+'_'+p.dip14
+  if(chip&&available15(housing)){
+   out=material15(housing,w+6,2*h+8)+label(0,2,p.name,Math.min(11,w/p.name.length*1.29),'#dddcd4')
+  }else if(chip){
    out+=dot(-w/2+7,h-11,2.4,'#15191c','stroke="#606265"')+path('M'+(-w/2)+' -6a6 6 0 0 1 0 12','#111b20',2)+label(0,4,p.name,Math.min(11,w/p.name.length*1.28),ink)
   }else{
-   out+=rect(-w/2-5,-24,42,48,4,'url(#steel)')+rect(-w/2-6,-18,6,36,2,'#354150')+
+   if(available15('qfn')){
+    for(let i=0;i<9;i++)for(const sign of [-1,1]){
+     out+=path('M'+(sign*(8+16*i))+' '+(-h)+'v'+(12+(i%4)*3)+'l'+(-sign*12)+' 12v8','#85caa32e',1.4)
+     out+=rect(-w/2+53+i*8,sign*18,5,10,.45,'url(#steel)')+rect(-w/2+53+i*8,sign*18+2,5,6,.4,i%2?'#b8a583':'#2c3336')
+    }
+    out+=material15('usbb',48,46,-w/2+16)+material15('qfn',62,62)+label(0,3,p.mcu14,7.8,ink)+
+     rect(w/2-80,-15,32,29,2,'url(#steel)')+dot(w/2-64,0,11,'url(#carbon)')+label(0,37,p.name,8.5,ink)
+   }else out+=rect(-w/2-5,-24,42,48,4,'url(#steel)')+rect(-w/2-6,-18,6,36,2,'#354150')+
     rect(-30,-25,60,50,2,'url(#carbon)')+dot(-23,-17,3,'#0e151a')+
     label(0,4,p.mcu14,9,'#d5dfe1')+rect(49,-17,30,33,2,'url(#steel)')+rect(54,-12,20,22,2,'#303437')+
     label(0,37,p.name,9,ink)
-   for(let i=0;i<8;i++)for(const s of [-1,1])out+=rect(s*35-4,-20+i*5.4,9,3,1,'url(#steel)')
+   if(!available15('qfn'))for(let i=0;i<8;i++)for(const s of [-1,1])out+=rect(s*35-4,-20+i*5.4,9,3,1,'url(#steel)')
   }
   pts.forEach(({x,y},i)=>{
    if(chip){
-    out+=rect(x-3,y>0?y-9:y,6,10,1,'url(#steel)')
+    if(!available15(housing))out+=rect(x-3,y>0?y-9:y,6,10,1,'url(#steel)')
     if(p.dip14>=6)out+=label(x,y>0?y-18:y+18,i+1,7,'#afb8bd')
    }
    else out+=dot(x,y,5.3,'#ccad72')+dot(x,y,3.3,'#233338')+label(x,y+(y>0?-10:15),p.pins[i].replace(/\/.*/,'').slice(0,4),6.5,ink)

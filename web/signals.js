@@ -328,7 +328,7 @@ const Signals=(()=>{
    <details><summary>叠加仪器实测数据</summary><p id="format6"></p><textarea rows="4" id="paste6" aria-label="CSV 数据"></textarea><div class="iband"><button id="attach6">叠加 CSV</button><button id="remove6">清除实测</button></div></details>
   </div>`)
   const root=$('#scope'),pick=$('#mode6'),probe=$('#probe6'),slider=$('#cursor6'),screen=$('#screen6'),note=$('#notice6')
-  let rows=[],extra=[],mode,log,same,header,timer
+  let rows=[],extra=[],mode,log,same,header,timer,xy=false
   const val=id=>$('#'+id).valueAsNumber
   const stop=()=>{clearInterval(timer);timer=null;root.querySelector('#play6').textContent='播放'}
   $('#modal').addEventListener('close',()=>{if(!root.isConnected||!$('#modal').open)stop()},{once:true})
@@ -341,7 +341,7 @@ const Signals=(()=>{
    extra=[];$('#paste6').value=''
    probe.hidden=mode==='z'||mode==='timer'
    $('#demoGen7').hidden=mode!=='scope'
-   $('#channels7').innerHTML='';$('#stats7').textContent=''
+   xy=false;$('#scope details').hidden=false;$('#channels7').innerHTML='';$('#stats7').textContent=''
    const pin=mode==='pulse'&&scope?analysis.pinNet[scope.id+':1']:target?analysis.pinNet[target.id+(target.opamp?':4':target.type==='capacitor'?':0':':1')]:''
    probe.innerHTML=mode==='temp'?options(Object.keys(analysis.readings).map(id=>[id,id+' · '+q.parts.find(p=>p.id===id)?.name]),selected):options(analysis.nets.map(n=>[n.id,n.id+' · '+n.pins.slice(0,3).join(' ')]),pin)
    const range=['scope','timer','pulse'].includes(mode)?[]:mode==='temp'?[['low6','起点 °C',-20],['high6','终点 °C',85],['ppm6','电阻 ppm/°C',100],['mv6','二极管 mV/°C',-2]]:
@@ -354,6 +354,8 @@ const Signals=(()=>{
     probe.innerHTML=options(analysis.nets.map(n=>[n.id,'CH1  '+n.id+' · '+n.pins.slice(0,2).join(' ')]),scope?pinNet(scope,1):pinNet(src,0))
     $('#channels7').innerHTML='<label>CH2 <select id="second7">'+netOptions(scope?pinNet(scope,2):pin)+'</select></label>'+
      '<label>COM <select id="com7">'+netOptions(scope?pinNet(scope,0):pinNet(src,1))+'</select></label>'+
+     '<select aria-label="横轴模式" id="axes15"><option value="yt">Y–T　时域</option><option value="xy">X–Y　李萨如图</option></select>'+
+     '<select aria-label="直流分量" id="couple15"><option value="dc">DC　保留偏置</option><option value="ac">AC　减去末周期均值</option></select>'+
      '<button id="saveGen7">保存到 '+esc(src?.id||'信号源')+'</button>'
     $('#settings6').innerHTML='<label>激励波形<select id="shape7">'+options([['sine','正弦'],['square','方波'],['triangle','三角'],['ramp','锯齿']],g.shape)+'</select></label>'+
      fields([['hz7','频率 Hz',g.hz],['amplitude7','峰值 V',g.amplitude],['offset7','偏置 V',g.offset],['duty7','占空比 %',g.duty],['phase7','相位 °',g.phase],['cycles7','显示周期',4]])
@@ -383,7 +385,18 @@ const Signals=(()=>{
      const g=generator()
      $('#duty7').disabled=g.shape!=='square'
      rows=trace(q,probe.value,$('#second7').value,$('#com7').value,g,val('cycles7'))
-     $('#stats7').textContent=unit(val('cycles7')/(8*g.hz),'s')+'/格　末周期　'+summary(rows).map((s,i)=>'CH'+(i+1)+'  '+unit(s.pp,'V')+'pp  '+unit(s.rms,'V')+' RMS').join('　│　')
+     xy=$('#axes15').value==='xy'
+     const removeDC=$('#couple15').value==='ac'
+     $('#scope details').hidden=xy||removeDC
+     if(removeDC){
+      const last=rows.slice(-200),means=[1,2].map(j=>last.reduce((s,r)=>s+r[j],0)/last.length)
+      rows=rows.map(([t,u,v])=>[t,u-means[0],v-means[1]])
+     }
+     const head=xy?'X = CH1　Y = CH2':unit(val('cycles7')/(8*g.hz),'s')+'/格'
+     $('#stats7').textContent=head+'　末周期　'+summary(rows).map((s,i)=>{
+      const peak=Math.max(...rows.slice(-200).map(r=>Math.abs(r[i+1])))
+      return 'CH'+(i+1)+'  '+unit(s.pp,'V')+'pp  '+unit(s.rms,'V')+' RMS  波峰因数 '+(s.rms?fmt(peak/s.rms):'—')
+     }).join('　│　')+(removeDC?'　已去直流，CSV 使用显示数据':'')
     }else if(mode==='timer'){
      const model=astable(q)
      rows=model.rows
@@ -397,8 +410,38 @@ const Signals=(()=>{
     plot()
    }catch(e){rows=[];screen.hidden=true;$('#csv6').disabled=true;note.textContent=e.message}
   }
+  function plotXY(){
+   const x=500,y=187,span=Math.max(.000001,...rows.flatMap(r=>[Math.abs(r[1]),Math.abs(r[2])]))
+   const map=r=>[x+r[1]*155/span,y-r[2]*155/span],pts=rows.map(map)
+   const grid=seq(11,j=>{
+    const v=(j-5)*31
+    return `<path d="M${x+v} 32v310M345 ${y+v}h310" stroke="${v?'#263d4e':'#688495'}"/>`
+   }).join('')
+   $('#plot6').innerHTML=`<svg viewBox="0 0 1000 374" aria-label="CH1 对 CH2 李萨如图">
+    ${grid}<g font-size="17"><text x="682" y="192" fill="#55ded8">CH1　±${unit(span,'V')}</text>
+    <text x="500" y="22" text-anchor="middle" fill="#ffbf56">CH2　±${unit(span,'V')}</text></g>
+    <polyline fill="none" stroke="#7ae1c4" stroke-width="1.5" points="${pts.map(r=>r.join(',')).join(' ')}"/>
+    <circle id="spot15" r="5" fill="#f2b341" stroke="#fff"/></svg>`
+   const cursor=()=>{
+    const i=+slider.value,[t,u,v]=rows[i],[xx,yy]=pts[i]
+    $('#spot15').setAttribute('cx',xx);$('#spot15').setAttribute('cy',yy)
+    $('#meter6').innerHTML=`<b>${unit(t,'s')}</b><span>CH1　${unit(u,'V')}</span><span>CH2　${unit(v,'V')}</span>`
+   }
+   slider.oninput=cursor;cursor()
+   const svg=$('#plot6 svg')
+   function move(e){
+    const q=svg.createSVGPoint()
+    q.x=e.clientX;q.y=e.clientY
+    const target=q.matrixTransform(svg.getScreenCTM().inverse())
+    const d=i=>Math.hypot(pts[i][0]-target.x,pts[i][1]-target.y)
+    slider.value=pts.reduce((j,_,i)=>d(i)<d(j)?i:j,0);cursor()
+   }
+   svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);move(e)}
+   svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)}
+  }
   function plot(){
-   const m=modes[mode],lo=rows[0][0],hi=rows.at(-1)[0],over=extra.filter(r=>r[0]>=lo&&r[0]<=hi)
+   if(xy){plotXY();return}
+   const m=modes[mode],lo=rows[0][0],hi=rows.at(-1)[0],over=$('#scope details').hidden?[]:extra.filter(r=>r[0]>=lo&&r[0]<=hi)
    const axis=x=>log?Math.log10(x):x,sy=x=>mode==='z'?Math.log10(Math.max(1e-12,x)):x
    const x=t=>90+820*(axis(t)-axis(lo))/(axis(hi)-axis(lo))
    const a=[...rows,...over].map(r=>sy(r[1])),b=rows.map(r=>sy(r[2]))
@@ -409,9 +452,11 @@ const Signals=(()=>{
    }
    const L=scale(same?a.concat(b):a),R=same?L:scale(b)
    const line=(data,j,s,color)=>`<polyline fill="none" stroke="${color}" stroke-width="2" points="${data.map(r=>fmt(x(r[0]))+','+fmt(s.y(r[j]))).join(' ')}"/>`
+   const ticks=seq(41,i=>'M'+(90+20.5*i)+' 177v'+(i%5?3:6)).join('')+seq(31,i=>'M500 '+(24+i*10.2)+'h'+(i%5?3:6)).join('')
+   const reticle=`<defs><pattern id="reticle15" width="20.5" height="10.2" x="90" y="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".72" fill="#395268"/></pattern></defs><rect x="90" y="24" width="820" height="306" fill="url(#reticle15)"/><path d="M90 177H910M500 24V330${ticks}" fill="none" stroke="#63788b"/>`
    const labels=seq(7,i=>`<path d="M90 ${330-i*51}h820"/><text x="80" y="${335-i*51}" text-anchor="end" fill="#55ded8">${L.t(i)}</text><text x="920" y="${335-i*51}" fill="#ffbf56">${same?'':R.t(i)}</text>`).join('')
     +seq(9,i=>`<path d="M${90+i*102.5} 24v306"/><text x="${90+i*102.5}" y="356" text-anchor="middle" fill="#b2c4da">${unit(log?lo*(hi/lo)**(i/8):lo+(hi-lo)*i/8,m[1])}</text>`).join('')
-   $('#plot6').innerHTML=`<svg viewBox="0 0 1000 374" aria-label="${m[0]}曲线"><g>${labels}</g>${line(rows,1,L,'#55ded8')}${line(rows,2,R,'#ffbf56')}${line(over,1,L,'#fb91cb')}<g id="pointer6"><path stroke="#d2e0ef" stroke-dasharray="5 6" d="M0 24v306"/><circle fill="#55ded8" r="5"/><circle fill="#ffbf56" r="5"/></g></svg>`
+   $('#plot6').innerHTML=`<svg viewBox="0 0 1000 374" aria-label="${m[0]}曲线"><g>${labels}</g>${reticle}${line(rows,1,L,'#55ded8')}${line(rows,2,R,'#ffbf56')}${line(over,1,L,'#fb91cb')}<g id="pointer6"><path stroke="#d2e0ef" stroke-dasharray="5 6" d="M0 24v306"/><circle fill="#55ded8" r="5"/><circle fill="#ffbf56" r="5"/></g></svg>`
    function cursor(){
     const [v,u,w]=rows[+slider.value],g=$('#pointer6')
     g.setAttribute('transform','translate('+x(v)+' 0)')

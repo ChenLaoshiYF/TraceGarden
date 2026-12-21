@@ -49,7 +49,7 @@ function openDesk(){
      $('#stepArt').innerHTML=picture
     }finally{pins=previous}
    }
-   on('step',drawStep,'oninput');on('stepSvg',()=>report('assembly-'+val('step'),picture));drawStep()
+   on('step',drawStep,'oninput');on('stepSvg',()=>report('assembly-'+val('step'),picture.replace('</svg>','<defs>'+embedded15(picture)+'</defs></svg>')));drawStep()
   }
   on('makeList',calculate);calculate()
  }

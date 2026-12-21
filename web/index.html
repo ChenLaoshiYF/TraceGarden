@@ -8,12 +8,13 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs id="models15"><!--MODELS--></defs></svg>
 <header>
  <div class="brand"><!--MARK--><span>TraceGarden<small>EDA</small></span></div>
  <div id="menu10"></div>
  <button id="file" data-do="menu"><span id="title"></span><i data-icon="down"></i></button>
 
- <div id="headtools"><button title="打开工程 Ctrl O" data-do="open"><i data-icon="folder"></i></button><button title="本地 AI 与设计工具" data-do="lab">AI <span>工具</span></button><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="run" data-do="run"></button></div>
+ <div id="headtools"><button id="finder15" data-do="commands10" title="查找命令"><i data-icon="search"></i>查找命令<kbd>Ctrl K</kbd></button><button title="打开工程 Ctrl O" data-do="open"><i data-icon="folder"></i></button><button title="本地 AI 与设计工具" data-do="lab"><i data-icon="lab15"></i><span>本地 AI</span></button><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="run" data-do="run"></button></div>
 </header>
 <div id="ribbon">
  <nav id="views"></nav>
@@ -24,7 +25,7 @@
   <button data-do="desk"><i data-icon="grid"></i>工程分析</button>
   <button data-do="check"><i data-icon="check"></i>检查</button>
   <button data-do="bom"><i data-icon="list"></i>物料</button>
-  <button data-do="sweep">参数扫描</button>
+  <button data-do="sweep"><i data-icon="tune15"></i>参数扫描</button>
  </div>
 </div>
 <div id="fly10" hidden></div>
@@ -38,13 +39,13 @@
  <div data-dock="left" class="grip10"></div><div data-dock="right" class="grip10"></div>
  <section id="stage">
  <svg xmlns="http://www.w3.org/2000/svg" id="canvas" tabindex="0" aria-label="电路设计画布"></svg>
- <div id="tools" class="strip"></div>
+ <div id="measureX15" class="rule15" hidden></div><div id="measureY15" class="rule15" hidden></div><div id="tools" class="strip"></div>
  <div id="lower"><div class="strip" id="zoombar"></div><button id="quickRoute" data-do="route" hidden>自动布线</button><div id="hint"></div></div>
- <div id="codepane" hidden><div class="panelhead"><b>sketch.ino</b><button data-do="programs">示例代码</button><button data-do="ino">导出 .ino</button></div><textarea id="editor" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div>
+ <div id="codepane" hidden><div class="panelhead"><b>sketch.ino</b><button data-do="programs">示例代码</button><button data-do="ino">导出 .ino</button></div><div id="source15"><pre id="numbers15" aria-hidden="true"></pre><pre id="syntax15" aria-hidden="true"></pre><textarea wrap="off" id="editor" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div><div id="status15"><span id="position15"></span><span>UTF-8　 Arduino C++</span></div></div>
  </section>
  <aside id="library">
- <div class="panelhead"><h2>元件库</h2><button style="margin-left:auto;margin-right:6px" data-do="bins" title="Fritzing 元件箱"><i data-icon="box"></i></button><button data-do="newpart" title="新建自定义元件"><i data-icon="plus"></i></button></div>
- <label id="find"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索 / pin:接地 / pins:4-8" title="按名称搜索，或输入 pin:复位、pins:4-8" autocomplete="off"><kbd>/</kbd></label>
+ <div class="panelhead"><h2>元件库</h2><button id="density15"></button><button data-do="mcu14" title="单片机与开发板"><i data-icon="parts15"></i></button><button data-do="bins" title="Fritzing 元件箱"><i data-icon="box"></i></button><button data-do="newpart" title="新建自定义元件"><i data-icon="plus"></i></button></div>
+ <label id="find"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索器件、型号或引脚" title="按名称搜索，或输入 pin:复位、pins:4-8" autocomplete="off"><kbd>/</kbd></label>
  <div class="seg" id="categories"></div>
  <div id="groups7"></div><div class="scroll" id="catalog"></div>
  <div class="bottom"><button data-do="open"><i data-icon="folder"></i>打开工程 / 导入元件</button></div>

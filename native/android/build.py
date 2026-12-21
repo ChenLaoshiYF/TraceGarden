@@ -30,7 +30,7 @@ def main():
     p.add_argument("--r8",type=Path,help="Optional standalone R8 jar for newer JDKs")
     p.add_argument("--editor",type=Path,default=HERE.parents[2]/"TraceGarden.html")
     p.add_argument("--wasm",type=Path,help="Optional Wasm with compact relocation encodings for old WebViews")
-    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.14-Android.apk")
+    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.15-Android.apk")
     p.add_argument("--work",type=Path,required=True,help="Private build directory, outside the source tree.")
     args = p.parse_args()
     if not args.sdk or not args.jdk:
@@ -77,6 +77,15 @@ def main():
   dialog[open] { position:fixed; top:50%!important; left:50%; bottom:auto; right:auto;
     margin:0; transform:translate(-50%,-50%); max-height:90vh; overflow:auto }
   #popup { width: min(340px, 84vw); max-width:calc(100vw - 40px) }
+  /* WebView 83 ignores :is(), inset and gap on flex rows. */
+  body #stage #tools #tune10,body #stage #tools #push10,body #stage #tools [data-do=repeatWire] {
+    flex:none; width:auto; min-width:42px; padding:0 8px; font-size:12px; margin:0 2px }
+  body #stage #tools select { flex:none; margin:0 4px }
+  #source15>pre,#source15 #editor { top:0;left:55px;right:0;bottom:0 }
+  body.full15:not(.collapsed) #stage,body.full15 #stage { top:0;left:0;right:0;bottom:0 }
+  #modal:not(.cad11) input:not([type=range]),#modal:not(.cad11) select,#modal:not(.cad11) textarea {
+    background:#fff;color:var(--ink);border-color:#b7c6d2 }
+  #modal.pick15 #content>#searchTask15{background:var(--field);color:var(--text)}
 }
 </style>""",1)
     # Chromium before 95 refuses synchronous Wasm compilation over 4 KiB

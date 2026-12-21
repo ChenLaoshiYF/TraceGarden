@@ -8,7 +8,7 @@ function stored(k,otherwise){
 function storeLocal(k,v){try{localStorage.setItem(storeKey+k,JSON.stringify(v));return true}catch{return false}}
 function show(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3200)}
 function modal(title,content){
- $('#modal').classList.toggle('cad11',content.includes('id="panel10"'));$('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));if(!$('#modal').open)$('#modal').showModal();$('#content').scrollTop=0
+ $('#modal').classList.toggle('cad11',content.includes('id="panel10"'));$('#modal h2').textContent=title;$('#content').innerHTML=content;$('#modal').classList.toggle('wideDialog',!!$('#content').querySelector('.instrument,#desk'));Studio.dialog(title);if(!$('#modal').open)$('#modal').showModal();$('#content').scrollTop=0
 }
 function failure(e){
  if(e.name==='AbortError')return;
@@ -116,7 +116,7 @@ function library(){
   const on=favorites.includes(libKey(p));
   return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
  }).join('')+'</div>'+(rows.length>pageSize?'<button class="wide" data-do="more">加载更多</button>':'')+
- (!listed.length?'<div class="muted" style="padding:18px 0">暂无元件，试试搜索型号或点星标收藏。</div>':'')+
+ (!listed.length?`<div class="muted" style="padding:18px 0">${esc(cat+(cat==='全部'&&family7?' · '+family7:'')+(text?' · “'+text+'”':''))} 中没有匹配元件。${Substitute.permitOld()?'':'当前隐藏停用型号。'}<button class="wide" data-do="clear15">清除条件并显示全部分类</button></div>`:'')+
  (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件仅在开启后可检索，新设置不改变已有工程。</p>':'')
 }
 function button(action,pic,title,active=false,disable=false){
@@ -131,12 +131,16 @@ function details(){
  let html='';
  if(p){
   const m=meta[p.type],d=byModule.get(p.moduleId);
-  html=`<div class="hero">${preview(p,true)}</div><div class="parttitle">${esc(partTitle(p))}<small>${esc(p.id)} · ${esc(d?.family||m[6])}${d?' · 近似封装':''}</small></div>`;
+  html=`<div id="insight15">${Studio.inspect(p)}</div>`;
   html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':partTitle(p)!==p.name?'原库名称':'名称','name',p.name,'maxlength="200"');
   if(Controllers.test(p))html+='<button class="wide primary" data-do="drive14">GPIO 负载试算 / 定位</button>'
   if(p.type==='switch')html+=row('状态',`<button data-do="toggleSwitch">${p.value?'闭合 · ON':'断开 · OFF'}</button>`);
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
   else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
+  if(p.type==='resistor'){
+   const code=rings15(p.value)
+   html+='<div class="rescode15">'+(code?code.names.length+' 环示意　'+code.names.join(' · ')+'<small>倍率 × '+10**code.exponent+'　末环金色仅作示意</small>':'该数值没有精确的常用四色环或五色环表示')+'</div>'
+  }
   html+=Catalog.enter(p)
   if(p.pins.length&&!p.generator&&!p.scope&&p.type!=='junction')html+='<button data-do="substitute" class="wide">选型替代 · 库存与实测</button>'
   if(view==='pcb'&&Room.type(p))html+='<button class="wide" data-do="room11">外形与装配约束</button><button class="wide" data-do="datum">封装原点与开孔</button>'
@@ -173,8 +177,17 @@ function details(){
   html=`<div class="parttitle">导线 ${w.id}<small>${w.a} → ${w.b} · ${analysis.pinNet[w.a]}</small></div><h3>面包板线色</h3>${palette(w)}<div class="block">`+row('PCB 层',`<select data-field="layer"><option value="0">顶层</option><option value="1" ${w.layer?'selected':''}>底层</option></select>`)+row('折点',`<button data-do="straight">拉直 · ${w[v].length}</button>`)+'</div><p class="muted">双击导线添加折点，拖动圆点改变走向。</p>'
   if(v==='bb'&&project.breadboard){
    const a=Benches.plan(project).ends.get(w.id)
-   html+=row('实际插孔','<b>'+[a.a,a.b].map(h=>h?h.name||'外接':'孔满').join(' → ')+'</b>')+'<button data-do="benches" class="wide">插孔清单 / 拼装</button>'
+   html+=row('实际插孔','<b>'+[a.a,a.b].map(h=>h?h.name||'外接':'未落孔').join(' → ')+'</b>')
+   for(const k of ['a','b']){
+    const fixed=w.seat14?.[k],name=fixed||a[k]?.name
+    if(name)html+=row('固定 '+name,`<input aria-label="固定 ${esc(name)}" type="checkbox" data-field="seat15${k}" ${fixed?'checked':''}>`)
+   }
+   html+='<button data-do="benches" class="wide">插孔清单 / 拼装</button>'
   }
+  if(w[v].length)html+='<div class="block"><h3>折点坐标 · '+(v==='pcb'?'mm':'绘图单位')+'</h3>'+w[v].map((pt,i)=>{
+   const x=v==='pcb'?(pt.x-project.board.x)*.254:pt.x,y=v==='pcb'?(project.board.y+project.board.h-pt.y)*.254:pt.y
+   return row(String(i+1),'<code>'+Number(x.toFixed(4))+'　'+Number(y.toFixed(4))+'</code>')
+  }).join('')+'</div>'
   if(v==='pcb')html=Traces.info(w)+html
   if(v==='pcb'&&!w.pair10)html+='<button data-do="holdNet" class="wide">'+(w.routeLock?'解除网络锁定':'自动布线时锁定整网')+'</button>'+(w.routeLock?'':'<button data-do="reroute" class="wide">只重布这条线</button><button data-do="ripup" class="wide">拆线并保留网络</button>')
  }else{
@@ -218,11 +231,11 @@ function refresh(){
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
  (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel();
- $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid);
+ $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid)+Studio.tools();
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';
- $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='ink'?'批注 · Esc 退出 · Ctrl+Z 撤笔':tool==='box'?'框选元件中心 · 双指指定对角':tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?'双层板 · 顶层红 / 底层蓝':'拖引脚接线 · 拖线段改形 · 滚轮缩放';
- details();Workspace.render();draw()
+ $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='ink'?'批注 · Esc 退出 · Ctrl+Z 撤笔':tool==='box'?'框选元件中心 · 双指指定对角':tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?(populated15?'装配示意 · 近似外形':'双层板 · 顶层红 / 底层蓝'):'拖引脚接线 · 拖线段改形 · 滚轮缩放';
+ details();Workspace.render();Studio.details();draw()
 }
 function action(key,ico,name,desc=''){
  return `<button class="action" data-do="${key}">${icon(ico)}${name}<small>${desc}</small></button>`
@@ -289,6 +302,17 @@ function changeField(key,input){
     p[activeView()][key]=activeView()!=='pcb'?n:key==='x'?b.x+n/.254:b.y+b.h-n/.254
     if(view==='bb')Benches.guard(JSON.parse(historyPast.at(-1)),project)
   }
+  if((key==='seat15a'||key==='seat15b')&&w){
+   const k=key.at(-1),seat=Benches.plan(project).ends.get(w.id)[k]
+   if(input.checked){
+    if(!seat?.name)throw Error('请先连接到可用插孔。')
+    w.seat14={...w.seat14,[k]:seat.name}
+   }else if(w.seat14){
+    delete w.seat14[k]
+    if(!Object.keys(w.seat14).length)delete w.seat14
+   }
+   Benches.guard(JSON.parse(historyPast.at(-1)),project)
+  }
   if(key==='layer'&&w){if(w.routeLock)throw Error('请先解除走线锁定。');w.layer=Number(text)}
   if(key==='id'&&p&&text!==p.id){
    if(!/^[a-z]\w*$/i.test(text)||text in Object.prototype||project.parts.concat(project.wires).some(q=>q.id===text))throw Error('位号须以字母开头，只含字母、数字和下划线，且不能重复。');
@@ -310,7 +334,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.14.0 · 工作区指南',`<h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.15.0 · 工作区指南',`<h3>器件与视图</h3><p>在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

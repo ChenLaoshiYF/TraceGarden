@@ -4,6 +4,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const colors=['#e84844','#f38a23','#f3c124','#1daf81','#1987e6','#8663d9','#354353'];
 const icons={
+ ruler15:'M2 6h20v12H2zM6 6v5m4-5v3m4-3v5m4-5v3',
+ parts15:'M5 5h14v14H5zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3M9 9h6v6H9z',
+ tune15:'M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10M7 3h4v4H7zM13 10h4v4h-4zM7 17h4v4H7z',
+ lab15:'M8 2h8M10 2v7L4 19q-1 2 2 2h12q3 0 2-2L14 9V2M8 14h8M12 17h.1',
  sun10:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
  scope10:'M2 4h20v14H2z M4 12h3l2-5 4 8 2-5 1 2h4 M8 21h8',
  tree10:'M4 20V4m0 3h5m-5 10h5M10 4h11v6H10zM10 14h11v6H10z',
@@ -38,19 +42,52 @@ function path(d,c,w=2,a=''){return `<path d="${d}" stroke="${c}" stroke-width="$
 function grad(id,...cc){return `<linearGradient id="${id}" x2="0" y2="1">${cc.map((c,i)=>`<stop offset="${i/(cc.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`}
 const defs=`<defs>
 ${grad('dmmBody','#4f606d','#313d48','#384652','#212e38')}${grad('dmmEdge','#394852','#1d2934','#10161e')}${grad('dmmGlass','#889884','#c4d1b8','#a5b99c')}${grad('dmmKnob','#69767f','#3d4951','#18232c')}
-${grad('base','#fdfdfc','#eeefef','#e4e6e6')}${grad('steel','#879198','#e8edf0','#a0abb0','#6f7a7f')}${grad('gold','#be742d','#ffd69a','#ffba6b','#b5672c','#8e481e')}
+${grad('base','#f7f6f1','#eeece6','#e5e3dc')}
+${grad('board15','#91918d','#b2b3b0','#ecece8','#a9aca9','#757b7d')}
+${grad('well15','#2d2d2b','#625f59','#b9b7ad','#ecebe3')}
+${grad('channel15','#858783','#babcb7','#d3d3cd','#c6c7c1','#b2b4b0')}
+${grad('solder15','#18564b','#104339','#154a3e')}
+<radialGradient id="jack15" cx=".33" cy=".26" r=".74"><stop stop-color="#ffffffb3"/><stop offset=".25" stop-color="#ffffff12"/><stop offset=".6" stop-color="#0304052b"/><stop offset="1" stop-color="#0009"/></radialGradient>${grad('steel','#879198','#e8edf0','#a0abb0','#6f7a7f')}${grad('gold','#be742d','#ffd69a','#ffba6b','#b5672c','#8e481e')}
 ${grad('cell','#0c494a','#2c8481','#176663','#0c4f51','#092d31')}${grad('carbon','#292f36','#53595c','#242d33','#11181c')}
 ${grad('ceramic','#c9aa7b','#f7ddb2','#e6bf86','#d6a567','#a17545')}${grad('can','#214287','#4f8acf','#2e669f','#1c4277')}
+${grad('bands15','#09080799','#04020217','#fffcf762','#39120a11','#311a1277')}
+<radialGradient id="lit15"><stop stop-color="#fff"/><stop offset=".28" stop-color="#fffde6" stop-opacity=".88"/><stop offset=".7" stop-color="#fff5df" stop-opacity=".31"/><stop offset="1" stop-color="#ffecd1" stop-opacity="0"/></radialGradient>
 <radialGradient id="shine" cx=".32" cy=".20" r=".83"><stop stop-color="#fff" stop-opacity=".78"/><stop offset=".48" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#390615" stop-opacity=".45"/></radialGradient>
 <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="10"/></filter>
-<filter id="lift" x="-50%" y="-55%" width="200%" height="230%"><feDropShadow dx="0.5" dy="3" stdDeviation="2" flood-color="#152b3d" flood-opacity=".24"/></filter>
-<filter id="shadow" x="-.3" y="-.3" width="1.6" height="1.7"><feDropShadow dx="1" dy="10" stdDeviation="10" flood-color="#293f48" flood-opacity=".18"/></filter>
-<g id="socket">${rect(-4,-3.8,8,8,1.2,'#fff')}${rect(-4,-4.8,8,8,1.2,'#c8cccc')}${rect(-2.9,-3,5.8,5.8,.9,'#586166')}${rect(-2,-2.3,4,4,.5,'#3f454b')}</g>
+<filter id="lift" x="-50%" y="-55%" width="200%" height="230%"><feDropShadow dx="0.5" dy="3" stdDeviation="2" flood-color="#110e08" flood-opacity=".43"/></filter>
+<filter id="shadow" x="-.3" y="-.3" width="1.6" height="1.7"><feDropShadow dx="1" dy="10" stdDeviation="10" flood-color="#030707" flood-opacity=".56"/></filter>
+<g id="socket">
+<rect x="-4.4" y="-4.4" width="8.8" height="9.3" rx="1.15" fill="#fffff9"/>
+<rect x="-4.5" y="-4.7" width="9" height="9" rx="1" fill="url(#well15)"/>
+<path d="M-4.1 -4.1L-2.4 -2.4V2.5L-4.1 4.1Z" fill="#87857e"/>
+<rect x="-2.8" y="-2.8" width="5.6" height="5.6" rx=".65" fill="#222422"/>
+<path d="M-2.1 1V-2H-1.2M2.1 1V-2H1.2" fill="none" stroke="#746a58" stroke-width=".78"/>
+</g>
 </defs>`;
-function bands(v){
- const bank=['#242224','#723a28','#c83226','#ef7d16','#ecc127','#369461','#3463b4','#7b4087','#949797','#fff'];
- let m=Math.floor(Math.log10(v||1))-1,n=Math.round(v/10**m);
- return [bank[Math.floor(n/10)%10],bank[n%10],bank[m]||'#ae9244','#b9903c']
+// Nominal markings only. A simulated value need not have an exact axial colour code.
+function rings15(v){
+ const palette=['#242224','#723a28','#c83226','#ef7d16','#ecc127','#369461','#3463b4','#7b4087','#949797','#fff','#b9903c','#bec5cb']
+ const names=['黑','棕','红','橙','黄','绿','蓝','紫','灰','白','金','银']
+ if(!(v>0&&Number.isFinite(v)))return null
+ for(const count of [2,3]){
+  const exponent=Number(v.toExponential().split('e')[1])-count+1
+  if(exponent< -2||exponent>9)continue
+  const n=v/10**exponent
+  if(Math.abs(n-Math.round(n))>1e-8||String(Math.round(n)).length!==count)continue
+  const indices=[...String(Math.round(n)).split('').map(Number),exponent<0?9-exponent:exponent,10]
+  return {colors:indices.map(i=>palette[i]),names:indices.map(i=>names[i]),exponent}
+ }
+ return null
+}
+function bands(v){return rings15(v)?.colors||[]}
+function stripes15(v){
+ const code=rings15(v)
+ if(!code)return material15('rbare',100,24)
+ const pos=code.colors.length===5?[-19,-11,-3,5]:[-19,-9,-1]
+ return material15('rplain',100,24)+pos.map((x,i)=>{
+  const h=i?7.65:9
+  return rect(x-2,-h,4,h*2,.4,code.colors[i])+rect(x-2,-h,4,h*2,.4,'url(#bands15)')
+ }).join('')
 }
 function developmentBoard(p){
  return p.pins.length>20&&/arduino|raspberry|esp32|esp8266|micro:bit|stm32|teensy/i.test(p.name)
@@ -71,7 +108,88 @@ function devArt(p){
  for(let i=0;i<3;i++)s+=rect(-l-35,-41+15*i,15,6,1,i===0?'#ffe36a':'#bedbc4');
  return s
 }
+function material15(id,w,h,x=0,y=0){
+ return `<use href="#part15-${id}" transform="translate(${x-w/2} ${y-h/2}) scale(${w} ${h})"/>`
+}
+function available15(name){
+ return typeof document!=='undefined'&&document.getElementById('part15-'+name)
+}
+const traces15=new WeakMap()
+function miniScope15(p){
+ if(typeof computed==='undefined'||!computed||!computed.parts.some(t=>t.id===p.id&&t.scope))return null
+ if(!traces15.has(computed))traces15.set(computed,new Map())
+ const cache=traces15.get(computed)
+ if(!cache.has(p.id)){
+  let data=null
+  const gen=computed.parts.find(q=>q.generator)?.generator
+  if(gen&&computed.parts.length<=80){
+   const n=i=>analysis.pinNet[p.id+':'+i]
+   try{data=Signals.trace(computed,n(1),n(2),n(0),gen,2)}catch{}
+  }
+  cache.set(p.id,data)
+ }
+ return cache.get(p.id)
+}
+function instrument15(p){
+ const gen=p.generator,lit=gen?'#6fe4c6':'#6dd5ef'
+ let s=material15('scope',166,92)+rect(-68,-33,88,48,1,'#0a171f')
+ for(let i=1;i<8;i++)s+=path('M'+(-68+i*11)+' -32v46','#234253',.55)
+ for(let i=1;i<6;i++)s+=path('M-67 '+(-33+8*i)+'h86','#234253',.55)
+ const waveData=gen?null:miniScope15(p)
+ const span=gen?Math.max(1e-9,Math.abs(gen.offset)+gen.amplitude):waveData?Math.max(.001,...waveData.flatMap(row=>row.slice(1).map(Math.abs))):1
+ const wave=ch=>Array.from({length:176},(_,i)=>{
+  const v=gen?Signals.excitation(gen,i/(88*gen.hz)):waveData[Math.round(i*(waveData.length-1)/175)][ch]
+  return (i?'L':'M')+(-67+i*.485)+' '+(-5-16*v/span)
+ }).join('')
+ if(gen||waveData)s+=path(wave(1),lit,1.1)
+ if(waveData)s+=path(wave(2),'#ffbf42',1.1)
+ if(!gen&&!waveData)s+=label(-24,-2,'—  —',8,'#87a2b0')
+ s+=label(-24,-26,gen?unit(gen.hz,'Hz'):'CH 1    /    CH 2',5.7,lit)
+ if(gen)for(const sign of [-1,1]){
+  const d='M'+sign*52+' 36h'+sign*20+'V-44'
+  s+=path(d,'#181b20',4)+path(d,sign<0?'#d64334':'#606e7a',2.5)
+ }
+ if(!gen)for(const x of [-52,0,52])s+=path('M'+x+' 37v7','#88939d',2.3)
+ return s
+}
+function photopart15(p,live,top=false){
+ const c=p.color||colors[0],t=p.type
+ if(p.generator||p.scope)return instrument15(p)
+ if(t==='battery'&&p.value===3&&!p.pulse)return material15('cells',232,96)
+ if(t==='switch')return material15(p.value?'switch1':'switch0',68,40)
+ if(t==='led'){
+  const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))
+  const hue=s=>{
+   const [r,g,b]=rgb(s)
+   return Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b)*180/Math.PI
+  }
+  let n=0,best=Infinity
+  colors.forEach((s,i)=>{
+   const score=Math.hypot(...rgb(c).map((a,j)=>a-rgb(s)[j]))
+   if(score<best){best=score;n=i}
+  })
+  const tint=Number.isFinite(best)&&best>52?Math.round(hue(c)-hue(colors[n])):0
+  if(top)return '<g style="filter:hue-rotate('+tint+'deg)">'+material15('lens'+n,24,24)+'</g>'+(live?dot(0,0,9,'url(#lit15)'):'')
+  return (live?dot(0,-31,31,c,'opacity=".62" filter="url(#glow)"'):'')+'<g style="filter:hue-rotate('+tint+'deg)">'+material15('led'+n,44,58,0,-25)+'</g>'+
+    (live?dot(0,-32,16,c,'filter="url(#glow)"')+dot(0,-33,13,'url(#lit15)'):'')
+ }
+ if(t==='resistor'){
+  if(available15('r'+p.value))return material15('r'+p.value,100,24)
+  return stripes15(p.value)
+ }
+ if(t==='diode')return material15('diode',100,24)
+ if(t==='capacitor')return material15('cap',38,40)
+ if(t==='inductor')return material15('coil',100,32)
+ if(t==='npn'||t==='pnp')return material15('to92',50,64)+label(0,0,t.toUpperCase(),7.2,'#e1dfd7')
+ if(t==='pot')return material15('trim',58,62)+path('M0 -12V10','#242424',3,'transform="rotate('+((p.tap??.5)*260-130)+' 0 -1)"')
+ if(t==='custom'&&p.pins.length===8&&!p.opamp)return material15('dip8_4',70,72)+label(0,3,p.name.slice(0,10),9,'#d0d0c5')
+ return ''
+}
 function bodyArt(p,live=false){
+ if(!p.mcu14&&available15('cells')){
+  const image=photopart15(p,live)
+  if(image)return image
+ }
  if(p.mcu14)return Controllers.art(p)
  if(p.type==='junction')return dot(0,0,5,'#1c8274')
  if(p.scope||p.generator){
@@ -87,7 +205,7 @@ function bodyArt(p,live=false){
  }
  let c=p.color||colors[0],s='',lead=rect(-48,-2.6,96,5.2,2,'url(#steel)');
  switch(p.type){
- case 'resistor':return lead+`<path d="M-30-5Q-28-13-17-10Q-10-7 0-8Q12-7 17-10Q28-13 30-5V5Q28 13 17 10Q10 7 0 8Q-12 7-17 10Q-28 13-30 5Z" fill="url(#ceramic)" stroke="#926a3b" stroke-width=".65"/>`+bands(p.value).map((v,i)=>rect([-23,-13,-3,17][i],i===0||i===3?-10:-8.5,5,i===0||i===3?20:17,1,v)).join('')+rect(-26,-7,52,3,2,'#ffffff45');
+ case 'resistor':return lead+`<path d="M-30-5Q-28-13-17-10Q-10-7 0-8Q12-7 17-10Q28-13 30-5V5Q28 13 17 10Q10 7 0 8Q-12 7-17 10Q-28 13-30 5Z" fill="url(#ceramic)" stroke="#926a3b" stroke-width=".65"/>`+bands(p.value).map((v,i)=>rect((bands(p.value).length===5?[-23,-14,-5,4,17]:[-23,-13,-3,17])[i],i===0||i===3?-10:-8.5,5,i===0||i===3?20:17,1,v)).join('')+rect(-26,-7,52,3,2,'#ffffff45');
  case 'led':return path('M-16 0v-10l8-10v-10M16 0v-10l-8-10v-10','#7b8386',4)+path('M-16 0v-10l8-10M16 0v-10l-8-10','#c6cbca',2)+
  (live?dot(0,-33,36,c,'filter="url(#glow)" opacity=".64"'):'')+`<ellipse cy="-17" rx="21" ry="8" fill="${c}" stroke="#621923" stroke-opacity=".28"/><path d="M-18-18V-35a18 18 0 0 1 36 0V-18Q0-10-18-18Z" fill="${c}"/><path d="M-18-18V-35a18 18 0 0 1 36 0V-18Q0-10-18-18Z" fill="url(#shine)"/>`+path('M-11-30v-6q1-7 7-9','#ffffffa8',3)+(live?dot(0,-34,13,'#fff6bb','filter="url(#glow)"'):'')+path('M-17-17q16 7 33 0','#ffffff70',1.4)+path('M18 -24v8','#621923aa',2.4);
  case 'battery':
@@ -107,7 +225,7 @@ function bodyArt(p,live=false){
  case 'diode':return lead+rect(-24,-10,48,20,4,'url(#carbon)')+rect(12,-10,6,20,0,'#ccc');
  case 'capacitor':return rect(-16,-2,32,4,2,'url(#steel)')+rect(-14,-17,28,34,5,'url(#can)')+rect(6,-17,5,34,1,'#c2d5ef')+label(-4,4,'C',12,'white');
  case 'inductor':return lead+repeat(7,i=>rect(-30+8*i,-14,10,28,5,'url(#gold)','stroke="#a76333"'));
- case 'ground':return path('M0 0v20m-15 0h30m-24 6h18m-12 6h6','#405458',3);
+ case 'ground':return path('M0 0v20m-15 0h30m-24 6h18m-12 6h6','#182832',5)+path('M0 0v20m-15 0h30m-24 6h18m-12 6h6','#c1d9dd',2.7);
  case 'note':return Lettering.art(p)
  default:{
  if(developmentBoard(p))return devArt(p);
@@ -119,6 +237,7 @@ function bodyArt(p,live=false){
 }
 function preview(p,hero=false){
  let box=({battery:'-128 -62 256 124',led:'-48 -64 96 76',switch:'-49 -35 98 70',capacitor:'-43 -33 86 66',ground:'-45 -14 90 60'})[p.type]||'-60 -37 120 74';
+ if(p.pins.length===8&&p.type==='custom')box='-44 -44 88 88'
  if(Meter.test(p))box='-80 -119 160 238'
  if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
@@ -155,7 +274,7 @@ function symbolArt(p){
  case 'inductor':return wire+path('M-19 0q5-20 10 0q5-20 10 0q5-20 10 0q4-20 8 0',ink);
  case 'capacitor':return wire+path('M-19 0h12m0-14v28M7-14v28M7 0h12',ink,2.6);
  case 'switch':return wire+path('M-19 0L19 '+(p.value?'0':'-17'),ink)+dot(-19,0,3,ink)+dot(19,0,3,ink);
- case 'ground':case 'note':return bodyArt(p);
+ case 'ground':return path('M0 0v20m-15 0h30m-24 6h18m-12 6h6',ink,2.5);case 'note':return bodyArt(p);
  default:{
  const h=Math.ceil(p.pins.length/2)*20+12;
  return rect(-55,-h/2,110,h,3,'#fff','stroke="#233d51" stroke-width="2"')+localPins(p,'sch').map(({x,y},i)=>path(`M${x} ${y}h${x<0?15:-15}`,ink)+label(x<0?-32:32,y+3,p.pins[i].slice(0,7),10,ink)).join('')

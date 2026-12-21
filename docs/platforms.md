@@ -4,7 +4,7 @@
 
 ## Android 安装包
 
-将 `TraceGarden-0.14-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
+将 `TraceGarden-0.15-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
 
 - 点工程名进入「打开 / 导入」。点保存按钮会显示系统文件选择器，请保留文件扩展名。项目交换使用 `.tgarden`，自动草稿只在当前应用和设备内可见。
 - Android 返回键依次关闭对话框、菜单、侧栏或连线工具。在主画布按返回会把应用切到后台。
@@ -38,7 +38,7 @@ python native/android/build.py --work ../../work/platforms/android-build --r8 "$
 
 ```sh
 python3 tools/build.py
-bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.14-macOS.dmg
+bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.15-macOS.dmg
 ```
 
 macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在运行器中需要网络客户端权限才能启动。编辑器内容安全策略禁用网络连接，主框架导航仅允许随应用安装的本地入口。
@@ -83,3 +83,7 @@ macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在�
 - 0.7.1 在 Android 11 模拟器上升级后，测试了拖动重接 COM、共地双通道波形和窄屏标注。较早的独立 Android 11 x86_64 模拟器试验覆盖安装、冷启动、手机竖屏、平板横屏、原理图与 PCB 切换。双灯示例仿真结果分别显示 4.977 mA 和 2.719 mA。经系统保存的中文名工程可重新打开，恢复 6 个元件、7 条导线、5 个网络。内置 `555TouchSwitch.fzz` 导入后显示 7 个对象、14 条导线及转换提示。
 - Android 系统文档选择器导入 `data/sketches/core/Timer.fzz`，再通过「还原导入时的原件」保存 `Timer-original.fzz`，两者长度均为 64,250 字节，SHA-256 均为 `17607b1efd74c79c19d76ffc823f9f109fa0b986371903cf77b4d078c28fb55c`。该测试验证了跨块传输和原件保留，编辑后重新生成的 Fritzing 文件另受转换限制。
 - 以上是开发期间的抽样验证，未覆盖全部格式、全部系统版本或真实手机与平板。应用商店审核、macOS 实机测试及正式签名仍需另行完成。
+
+## 0.15.0 客户端实测
+
+Windows 安装镜像解包、嵌入式 WebView2 运行和制造包回读见[实测报告](15.md)。Android 11 独立模拟器覆盖安装 versionCode 1500，确认冷启动和原有 simple_led 草稿。平板和手机真机待测。鸿蒙同步离线编辑器与版本清单，静态检查加载 179 个声明文件，未构建签名 HAP 或在设备运行。

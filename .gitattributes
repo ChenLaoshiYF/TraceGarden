@@ -5,6 +5,7 @@ data/** -text
 *.zip binary
 *.msi binary
 *.png binary
+*.webp binary
 *.ico binary
 *.fzz binary
 *.sh text eol=lf

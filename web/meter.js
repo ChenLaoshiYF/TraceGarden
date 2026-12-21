@@ -34,6 +34,19 @@ const Meter=(()=>{
  }
  function art(p){
   const [str,suffix,state]=reading(p),selected=mode(p)
+  if(available15('meter')){
+   let face=material15('meter',148,228)+label(-26,-92,'TG   /   DMM',7.8,'#efede6','letter-spacing=".7"')+
+    label(32,-92,'DC    4 DIGIT',6,'#d7d4cd')+rect(-53,-82,106,46,2,'url(#dmmGlass)')+
+    lcd(str)+label(41,-47,suffix,10,'#132421')+label(-34,-73,state,6,'#23372f')+label(35,-73,'AUTO',6,'#31413a')+
+    path('M-48 -40h96','#324132',.8)+repeat(25,i=>path('M'+(-48+4*i)+' -40v'+(i%6?-1:-3),'#364838',.65))
+   ;['V','Ω','A'].forEach((mode,i)=>{
+    const x=(i-1)*40,c=mode===selected?'#ffcb71':'#eae8de'
+    face+=label(x,i===1?-10:9,mode,8.5,c)+label(x,65,['COM','V Ω','A'][i],7.5,i?'#ffaf83':'#d8e3ef')+
+     label((i-1)*36,-19,['SELECT','RANGE','HOLD'][i],5.6,i?'#f6f5ec':'#24292c')
+   })
+   return face+'<g transform="rotate('+(selected==='V'?-65:selected==='A'?65:0)+' 0 23)">'+
+    rect(-8,0,16,47,4,'#101014','stroke="#565656"')+rect(-6,1,12,44,3,'url(#dmmKnob)')+rect(-1.6,1,3.2,12,.8,'#ffb840')+'</g>'
+  }
   let s=rect(-69,-108,138,218,14,'#10171e','stroke="#11191f" stroke-width="2"')+
    rect(-68,-109,136,215,14,'url(#dmmEdge)')+
    rect(-64,-107,128,212,11,'#323d47','stroke="#73818c" stroke-width=".8"')+

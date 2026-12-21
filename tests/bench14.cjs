@@ -23,6 +23,9 @@ const assert=require('node:assert/strict')
      const other=map.groups.get(h.group).find(t=>t.name!==h.name)
      q.parts=[part('J1',h),part('J2',other)]
      q.wires=[{id:'w1',a:'J1:0',b:'J2:0',bb:[],sch:[],pcb:[],seat14:{a:h.name,b:other.name}}]
+     const invalid=Benches.plan(q)
+     check(invalid.issues.length===2&&!invalid.ends.get('w1').a&&!invalid.ends.get('w1').b,h.name+' blocked lock')
+     delete q.wires[0].seat14
      const plan=Benches.plan(q),{a,b}=plan.ends.get('w1')
      check(plan.used.size===4&&a.group===h.group&&b.group===a.group&&a.name!==b.name&&plan.used.get(h.name)==='J1:0',h.name+' occupied')
      count++
@@ -51,6 +54,22 @@ const assert=require('node:assert/strict')
   assert.equal(await page.evaluate(()=>project.wires.length),0)
   await click('B1.A1');await click('B1.F6')
   assert.deepEqual(await page.evaluate(()=>Benches.ledger(project).at(-1).filter((_,i)=>i===2||i===4)),['B1.A1','B1.F6'])
+  // Placing a resistor over an explicitly selected socket must not silently move a plug.
+  const blocked=await page.evaluate(()=>{
+   const before=JSON.stringify(project)
+   let reason=''
+   try{addPart(template('resistor'),{x:216,y:148})}catch(e){reason=e.message}
+   return [reason,JSON.stringify(project)===before,Benches.plan(project).ends.get('w1')?.a?.name]
+  })
+  assert.match(blocked[0],/B1\.A1/)
+  assert.deepEqual(blocked.slice(1),[true,'B1.A1'])
+  await page.evaluate(()=>{choose('w1');refresh()})
+  await page.uncheck('[data-field=seat15a]')
+  assert.equal(await page.evaluate(()=>project.wires[0].seat14.a),undefined)
+  await page.evaluate(()=>addPart(template('resistor'),{x:216,y:148}))
+  assert.notEqual(await page.evaluate(()=>Benches.plan(project).ends.get('w1').a.name),'B1.A1')
+  await page.evaluate(()=>{undo();undo()})
+  assert.equal(await page.evaluate(()=>project.wires[0].seat14.a),'B1.A1')
   await page.evaluate(()=>runAction('benches'))
   await page.selectOption('#size14','full')
   await page.click('#right14')

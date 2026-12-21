@@ -73,6 +73,7 @@ import Foundation
         parts.parts.find(p=>p.id==='R1').value=470
         const dc = Engine.analyze(conductive(parts))
         if (!dc.ok || Math.abs(dc.readings.LED1.current-1/471)>1e-8) throw Error('FZZ or DC')
+        if (!document.querySelector('#part15-meter') || document.querySelectorAll('#models15 image').length<41) throw Error('offline materials')
         const bench=Signals.bench()
         const p=Engine.analyze(bench).pinNet
         const rows=Signals.trace(bench,p['XSC1:1'],p['XSC1:2'],p['XSC1:0'],bench.parts[0].generator,4)

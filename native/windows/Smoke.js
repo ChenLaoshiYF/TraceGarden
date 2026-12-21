@@ -6,7 +6,8 @@
     const check = (ok,msg) => {if (!ok) throw Error(msg)};
     try {
       check(window.location.href==="https://tracegarden.invalid/editor","origin");
-      check(document.querySelector("svg"),"drawing surface");
+      check(document.querySelector("#canvas"),"drawing surface");
+      check(document.querySelector("#part15-meter")&&document.querySelectorAll("#models15 image").length>=41,"offline materials");
       if (typeof demo==="function") {
         const result=Engine.analyze(demo(1));
         check(result.ok && result.nets.length>0,"WASM working point");

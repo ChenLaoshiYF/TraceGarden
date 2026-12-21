@@ -1,7 +1,7 @@
 'use strict';
 let noteAt=null,spaceDown=false,editorTimer,editStart=false;
 function setup(){
- Workspace.init()
+ Workspace.init();Studio.modes()
  for(const i of document.querySelectorAll('i[data-icon]'))i.outerHTML=icon(i.dataset.icon);
  favorites=stored('stars',[]);myParts=stored('parts',[]);
  const draft=stored('draft',null);
@@ -21,7 +21,8 @@ async function act(k){
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
   style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
-  mcu14:Controllers.catalogue,drive14:Controllers.probe,benches:benchEditor,cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
+  clear15:()=>{cat='全部';family7='';$('#query').value='';library()},
+  focus15:()=>Studio.toggle(k),pattern15:()=>Studio.toggle(k),mount15:()=>Studio.toggle(k),ruler15:()=>Studio.toggle(k),ref15:()=>Studio.toggle(k),mcu14:Controllers.catalogue,drive14:Controllers.probe,benches:benchEditor,cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
   ink:Review.arm,inkSettings:Review.options,modules:Modules.library,boxSelect:()=>{if(view==='code')changeView('sch');document.body.classList.remove('inspect','parts');cancelWire();tool='box';refresh();show('拖动框选，或双指指定对角')},
   resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
@@ -251,8 +252,11 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if($('#modal').open){if(k==='enter'&&e.target.id==='entry')runAction('acceptText');return}
  if(ctrl&&k==='s'){e.preventDefault();runAction('save');return}
+ if(view==='code'&&e.target.id==='editor'&&(k==='f8'||k==='escape'&&document.body.classList.contains('full15'))){e.preventDefault();Studio.toggle('focus15');return}
  if(e.target.matches('input,textarea,select')){if(k==='enter'&&e.target.tagName==='INPUT')e.target.blur();return}
  if(e.target.matches('[data-add]')&&k==='enter'){e.target.click();return}
+ if(k==='f8'){e.preventDefault();Studio.toggle('focus15');return}
+ if(k==='escape'&&document.body.classList.contains('full15')&&!routeStart&&!drag){Studio.toggle('focus15');return}
  if(k==='escape'){cancelWire();tool='select';if(drag)stopDrag(true);$('#popup').hidden=true;document.body.classList.remove('inspect','parts');refresh();return}
  if(routeStart&&(k==='backspace'||ctrl&&k==='z')){e.preventDefault();Wiring.back();return}
  if(routeStart&&k===' '){e.preventDefault();Wiring.flipSide();return}
