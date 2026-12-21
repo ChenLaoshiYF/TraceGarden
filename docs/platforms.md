@@ -4,7 +4,7 @@
 
 ## Android 安装包
 
-将 `TraceGarden-0.13-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
+将 `TraceGarden-0.14-Android.apk` 放到 Android 手机或平板并使用系统安装器打开。安装标识为 `org.tracegarden.editor`，要求 Android 8.0 或更高版本和可用的 Android System WebView。建议使用设备可用的最新 WebView。已为老式 WebView 83 测试了兼容路径，但不同厂商的系统组件可能有差异。
 
 - 点工程名进入「打开 / 导入」。点保存按钮会显示系统文件选择器，请保留文件扩展名。项目交换使用 `.tgarden`，自动草稿只在当前应用和设备内可见。
 - Android 返回键依次关闭对话框、菜单、侧栏或连线工具。在主画布按返回会把应用切到后台。
@@ -38,7 +38,7 @@ python native/android/build.py --work ../../work/platforms/android-build --r8 "$
 
 ```sh
 python3 tools/build.py
-bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.13-macOS.dmg
+bash native/macos/build.sh ../TraceGarden.html ../TraceGarden-0.14-macOS.dmg
 ```
 
 macOS 应用保留沙盒与用户选中文件读写权限。WebKit 子进程在运行器中需要网络客户端权限才能启动。编辑器内容安全策略禁用网络连接，主框架导航仅允许随应用安装的本地入口。

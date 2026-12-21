@@ -1,0 +1,98 @@
+[
+  {
+    "file": "C37_D1_P1.jpg",
+    "symbols": 7,
+    "correct": 7,
+    "boxes": 10,
+    "detected": 7,
+    "hit": 7
+  },
+  {
+    "file": "C38_D1_P1.jpg",
+    "symbols": 13,
+    "correct": 13,
+    "boxes": 9,
+    "detected": 4,
+    "hit": 2
+  },
+  {
+    "file": "C39_D1_P1.jpg",
+    "symbols": 3,
+    "correct": 2,
+    "boxes": 7,
+    "detected": 3,
+    "hit": 2
+  },
+  {
+    "file": "C40_D1_P1.jpg",
+    "symbols": 16,
+    "correct": 15,
+    "boxes": 21,
+    "detected": 7,
+    "hit": 4
+  },
+  {
+    "file": "C41_D1_P1.jpg",
+    "symbols": 16,
+    "correct": 16,
+    "boxes": 29,
+    "detected": 11,
+    "hit": 8
+  },
+  {
+    "file": "C42_D1_P1.jpg",
+    "symbols": 8,
+    "correct": 6,
+    "boxes": 9,
+    "detected": 6,
+    "hit": 5
+  },
+  {
+    "file": "C43_D1_P1.jpg",
+    "symbols": 8,
+    "correct": 8,
+    "boxes": 15,
+    "detected": 7,
+    "hit": 7
+  },
+  {
+    "file": "C44_D1_P1.jpg",
+    "symbols": 11,
+    "correct": 10,
+    "boxes": 13,
+    "detected": 4,
+    "hit": 4
+  },
+  {
+    "file": "C45_D1_P1.jpg",
+    "symbols": 5,
+    "correct": 3,
+    "boxes": 10,
+    "detected": 3,
+    "hit": 2
+  },
+  {
+    "file": "C46_D1_P1.jpg",
+    "symbols": 19,
+    "correct": 17,
+    "boxes": 28,
+    "detected": 9,
+    "hit": 8
+  },
+  {
+    "file": "C47_D1_P1.jpg",
+    "symbols": 10,
+    "correct": 10,
+    "boxes": 15,
+    "detected": 6,
+    "hit": 6
+  },
+  {
+    "file": "C48_D1_P1.jpg",
+    "symbols": 15,
+    "correct": 15,
+    "boxes": 26,
+    "detected": 11,
+    "hit": 11
+  }
+]

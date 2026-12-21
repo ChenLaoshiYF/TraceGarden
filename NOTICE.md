@@ -19,3 +19,7 @@ The PKWARE DCL tables in web/multisim.js come from [node-pkware 5.9.1](https://g
 ## Offline matrix labels
 
 The bundled editor contains [qrcode-generator 1.4.4](https://www.npmjs.com/package/qrcode-generator/v/1.4.4) by Kazuhiko Arase under the MIT License and [jsQR 1.4.0](https://www.npmjs.com/package/jsqr/v/1.4.0) by Cosmo Wolfe and contributors under Apache-2.0. The corresponding notices, license texts, npm source URLs and integrity digests appear at the start of data/vendor/qrcode.js and data/vendor/jsQR.js, also included in the editor. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+
+## 手绘符号与定位模型
+
+离线权重基于 Felix Thoma、Johannes Bayer、Yakun Li、Andreas Dengel 的 [A Public Ground-Truth Dataset for Handwritten Circuit Diagram Images](https://zenodo.org/records/10056817)（2023，CGHD，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。训练对原照片和标注进行了裁剪、重采样、灰度归一化、类别合并与旋转等变换。发布内容为独立训练得到的两组参数及实现，不含原照片。原作者未对本软件提供背书。

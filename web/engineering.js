@@ -44,10 +44,11 @@ const Engineering=(()=>{
  const cam=(p,b)=>[(p.x-b.x)*mm,(b.y+b.h-p.y)*mm]
  const connected=q=>Engine.analyze({...q,parts:q.parts.filter(p=>p.type!=='note')})
  function assembly(q,extra){
-  const positions=pinPositions(q,'bb'),segments=[]
+  const positions=pinPositions(q,'bb'),segments=[],layout=typeof Benches==='undefined'||q.wires.some(w=>!w.id)?null:Benches.plan(q,positions)
   if(!Number.isFinite(extra)||extra<0||extra>500)throw Error('余量须在 0 到 500 mm 之间')
   const rows=q.wires.map((w,i)=>{
-   const pts=[positions[w.a],...w.bb,positions[w.b]]
+   const pts=layout?Benches.points(w,layout,positions):[positions[w.a],...w.bb,positions[w.b]]
+   if(!pts.length)throw Error(w.id+' 缺少可用插孔')
    for(let j=1;j<pts.length;j++)segments.push([i,pts[j-1],pts[j]])
    const flat=length(pts)*2.54/16
    return {id:w.id,a:w.a,b:w.b,color:w.color,flat,cut:Math.ceil((flat+extra)/5)*5,cross:0}
@@ -64,6 +65,11 @@ const Engineering=(()=>{
   return {rows,intersections,score:Math.round(100*rows.filter(r=>r.cross).length/Math.max(1,rows.length))}
  }
  function socket(q,analysis,hole){
+  if(typeof Benches!=='undefined'&&q.breadboard){
+   const s=hole.trim().toUpperCase(),plan=Benches.plan(q),h=plan.a.names.get(s.includes('.')?s:'B1.'+s)
+   if(!h)throw Error('请填写有效孔号，例如 B1.A1 或 B2.T+4')
+   return (plan.bus.get(h.group)||[]).map(id=>[id,analysis.pinNet[id]||'—'])
+  }
   const match=/^([a-j])([1-9]|[12]\d|30)$/i.exec(hole.trim())
   if(!match||!q.breadboard)throw Error('仅支持内置面包板 A1 至 J30')
   const top=match[1].toUpperCase()<'F', x=168+16*(Number(match[2])-1)

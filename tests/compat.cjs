@@ -11,7 +11,7 @@ async function run() {
     const page = await browser.newPage();
     await page.route('**/*', route => route.abort());
     await page.evaluate(parts => { window.PARTS = parts; }, require('../data/parts.json'));
-    for (const script of ['art','model','compat']) {
+    for (const script of ['meter','art','model','controllers','benches','compat']) {
       await page.addScriptTag({path:path.join(root,'web',script+'.js')});
     }
     const checked = await page.evaluate(async () => {

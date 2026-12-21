@@ -16,7 +16,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    for(const x of [23,38])g.fillRect(x,6,4,52);g.fillRect(0,30,23,4);g.fillRect(42,30,22,4);
    const image=await new Promise(r=>c.toBlob(r));
    await importFile(new File([image],'symbol.png',{type:'image/png'}));
-   const kind=$('#content button').dataset.do;if(kind!=='glyph-capacitor')throw Error(kind);
+   if(!$('#tracePaper14'))throw Error('missing paper workflow');
+   const kind=$('#candidate8 button').dataset.do;if(kind!=='glyph-capacitor')throw Error(kind);
    checks.push(kind);$('#modal').close();
    for(const fmt of ['kicad_pcb','kicad_sch','net']){
     const f=await Formats.write(demo(),fmt);

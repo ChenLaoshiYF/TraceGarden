@@ -1,10 +1,14 @@
 # TraceGarden · 迹光 EDA
 
-**0.13.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.14.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.13-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.13-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.13-Android.apk?raw=true)　·　[版本验收](docs/13.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.14-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.13.0 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/870547a7ff6b5dd1404c3348034fe9114e8b49b1/packages/TraceGarden-0.13-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.14-Android.apk?raw=true)　·　[版本验收](docs/14.md)　·　[格式支持](docs/formats.md)
 
-![迹光工程工作区](docs/images/workspace10.png)
+## 插接与测量
+
+在「布线 → 单片机与开发板」按型号或引脚搜索。新增 23 个控制器条目，支持 GPIO 外接负载试算。面包板可拼装，针脚和跳线分孔，插孔清单可导出。纸图可以在人工核对后生成面包板，暂不支持自动完整还原。参见[实测和边界](docs/14.md)与[原版命令差异](docs/fritzing-audit.md)。
+
+![迹光工程工作区](docs/images/board14.png)
 
 ## 从图纸到装配
 
@@ -56,7 +60,7 @@
 
 ![选型替代](docs/images/replace08.png)
 
-在「AI 设计助手」里检索丝印，或导入符号图片，分区、纠偏并确认后放置。可选用本机纠正样本训练分类器。MCP 提供 8 个只读工具，包括脚本改动预演、按方向评分和示波器测量。
+在「AI 设计助手」里检索丝印，或导入符号图片，分区、纠偏并确认后放置。可选用本机纠正样本训练分类器。MCP 提供 11 个只读工具，包括单片机引脚查询、插孔核对、手绘符号分类、脚本改动预演、按方向评分和示波器测量。
 
 ## 信号分析
 

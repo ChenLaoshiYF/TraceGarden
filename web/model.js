@@ -142,12 +142,9 @@ function conductive(q){
    const j=p.connectorIds.indexOf(t);if(j>=0)join(p.id+':bus'+i,p.id+':'+j)
   }
  }
- if(q.breadboard)for(const [id,{x,y}] of Object.entries(positions)){
-  if(q.parts.some(p=>p.via10&&p.id+':0'===id))continue
-  if(x>=168&&x<=632&&(x-168)%16===0){
-   if([92,108,364,380].includes(y))join('rail'+y+(q.railCuts?.includes(y)&&x>400?'r':''),id);
-   if((y>=148&&y<=212||y>=260&&y<=324)&&(y-148)%16===0)join((y<240?'a':'f')+x,id)
-  }
+ if(q.breadboard){
+  const {bus}=Benches.hits(q,positions)
+  for(const [group,ids] of bus)for(const id of ids)join('seat:'+group,id)
  }
  return {...q,wires}
 }
@@ -155,6 +152,7 @@ function validate(q){
  const fail=t=>{throw Error('工程数据无效 · '+t)};
  if(!q||!Array.isArray(q.parts)||!Array.isArray(q.wires)||q.parts.length>1000||q.wires.length>5000)fail('最多 1000 个元件和 5000 条导线');
  window.Formats?.validate(q);
+ if(q.benches14!==undefined)Benches.verify(q.benches14)
  if(q.railCuts!==undefined&&(!Array.isArray(q.railCuts)||q.railCuts.length>4||!q.railCuts.every(y=>rails9.includes(y))||new Set(q.railCuts).size!==q.railCuts.length))fail('电源轨断点')
  if(q.ink!==undefined&&(typeof Review==='undefined'||!Review.valid(q)))fail('手写批注')
  const ids=new Set(),pins=new Set(),views=['bb','sch','pcb'];
@@ -166,6 +164,8 @@ function validate(q){
   testId(p.id);checkColor(p);
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
+  Controllers.validatePart(p)
+  if(p.anchor14!==undefined&&(p.type!=='junction'||p.anchor14!==true))fail('插孔端点')
   if(p.via10!==undefined&&(p.type!=='junction'||p.via10!==true))fail('过孔类型')
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
   if(p.sheet13!==undefined&&(typeof p.sheet13!=='string'||!p.sheet13.trim()||p.sheet13.length>40))fail('图纸名称')
@@ -187,6 +187,7 @@ function validate(q){
  }
  if(pins.size>16000)fail('引脚总数超出 16000');
  for(const w of q.wires){
+  if(w.seat14!==undefined&&(!w.seat14||typeof w.seat14!=='object'||Object.entries(w.seat14).some(([k,v])=>!['a','b'].includes(k)||typeof v!=='string'||!/^B\d{1,2}\.[A-JTB][+-]?\d{1,2}$/.test(v))))fail('跳线插孔')
   testId(w.id);checkColor(w);w.layer=w.layer===1?1:0;
   if(!pins.has(w.a)||!pins.has(w.b))fail('导线端点');
   for(const v of views){if(!Array.isArray(w[v])||w[v].length>2048)fail('折点');w[v].forEach(point)}

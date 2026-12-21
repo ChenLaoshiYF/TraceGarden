@@ -1,5 +1,5 @@
 'use strict';
-const canvas=$('#canvas'),stage=$('#stage'),bbArt=breadboard();
+const canvas=$('#canvas'),stage=$('#stage');
 let project=demo(),view='bb',tool='select',selected='D1',running=false,routeStart='',corners=[],focusNet='',computed,analysis,problems=[],pins={},pointer={x:400,y:240},drag=null,netLayer=0;
 let scale=1,cx=400,cy=295,hasFit=true,showGrid=true;
 const vNames={bb:'面包板',sch:'原理图',pcb:'PCB',code:'代码'};
@@ -9,6 +9,16 @@ function analyze(){
  computed=conductive(project);
  analysis=Engine.analyze({...computed,parts:computed.parts.filter(p=>p.type!=='note')});
  problems=analysis.issues.slice();
+ if(project.breadboard){
+  const seats=Benches.plan(project)
+  problems.push(...seats.issues)
+  for(const p of project.parts){
+   if(Benches.accessory(p)||p.pins.length<2)continue
+   const groups=p.pins.map((_,i)=>seats.socketFor(p.id+':'+i)?.group).filter(Boolean)
+   if(groups.length&&groups.length!==p.pins.length)problems.push({level:'warning',id:p.id,message:p.id+' 仅 '+groups.length+'/'+p.pins.length+' 脚落孔，请核对悬空脚。'})
+   if(groups.length!==new Set(groups).size)problems.push({level:'warning',id:p.id,message:p.id+' 有多个引脚落在同一铜条，请检查短接。'})
+  }
+ }
  if(project.breadboard)for(const y of project.railCuts||[]){
   const s=railInfo9(project,y,analysis)
   if(s.open)problems.push({level:'warning',message:railLabels9[rails9.indexOf(y)]+' '+s.text})
@@ -24,11 +34,12 @@ function analyze(){
 function bounds(v){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
  const add=(x,y,w=0,h=w)=>{l=Math.min(l,x-w);r=Math.max(r,x+w);t=Math.min(t,y-h);b=Math.max(b,y+h)};
- if(v==='bb'&&project.breadboard){add(400,235,285,180);add(400,498,120,53)}
+ if(v==='bb'&&project.breadboard)for(const f of Benches.atlas(project).frames)add(f.x+f.w/2,f.y+f.h/2,f.w/2,f.h/2)
  if(v==='pcb'){const a=project.board;add(a.x,a.y);add(a.x+a.w,a.y+a.h)}
  for(const p of project.parts){
   const {x,y}=p[v],a=v==='bb'?(p.type==='battery'?120:58):v==='pcb'?28:62;
-  if(p.type==='note'){
+  if(v==='bb'&&Meter.test(p))add(x,y,164,164)
+  else if(p.type==='note'){
    const t=p[v].r*Math.PI/180,cs=Math.abs(Math.cos(t)),sn=Math.abs(Math.sin(t))
    add(x,y,66*cs+27*sn,66*sn+27*cs)
   }else add(x,y,a,v==='bb'?59:v==='pcb'?26:48)
@@ -55,6 +66,7 @@ function zoom(f,p){
 }
 function snap(pt,p){
  const v=activeView(),step=v==='bb'?16:v==='pcb'?pcbGrid:10;
+ if(v==='bb'&&p){const anchor=Benches.snap(p,pt);if(anchor)return anchor}
  const offset=v==='bb'&&(!p||!['battery','note'].includes(p.type));
  const sx=offset?8:0,sy=offset?4:0;
  let y=Math.round((pt.y-sy)/step)*step+sy;
@@ -74,9 +86,11 @@ function curve(pts,round){
  return s+' L'+pts.at(-1).x+' '+pts.at(-1).y
 }
 function paintWire(w,v,clean){
+ if(v==='bb'&&w.derived)return ''
  if(w.derived&&v!=='pcb'&&w.a.split(':')[0]===w.b.split(':')[0])return '';
  const start=pins[w.a],end=pins[w.b];if(!start||!end)return '';
- const isBB=v==='bb',isPCB=v==='pcb',pts=[start,...w[v],end];
+ const isBB=v==='bb',isPCB=v==='pcb',pts=isBB?Benches.points(w,plugs14,pins):[start,...w[v],end];
+ if(!pts.length)return clean?'':label(start.x,start.y-10,'未落孔 '+w.id,10,'#c93527')
  const d=curve(pts,isBB?16:(isPCB?0:2)),hot=!clean&&(w.id===selected||analysis.pinNet[w.a]===focusNet),fly=w.implicit||isPCB&&w.unrouted;
  const c=fly?(isPCB?'#ffefd4':'#13a17c'):isPCB?(w.layer?'#4595ff':'#eb5357'):isBB?w.color:'#168578';
  let result=!clean&&!w.derived?path(d,'transparent',15,`class="wirehit" data-wire="${w.id}"`):'';
@@ -85,6 +99,9 @@ function paintWire(w,v,clean){
  if(isBB&&!fly)result+=path(d,'#17252b40',8,'transform="translate(0 3)"')+path(d,'#152f35a0',7.6);
  result+=path(d,c,fly?1.7:isBB?6.5:isPCB?1.4:2.6,fly?'stroke-dasharray="5 4"':'');
  if(isBB&&!fly)result+=path(d,'#ffffff56',1.6,'transform="translate(-.7 -1.4)"');
+ if(isBB&&plugs14?.ends.has(w.id))for(const h of Object.values(plugs14.ends.get(w.id)))if(h?.name){
+  result+=dot(h.x,h.y,5.3,'#23333a')+dot(h.x,h.y,4,c)+dot(h.x-1,h.y-1,1.65,'#ffffffa0')
+ }
  result+='</g>';
  if(!clean&&w.id===selected&&!(isPCB&&w.routeLock))result+=w[v].map((q,i)=>dot(q.x,q.y,isPCB?3.7:5,'white',`class="bend" data-bend="${i}"`)).join('');
  return result
@@ -104,6 +121,7 @@ function paintPart(p,v,clean){
  const hi=!clean&&p.id===selected,runningLED=running&&analysis.readings[p.id]?.current>0.00005;
  let w=isPCB?Math.max(16,...a.map(t=>Math.abs(t.x)+5)):p.type==='battery'&&isBB?120:!isBB&&p.type==='custom'?78:isNote?66:Math.max(31,...a.map(t=>Math.abs(t.x)+6));
  let h=isPCB?Math.max(14,...a.map(t=>Math.abs(t.y)+4)):p.type==='battery'&&isBB?50:p.type==='custom'?Math.max(37,...a.map(t=>Math.abs(t.y)+12)):isBB&&isLED?35:29;
+ if(isBB&&Meter.test(p)){w=70;h=110}
  const shift=isBB&&isLED?-24:isBB&&p.type==='ground'?15:0;
  let s=`<g class="part" data-part="${p.id}" transform="translate(${x} ${y}) rotate(${r})">`;
  if(p.type==='junction'&&!isPCB){w=7;h=7}
@@ -116,8 +134,10 @@ function paintPart(p,v,clean){
  else if(isPCB&&!isNote)s+=footprint(p);
  else s+=symbolArt(p);
  if(!isNote&&p.type!=='junction'){
-  if(isBB){
-   let yy=shift+h+15;
+  if(isBB&&p.dip14){
+   s+=label(0,p.dip14===6?19:13,p.id.slice(0,12),8,'#bfced5')
+  }else if(isBB){
+   let yy=isLED?-61:Meter.test(p)?-117:shift+h+15;
    const width=Math.max(34,Math.min(120,p.id.length*7+10));
    s+='<g transform="rotate('+((r%360+360)%360===180?180:0)+' 0 '+(yy-4)+')">'+rect(-width/2,yy-13,width,18,5,hi?'#13786a':'#fdfefd','stroke="#97aaa955"')+label(0,yy,p.id.slice(0,15),11,hi?'#fff':'#4b5d63')+'</g>'
   }else if(isPCB)s+=label(0,-h-4,p.id,8,'#fff');
@@ -132,6 +152,7 @@ function paintPart(p,v,clean){
   const id=p.id+':'+i,{x:xx,y:yy}=pins[id],hot=!clean&&(id===routeStart||analysis.pinNet[id]===focusNet);
   if(isPCB)s+=dot(xx,yy,3.4,'#e4ad53')+dot(xx,yy,1.57,'#163335');
   else if(p.type==='junction')s+=dot(xx,yy,4,'#146b65')
+  else if(isBB&&Meter.test(p))s+=dot(xx,yy,3.8,'#060b0e','stroke="#bc9864"')+Meter.lead(id,i,xx,yy,r)
   else s+=dot(xx,yy,isBB?4:3.4,isBB?'#576468':'#faffff',`stroke="${isBB?'#dfe4df':'#1d837e'}" stroke-width="1.6"`)+ (isBB?dot(xx,yy,1.75,'#eff1ee'):'');
   if(!clean)s+=`<circle cx="${xx}" cy="${yy}" r="${isPCB?4.6:isBB?8:7}" class="hit ${hot?'hot':''}" data-pin="${id}"><title>${p.id} · ${esc(p.pins[i])} · ${analysis.pinNet[id]||''}</title></circle>`
  }
@@ -190,11 +211,8 @@ function planLabels(parts,lines,positions){
 function renderScene(v,clean=false){
  const b=project.board;
  pins=pinPositions(project,v);
- let html=v==='bb'&&project.breadboard?bbArt:'';
- if(v==='bb'&&project.breadboard)for(const y of project.railCuts||[]){
-  const y0=y+([92,364].includes(y)?-12:12)
-  html+=rect(391,y0-3,18,6,0,'#ebf0ef')+path('M394 '+(y0+3)+'l4 -6m4 6l4 -6','#b7401d',1.6)
- }
+ if(v==='bb')plugs14=Benches.plan(project,pins)
+ let html=v==='bb'&&project.breadboard?plugs14.a.art:'';
  if(v==='pcb'){
   html+=rect(b.x,b.y,b.w,b.h,0,'#142b37','stroke="#d9bd79" stroke-width="1.1" filter="url(#shadow)"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
   if(!clean)for(const p of project.parts)if(p.datum12)html+='<g pointer-events="none">'+Datum.draw(b,p)+'</g>'

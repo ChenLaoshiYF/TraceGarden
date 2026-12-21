@@ -98,6 +98,8 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
+      check(Benches.plan(demo(1)).used.size===22&&Controllers.library.length===23,'breadboard and MCU')
+      check(LocatorNet.length===8&&PaperNet.layers.length===4,'paper models')
       const strips=Strip.plan(project,{cols:28,rows:18,locks:[]})
       check(Strip.audit(strips)===3,'stripboard verification')
       const films=await Fritzing.films(await Fab.write(computed,pins,true))

@@ -2,12 +2,15 @@ const {answer,demo,bench}=require('../mcp/server.cjs'), assert=require('node:ass
 const send=(method,params)=>answer(JSON.stringify({id:1,jsonrpc:'2.0',method,params})).result;
 assert.equal(send('initialize').protocolVersion,'2025-06-18');
 const defs=send('tools/list').tools;
-assert.equal(defs.length,8);
+assert.equal(defs.length,11);
 assert.ok(defs.every(d=>d.annotations.readOnlyHint))
 for(const {name} of defs){
- const r=send('tools/call',{name,arguments:{projects:[demo(),{},demo(2)],project:name==='measure_scope'?bench():demo(),edits:[{id:'R1',value:470}],pixels:Array(256).fill(.3)}});
+ const r=send('tools/call',{name,arguments:{projects:[demo(),{},demo(2)],project:name==='measure_scope'?bench():demo(),edits:[{id:'R1',value:470}],query:"msp430",pixels:Array(name==="classify_paper"?576:256).fill(.3)}});
  assert.ok(!r.isError,r.content[0].text);
  const d=JSON.parse(r.content[0].text);
+ if(name==='classify_paper')assert.ok(Number.isFinite(d.margin))
+ if(name==='lookup_mcu')assert.equal(d[0].pins[19],'DVSS')
+ if(name==='breadboard_contacts')assert.ok(d.total===420&&d.issues.length===0)
  if(name==='review_batch'){assert.ok(d[0].solved&&d[1].error&&d[2].solved);assert.ok(Array.isArray(d[0].findings))}
  if(name==='preview_changes'){assert.equal(d.changes[0][1],'R1');assert.equal(d.changes.length,1)}
  if(name==='rank_directions')assert.equal(d.directions.length,4)

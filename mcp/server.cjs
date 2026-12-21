@@ -3,7 +3,9 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
 const c=vm.createContext({PARTS:[],atob,console,structuredClone});
 c.window=c;
-for(const k of ['art','model','review','copper','layout','weights','lab'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
+for(const k of ['meter','art','model','controllers','benches','review','copper','layout','weights','lab'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
+for(const k of ['paper-net','paper'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c)
+vm.runInContext('globalThis.ports=Controllers;globalThis.benches=Benches;globalThis.paper=Paper',c)
 const page=fs.readFileSync(path.join(root,'harmony/entry/src/main/resources/rawfile/index.html'),'utf8');
 c.CORE_WASM=page.match(/const CORE_WASM='([a-zA-Z0-9+/=]+)'/)[1];
 vm.runInContext(fs.readFileSync(path.join(root,'web/engine.js'),'utf8'),c);
@@ -21,6 +23,9 @@ const readOnly={readOnlyHint:true,openWorldHint:false}
 defs.push({...defs[3],name:'rank_directions',description:'比较单个符号四个正交方向的候选和排序差，不访问本机训练数据。'})
 defs.push({name:'preview_changes',description:'预演脚本提交的改值和移动列表，返回物料与网络变化和前后检查结果。不会运行外部代码。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['project','edits'],properties:{project:{type:'object'},edits:{type:'array',minItems:1,maxItems:64,items:{type:'object',additionalProperties:false,properties:{id:{type:'string'},value:{type:'number'},x:{type:'number'},y:{type:'number'}},required:['id']}}}}})
 defs.push({name:'measure_scope',description:'读取双通道示波器最后一周期的峰峰值和有效值。使用工程中已接线的三端示波器与函数源。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['project'],properties:{project:{type:'object'}}}})
+defs.push({...defs[0],name:'breadboard_contacts',description:'查询元件插孔、跳线落点和孔位冲突。'})
+defs.push({name:'lookup_mcu',description:'查询标准单片机封装、引脚和电平试算默认值。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'string',maxLength:80}}}})
+defs.push({name:'classify_paper',description:'本地识别一个框选的手绘符号。输入 24×24 灰度，墨迹为 1。分差不是概率。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['pixels'],properties:{pixels:{type:'array',minItems:576,maxItems:576,items:{type:'number',minimum:0,maximum:1}}}}})
 function preview(q,edits){
  if(!Array.isArray(edits)||!edits.length||edits.length>64)throw Error('Provide 1 to 64 edits')
  const next=structuredClone(q),locked=c.Layout.frozen(q)
@@ -43,6 +48,14 @@ function preview(q,edits){
  return {changes:c.quality.changes(q,next),before:c.reports.review(q),after:c.reports.review(next)}
 }
 function call({name,arguments:a}){
+ if(name==='classify_paper'){
+  if(!Array.isArray(a.pixels)||a.pixels.length!==576||!a.pixels.every(t=>Number.isFinite(t)&&t>=0&&t<=1))throw Error('Expected 576 normalized pixels')
+  return c.paper.predict(Float32Array.from(a.pixels))
+ }
+ if(name==='lookup_mcu'){
+  if(typeof a.query!=='string'||a.query.length>80)throw Error('Expected short MCU query')
+  return c.ports.library.filter(p=>[p.name,p.mcu14,p.package14,...p.pins].join(' ').toLowerCase().includes(a.query.trim().toLowerCase())).map(p=>({name:p.name,series:p.mcu14,package:p.package14,pins:p.pins,defaultVolts:p.logic14}))
+ }
  if(name==='rank_directions')return c.recognition.predict(a.pixels)
  if(name==='review_batch'){
   if(!Array.isArray(a.projects)||!a.projects.length||a.projects.length>16)throw Error('Provide 1 to 16 projects')
@@ -57,6 +70,10 @@ function call({name,arguments:a}){
  if(name==='classify_symbol')return c.classifyGlyph(a.pixels);
  const q=c.validate(a.project);delete q.original;delete q.code;
  if(q.parts.length>150||q.wires.length>500)throw Error('Limit 150 parts and 500 wires');
+ if(name==='breadboard_contacts'){
+  const plan=c.benches.plan(q)
+  return {total:plan.a.cells.size,used:Object.fromEntries(plan.used),issues:plan.issues,wires:c.benches.ledger(q,plan)}
+ }
  if(name==='preview_changes')return preview(q,a.edits)
  if(name==='measure_scope'){
   const circuit=c.conductive(q),scope=q.parts.find(p=>p.scope),src=q.parts.find(p=>p.generator)
@@ -79,7 +96,7 @@ function answer(line){
   if(line.length>4000000)throw Error('Request too large');
   const msg=JSON.parse(line);if(!Object.hasOwn(msg,'id'))return;
   id=msg.id;let result;
-  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.13.0'}};
+  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.14.0'}};
   else if(msg.method==='tools/list')result={tools:defs};
   else if(msg.method==='ping')result={};
   else if(msg.method==='tools/call'){

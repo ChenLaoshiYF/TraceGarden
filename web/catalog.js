@@ -23,6 +23,7 @@ const Catalog=(()=>{
  ]
  const cache=new WeakMap()
  function group(p){
+  if(p.mcu14)return groups.find(g=>g[0]==='控制器与开发板')
   if(p.opamp)return groups[8]
   if(p.generator||p.scope)return groups[0]
   if(cache.has(p))return cache.get(p)
@@ -48,11 +49,11 @@ const Catalog=(()=>{
  function sidebar(family,text){
   const all=PARTS.filter(d=>d.group!=='obsolete'&&d.pins.length>0&&d.pins.length<=1200)
   const count=new Map()
-  for(const d of [...standard,...myParts,...all]){
+  for(const d of [...standard,...Controllers.library,...myParts,...all]){
    const k=group(d)[0]
    count.set(k,(count.get(k)||0)+1)
   }
-  $('#groups7').innerHTML=`<select id="family7" aria-label="器件分类"><option value="">全部分类 · ${all.length+standard.length+myParts.length}</option>${groups.map(([k])=>`<option ${k===family?'selected':''} value="${k}">${k}　${count.get(k)||0}</option>`).join('')}</select>`
+  $('#groups7').innerHTML=`<select id="family7" aria-label="器件分类"><option value="">全部分类 · ${all.length+standard.length+myParts.length+Controllers.library.length}</option>${groups.map(([k])=>`<option ${k===family?'selected':''} value="${k}">${k}　${count.get(k)||0}</option>`).join('')}</select>`
   $('#family7').onchange=e=>{
    family7=e.target.value;cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0
   }

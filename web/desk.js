@@ -42,7 +42,8 @@ function openDesk(){
     const previous=pins
     try{
      pins=pinPositions(project,'bb')
-     const art=(project.breadboard?bbArt:'')+parts.map(p=>paintPart(p,'bb',true)).join('')+
+     plugs14=Benches.plan(project,pins)
+     const art=plugs14.a.art+parts.map(p=>paintPart(p,'bb',true)).join('')+
       '<g opacity=".35">'+project.wires.slice(0,n-1).map(w=>paintWire(w,'bb',true)).join('')+'</g>'+paintWire(project.wires[n-1],'bb',true)
      picture='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[l,t-28,w,h+28].join(' ')+'">'+defs+label(l+w/2,t-9,$('#stepTitle').textContent,14)+art+'</svg>'
      $('#stepArt').innerHTML=picture

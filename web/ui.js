@@ -57,7 +57,7 @@ function newID(prefix){
 function addPart(d,target){
  if(!d)return;
  if(view==='code')changeView('bb');
- const id=newID(d.scope?'XSC':d.generator?'XFG':meta[d.type][1]);
+ const id=newID(d.mcu14?'U':d.scope?'XSC':d.generator?'XFG':meta[d.type][1]);
  const b=project.board,i=project.parts.length;
  const p=structuredClone(d);
  p.id=id;
@@ -70,11 +70,20 @@ function addPart(d,target){
    let cand={x:pt.x+Math.cos(a)*span*r,y:pt.y+Math.sin(a)*span*r};
    if(!project.parts.some(q=>Math.abs(q[v].x-cand.x)<1.8*span&&Math.abs(q[v].y-cand.y)<span*1.2)){pt=cand;break}
   }
+  if(v==='bb'&&p.dip14&&project.breadboard&&!target){
+   const slot=Benches.mount(p,pt)
+   if(!slot)throw Error('面包板中缝没有足够的连续空位，请拼接一块板或腾出孔位。')
+   p.bb={...slot,r:0};continue
+  }
+  if(v==='bb'&&p.header14&&project.breadboard&&!target){
+   const frames=Benches.atlas(project).frames
+   p.bb=pos(Math.max(...frames.map(f=>f.x+f.w))+p.pins.length*4+40,190+project.parts.filter(d=>d.header14).length*230);continue
+  }
   const snapPt=view===v?snap(pt,p):{x:Math.round(pt.x/5)*5,y:Math.round(pt.y/5)*5};
   p[v]={...snapPt,r:0}
  }
  document.body.classList.remove('parts');
- commit(()=>{project.parts.push(p);selected=id;tool='select';cancelWire()})
+ commit(()=>{project.parts.push(p);if(project.breadboard)Benches.guard(JSON.parse(historyPast.at(-1)),project);selected=id;tool='select';cancelWire()})
 }
 function removeSelected(){
  if(!selected)return;
@@ -82,11 +91,12 @@ function removeSelected(){
  commit(()=>{
   project.parts=project.parts.filter(p=>p.id!==selected);
   project.wires=project.wires.filter(w=>w.id!==selected&&![w.a,w.b].some(k=>k.startsWith(selected+':')));
+  project.parts=project.parts.filter(p=>!p.anchor14||project.wires.some(w=>w.a===p.id+':0'||w.b===p.id+':0'))
   selected='';cancelWire()
  })
 }
 function turn(){
- const p=component();if(p&&view!=='code')commit(()=>p[view].r=(p[view].r+90)%360)
+ const p=component();if(p&&view!=='code')commit(()=>{p[view].r=(p[view].r+90)%360;if(view==='bb')Benches.guard(JSON.parse(historyPast.at(-1)),project)})
 }
 function libKey(p){return p.moduleId||p.type+'|'+p.name+'|'+p.value}
 function library(){
@@ -95,7 +105,7 @@ function library(){
  $('#categories').innerHTML=tabs.map(k=>`<button class="${cat===k?'active':''}" data-cat="${k}">${k}</button>`).join('');
  let rows=[...myParts,...standard];
  if(cat==='分组'&&currentBin)rows=currentBin.parts;
- else if(cat!=='常用'||text)rows.push(...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
+ else if(cat!=='常用'||text)rows.push(...Controllers.library,...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
  if(cat==='收藏'&&currentBin)rows.push(...currentBin.parts.filter(p=>!byModule.has(p.moduleId)));
  if(cat==='收藏')rows=rows.filter(d=>favorites.includes(libKey(d)));
  if(!Substitute.permitOld())rows=rows.filter(p=>!Substitute.obsolete(p))
@@ -123,6 +133,7 @@ function details(){
   const m=meta[p.type],d=byModule.get(p.moduleId);
   html=`<div class="hero">${preview(p,true)}</div><div class="parttitle">${esc(partTitle(p))}<small>${esc(p.id)} · ${esc(d?.family||m[6])}${d?' · 近似封装':''}</small></div>`;
   html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':partTitle(p)!==p.name?'原库名称':'名称','name',p.name,'maxlength="200"');
+  if(Controllers.test(p))html+='<button class="wide primary" data-do="drive14">GPIO 负载试算 / 定位</button>'
   if(p.type==='switch')html+=row('状态',`<button data-do="toggleSwitch">${p.value?'闭合 · ON':'断开 · OFF'}</button>`);
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
   else if(m[4]&&!p.generator)html+=field(m[5],'value',caption(p));
@@ -134,11 +145,16 @@ function details(){
   if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
   if(['npn','pnp'].includes(p.type))html+='<p class="muted">简化直流模型 · VCE / IC。导通拐点 0.65 V，饱和拐点 0.15 V。忽略反向放大与击穿。</p>'
   if(p.type==='pot')html+='<p class="muted">读数为滑臂相对 1 脚电压及该段电流。0% 靠近 1 脚。</p>'
+  if(Meter.test(p)){
+   html+=row('表盘功能','<select data-field="meter14">'+['voltmeter','ammeter','ohmmeter'].map(k=>'<option value="'+k+'" '+(p.type===k?'selected':'')+'>'+meta[k][0]+'</option>').join('')+'</select>')
+   const spare=p.type==='ammeter'?1:2
+   if(project.wires.some(w=>[w.a,w.b].includes(p.id+':'+spare)))html+='<p style="color:#eb9341">当前量程未使用 '+esc(p.pins[spare])+' 插孔，请检查表笔位置。</p>'
+  }
   if(['ammeter','voltmeter'].includes(p.type))html+='<p class="muted">'+(p.type==='ammeter'?'A':'V')+' 相对 COM 测量，另一插孔不参与计算。</p>'
   if(p.pulse)html+='<p class="muted">脉冲源 · 直流设置只影响静态分析。信号分析使用原始脉冲参数。</p>'
   if(p.type==='ohmmeter')html+=row('1 V 测试源 · 电阻','<b>'+(!analysis.ok?'检查电源':unit(analysis.readings[p.id]?.ohms,'Ω'))+'</b>')
   if(p.type==='led')html+='<div class="block"><h3>发光颜色</h3>'+palette(p)+'</div>';
-  if(p.type==='custom')html+='<button data-do="pins" class="wide">编辑引脚名称</button>';
+  if(p.type==='custom'&&!p.mcu14)html+='<button data-do="pins" class="wide">编辑引脚名称</button>';
   if(v==='pcb'&&p.pins.length)html+='<button data-do="holdPart" class="wide">'+(p.placeLock?'解除布局固定':'自动布局时固定')+'</button><button data-do="snapEdge" class="wide">吸附最近板边并固定</button>'
   if(v==='pcb' && p.pins.length && !project.eda)html+='<div id="edgeReadout"></div>';
   if(p.pins.length && !project.eda)html+='<button data-do="compare" class="wide">符号与封装对照</button>';
@@ -155,13 +171,17 @@ function details(){
   if(d)html+=`<p class="muted">${esc(d.file)}<br>${esc(d.author)} · Fritzing contributors<br>CC BY-SA 3.0</p>`;
  }else if(w){
   html=`<div class="parttitle">导线 ${w.id}<small>${w.a} → ${w.b} · ${analysis.pinNet[w.a]}</small></div><h3>面包板线色</h3>${palette(w)}<div class="block">`+row('PCB 层',`<select data-field="layer"><option value="0">顶层</option><option value="1" ${w.layer?'selected':''}>底层</option></select>`)+row('折点',`<button data-do="straight">拉直 · ${w[v].length}</button>`)+'</div><p class="muted">双击导线添加折点，拖动圆点改变走向。</p>'
+  if(v==='bb'&&project.breadboard){
+   const a=Benches.plan(project).ends.get(w.id)
+   html+=row('实际插孔','<b>'+[a.a,a.b].map(h=>h?h.name||'外接':'孔满').join(' → ')+'</b>')+'<button data-do="benches" class="wide">插孔清单 / 拼装</button>'
+  }
   if(v==='pcb')html=Traces.info(w)+html
   if(v==='pcb'&&!w.pair10)html+='<button data-do="holdNet" class="wide">'+(w.routeLock?'解除网络锁定':'自动布线时锁定整网')+'</button>'+(w.routeLock?'':'<button data-do="reroute" class="wide">只重布这条线</button><button data-do="ripup" class="wide">拆线并保留网络</button>')
  }else{
   html=`<div class="parttitle">${esc(project.name)}<small>${project.parts.length} 个对象 · ${project.wires.length} 条导线</small></div>`;
   if(view==='pcb')html+='<div class="block"><h3>双层板 · 毫米</h3>'+field('宽度','width',Number((project.board.w*.254).toFixed(3)))+field('高度','height',Number((project.board.h*.254).toFixed(3)))+row('顶层 / 底层','<b style="color:#c94242">红色</b> / <b style="color:#16739d">蓝色</b>')+'<button class="primary wide" data-do="route">双层自动布线</button><button class="wide" data-do="fillTraces">只补未布线</button></div>';
-  if(view==='bb')html+=row('面包板孔组导通',`<input type="checkbox" data-field="breadboard" ${project.breadboard?'checked':''}>`)+'<p class="muted">同列 a–e、f–j 分组导通。电源轨默认连续，可按实物在 15 和 16 孔之间分段。</p>';
-  if(view==='bb'&&project.breadboard)for(const [i,y] of rails9.entries()){
+  if(view==='bb')html+='<button class="wide primary" data-do="benches">面包板规格 / 拼装</button>'+row('面包板孔组导通',`<input type="checkbox" data-field="breadboard" ${project.breadboard?'checked':''}>`)+'<p class="muted">同列 a–e、f–j 分组导通。电源轨可分段，拼板请用跳线跨接。</p>';
+  if(view==='bb'&&project.breadboard&&!project.benches14)for(const [i,y] of rails9.entries()){
    const split=project.railCuts?.includes(y)
    html+=row(railLabels9[i]+' 中断',`<input type="checkbox" data-field="rail${y}" ${split?'checked':''}>`)
    if(split)html+='<p class="muted">'+railInfo9(project,y,analysis).text+'</p>'
@@ -214,7 +234,7 @@ function menu(){
  const group=(title,items)=>'<div class="menu12">'+title+'</div>'+items.map(t=>action(...t)).join('')
  m.innerHTML=action('commands10','search','查找命令','Ctrl K')+
   group('工程',[['open','folder','打开 / 导入','Ctrl O'],['save','save','另存工程','Ctrl S'],['blank','plus','新建工程','Ctrl N'],['rename','edit','重命名'],['transfer','folder','文件迁移'],['versions','box','元件库版本与通知'],['letters','note','注释字体替换'],['merge','wire','三方合并'],['sheets','sch','跨页网络']])+
-  group('设计',[['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
+  group('设计',[['benches','bb','面包板规格与拼装'],['mcu14','box','单片机与开发板'],['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
   (view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+
   group('装配',[['assembly','list','溯源码与装配朗读'],['scan13','pcb','扫码查位号'],['step13','box','STEP 外壳'],['orient13','image','拍照核对方向'],['repair13','image','返修对照']])+
   group('制造',[['mechanical','pcb','板框与安装孔','治具 / 拼板'],['datum','pcb','封装原点与开孔'],['room11','box','外形与装配约束'],['strip','grid','条形洞洞板'],['films','pcb','制板文件比对'],['bom','list','物料清单']])+
@@ -233,6 +253,11 @@ function readouts(){
 function changeField(key,input){
  const p=component(),w=wire(),text=input.value.trim();
  commit(()=>{
+  if(key==='meter14'&&p&&Meter.test(p)&&['voltmeter','ammeter','ohmmeter'].includes(text)){
+   const next=template(text)
+   if(p.name===meta[p.type][0])p.name=next.name
+   p.type=text;p.value=next.value;running=false
+  }
   if(key==='breadboard')project.breadboard=input.checked;
   if(key.startsWith('rail')){
    const y=Number(key.slice(4))
@@ -262,6 +287,7 @@ function changeField(key,input){
     if(!text||!Number.isFinite(n))throw Error('坐标须为有效数字。')
     const b=project.board
     p[activeView()][key]=activeView()!=='pcb'?n:key==='x'?b.x+n/.254:b.y+b.h-n/.254
+    if(view==='bb')Benches.guard(JSON.parse(historyPast.at(-1)),project)
   }
   if(key==='layer'&&w){if(w.routeLock)throw Error('请先解除走线锁定。');w.layer=Number(text)}
   if(key==='id'&&p&&text!==p.id){
@@ -284,7 +310,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.13.0 · 工作区指南',`<h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.14.0 · 工作区指南',`<h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

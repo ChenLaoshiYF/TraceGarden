@@ -37,6 +37,7 @@ function label(x,y,t,s=11,c='#55616b',a=''){return `<text x="${x}" y="${y}" fill
 function path(d,c,w=2,a=''){return `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" fill="none" ${a}/>`}
 function grad(id,...cc){return `<linearGradient id="${id}" x2="0" y2="1">${cc.map((c,i)=>`<stop offset="${i/(cc.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`}
 const defs=`<defs>
+${grad('dmmBody','#4f606d','#313d48','#384652','#212e38')}${grad('dmmEdge','#394852','#1d2934','#10161e')}${grad('dmmGlass','#889884','#c4d1b8','#a5b99c')}${grad('dmmKnob','#69767f','#3d4951','#18232c')}
 ${grad('base','#fdfdfc','#eeefef','#e4e6e6')}${grad('steel','#879198','#e8edf0','#a0abb0','#6f7a7f')}${grad('gold','#be742d','#ffd69a','#ffba6b','#b5672c','#8e481e')}
 ${grad('cell','#0c494a','#2c8481','#176663','#0c4f51','#092d31')}${grad('carbon','#292f36','#53595c','#242d33','#11181c')}
 ${grad('ceramic','#c9aa7b','#f7ddb2','#e6bf86','#d6a567','#a17545')}${grad('can','#214287','#4f8acf','#2e669f','#1c4277')}
@@ -46,22 +47,6 @@ ${grad('ceramic','#c9aa7b','#f7ddb2','#e6bf86','#d6a567','#a17545')}${grad('can'
 <filter id="shadow" x="-.3" y="-.3" width="1.6" height="1.7"><feDropShadow dx="1" dy="10" stdDeviation="10" flood-color="#293f48" flood-opacity=".18"/></filter>
 <g id="socket">${rect(-4,-3.8,8,8,1.2,'#fff')}${rect(-4,-4.8,8,8,1.2,'#c8cccc')}${rect(-2.9,-3,5.8,5.8,.9,'#586166')}${rect(-2,-2.3,4,4,.5,'#3f454b')}</g>
 </defs>`;
-function breadboard(){
- let s=rect(120,69,560,344,15,'#b6bfc0','filter="url(#shadow)"')+rect(120,62,560,344,15,'url(#base)','stroke="#c4cdcc"');
- for(const y of [127,345])s+=rect(121,y,558,4,1,'#c7cfce')+rect(122,y+3,556,1,0,'white');
- s+=rect(122,224,556,23,3,'#fff')+rect(122,223,556,21,3,'#c8cecf')+rect(123,226,554,17,3,'#dce0e0');
- for(const y of [92,364]){
-  s+=path(`M154 ${y-12}h492`,'#e45e51',1.7)+path(`M154 ${y+28}h492`,'#4c8ace',1.7);
-  for(const x of [141,659])s+=label(x,y+4,'+',15,'#d95445')+label(x,y+21,'−',15,'#3d88c8');
- }
- for(let i=0;i<30;i++){
-  const x=168+i*16;
-  if(!i||(i+1)%5===0)for(let y of [140,340])s+=label(x,y,i+1,9,'#839097');
-  for(let y of [92,108,148,164,180,196,212,260,276,292,308,324,364,380])s+=`<use href="#socket" x="${x}" y="${y}"/>`;
- }
- for(let x of [141,659])s+=repeat(10,i=>label(x,151+i*16+(i>4?32:0),'abcde fghij'.replace(' ','')[i],10,'#839097'));
- return s
-}
 function bands(v){
  const bank=['#242224','#723a28','#c83226','#ef7d16','#ecc127','#369461','#3463b4','#7b4087','#949797','#fff'];
  let m=Math.floor(Math.log10(v||1))-1,n=Math.round(v/10**m);
@@ -87,6 +72,7 @@ function devArt(p){
  return s
 }
 function bodyArt(p,live=false){
+ if(p.mcu14)return Controllers.art(p)
  if(p.type==='junction')return dot(0,0,5,'#1c8274')
  if(p.scope||p.generator){
   const gen=!!p.generator
@@ -103,15 +89,20 @@ function bodyArt(p,live=false){
  switch(p.type){
  case 'resistor':return lead+`<path d="M-30-5Q-28-13-17-10Q-10-7 0-8Q12-7 17-10Q28-13 30-5V5Q28 13 17 10Q10 7 0 8Q-12 7-17 10Q-28 13-30 5Z" fill="url(#ceramic)" stroke="#926a3b" stroke-width=".65"/>`+bands(p.value).map((v,i)=>rect([-23,-13,-3,17][i],i===0||i===3?-10:-8.5,5,i===0||i===3?20:17,1,v)).join('')+rect(-26,-7,52,3,2,'#ffffff45');
  case 'led':return path('M-16 0v-10l8-10v-10M16 0v-10l-8-10v-10','#7b8386',4)+path('M-16 0v-10l8-10M16 0v-10l-8-10','#c6cbca',2)+
- (live?dot(0,-33,36,c,'filter="url(#glow)" opacity=".64"'):'')+`<ellipse cy="-17" rx="21" ry="8" fill="${c}" stroke="#621923" stroke-opacity=".28"/><path d="M-18-18V-35a18 18 0 0 1 36 0V-18Q0-10-18-18Z" fill="${c}"/><path d="M-18-18V-35a18 18 0 0 1 36 0V-18Q0-10-18-18Z" fill="url(#shine)"/>`+path('M-11-30v-6q1-7 7-9','#ffffffa8',3)+(live?dot(0,-34,13,'#fff6bb','filter="url(#glow)"'):'')+path('M-17-17q16 7 33 0','#ffffff70',1.4);
+ (live?dot(0,-33,36,c,'filter="url(#glow)" opacity=".64"'):'')+`<ellipse cy="-17" rx="21" ry="8" fill="${c}" stroke="#621923" stroke-opacity=".28"/><path d="M-18-18V-35a18 18 0 0 1 36 0V-18Q0-10-18-18Z" fill="${c}"/><path d="M-18-18V-35a18 18 0 0 1 36 0V-18Q0-10-18-18Z" fill="url(#shine)"/>`+path('M-11-30v-6q1-7 7-9','#ffffffa8',3)+(live?dot(0,-34,13,'#fff6bb','filter="url(#glow)"'):'')+path('M-17-17q16 7 33 0','#ffffff70',1.4)+path('M18 -24v8','#621923aa',2.4);
  case 'battery':
  s=rect(-114,-42,228,89,10,'#151e23','filter="url(#lift)"')+rect(-112,-44,224,88,9,'#384246')+rect(-106,-40,212,80,6,'#141e21');
- for(let i=0;i<2;i++)s+=`<g transform="translate(0 ${i?19:-19})">`+rect(-101,-15,202,30,6,'url(#steel)')+rect(-97,-17,194,34,5,'url(#cell)')+rect(i?-97:59,-17,38,34,4,'url(#gold)')+rect(i?-61:57,-17,3,34,0,'#f3d69d')+label(i?-78:78,6,'+',19,'#ffebc5')+label(i?81:-81,6,'−',19,'#abd5c9')+label(i?9:-9,4,'AA   /   1.5 V',11,'#d7efe4','letter-spacing="2"')+'</g>';
+ if(p.value!==3||p.pulse){
+  s+=rect(-102,-35,204,68,5,'url(#carbon)')+rect(-61,-24,122,43,4,'#11242a','stroke="#5a6d75"')+
+   label(0,4,p.pulse?'PULSE':unit(p.value,'V'),21,'#b6e2cd')+label(0,29,'DC   /   OUTPUT',7,'#bbc8cf')
+  for(const side of [-1,1])s+=dot(side*82,-5,14,'#12181b')+dot(side*82,-5,11,side<0?'#b13c34':'#2d414b')+
+    label(side*82,0,side<0?'+':'−',16,'#fff')+repeat(5,j=>rect(side*82-11,15+3*j,22,1,0,'#10161a'))
+ }else for(let i=0;i<2;i++)s+=`<g transform="translate(0 ${i?-19:19})">`+rect(-101,-15,202,30,6,'url(#steel)')+rect(-97,-17,194,34,5,'url(#cell)')+rect(i?-97:59,-17,38,34,4,'url(#gold)')+rect(i?-61:57,-17,3,34,0,'#f3d69d')+label(i?-78:78,6,'+',19,'#ffebc5')+label(i?81:-81,6,'−',19,'#abd5c9')+label(i?9:-9,4,'AA   /   1.5 V',11,'#d7efe4','letter-spacing="2"')+'</g>';
  return s+rect(-80,-46,15,5,1,colors[0])+rect(65,-46,15,5,1,'#263441');
  case 'npn':case 'pnp':
   return repeat(3,i=>path('M'+(i-1)*10+' 3 L'+(i-1)*16+' 29','url(#steel)',4))+'<path d="M-23 5V-6A23 19 0 0 1 23-6V5Z" fill="url(#carbon)" stroke="#111c28"/>'+rect(-23,-6,46,16,2,'#303943')+label(0,5,p.type.toUpperCase(),9,'#ddd')
  case 'pot':return repeat(3,i=>rect((i-1)*16-2,4,4,25,1,'url(#steel)'))+rect(-28,-24,56,39,4,'#22548f')+dot(0,-5,17,'url(#steel)')+dot(0,-5,13,'#374350')+path('M0 -5V-16','#fff',2,'transform="rotate('+((p.tap??.5)*260-130)+' 0 -5)"')
- case 'ohmmeter':case 'voltmeter':case 'ammeter':return rect(-32,-28,64,48,5,'#273643','stroke="#d9a344" stroke-width="4"')+rect(-26,-21,52,25,2,'#c2d1bb')+label(0,-4,p.type==='voltmeter'?'DC V':p.type==='ammeter'?'DC A':'Ω',12,'#2b3831')+repeat(3,i=>dot((i-1)*16,13,4,i?'#e65739':'#080f1a'))
+ case 'ohmmeter':case 'voltmeter':case 'ammeter':return Meter.art(p)
  case 'switch':return rect(-32,-5,64,10,3,'url(#steel)')+rect(-28,-19,56,42,5,'#202c32')+rect(-28,-22,56,41,5,'#4c565b')+rect(-23,-15,46,27,5,'#171f21')+rect(-20,-11,40,19,3,p.value?'#4bcb9c':'#344348')+rect(p.value?0:-22,-15,22,26,4,'url(#base)')+repeat(3,i=>rect((p.value?6:-16)+i*4,-10,1,16,1,'#aab4b3'));
  case 'diode':return lead+rect(-24,-10,48,20,4,'url(#carbon)')+rect(12,-10,6,20,0,'#ccc');
  case 'capacitor':return rect(-16,-2,32,4,2,'url(#steel)')+rect(-14,-17,28,34,5,'url(#can)')+rect(6,-17,5,34,1,'#c2d5ef')+label(-4,4,'C',12,'white');
@@ -128,11 +119,21 @@ function bodyArt(p,live=false){
 }
 function preview(p,hero=false){
  let box=({battery:'-128 -62 256 124',led:'-48 -64 96 76',switch:'-49 -35 98 70',capacitor:'-43 -33 86 66',ground:'-45 -14 90 60'})[p.type]||'-60 -37 120 74';
+ if(Meter.test(p))box='-80 -119 160 238'
  if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
+ if(p.mcu14){const w=p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
  return `<svg viewBox="${box}"><g filter="url(#lift)" transform="rotate(${hero&&p.type==='led'?-12:0})">${bodyArt(p)}</g></svg>`
 }
 function symbolArt(p){
+ if(p.mcu14){
+  const h=p.pins.length*5+2
+  return rect(-58,-h,116,h*2,2,'#f9fcfd','stroke="#233d51" stroke-width="2"')+localPins(p,'sch').map(({x,y},i)=>{
+   const n=p.pins[i],num=p.package14==='J1 / J3'&&x>0?p.pins.length-i:i+1
+   return path('M'+x+' '+y+'H'+Math.sign(x)*58,'#223b4a',1.6)+label(x*.91,y-3,num,7,'#4d6674')+
+    label(x<0?-30:30,y+3,n,Math.min(10,80/n.length),/^(GND|D?VSS|D?VCC|VDD|3V3|5V)$/.test(n)?'#ae4333':'#233d51')
+  }).join('')
+ }
  if(p.type==='junction')return dot(0,0,5,'#156b64')
  if(p.opamp)return path('M-38 -43L40 0L-38 43ZM-70 -20H-38M-70 20H-38M40 0H70M-10 -27V-52M-10 27V52','#233d51',2)+label(-26,-16,'+',14,'#233d51')+label(-26,24,'−',14,'#233d51')+label(1,-41,'V+',10,'#233d51')+label(1,46,'V−',10,'#233d51')
  if(p.generator)return path('M-40 0H-17M17 0H40','#233d51')+dot(0,0,17,'white','stroke="#233d51" stroke-width="2"')+path('M-12 0Q-6 -17 0 0T12 0','#064e83',2)+label(-24,-8,'+',13,'#233d51')
@@ -162,8 +163,10 @@ function symbolArt(p){
  }
 }
 function localPins(p,v){
+ if(p.mcu14&&v!=='sch')return Controllers.pins(p,v)
  const actual=window.Formats?.pins(p,v);if(actual)return actual;
  const n=p.pins.length;
+ if(v==='bb'&&Meter.test(p))return [-40,0,40].map(x=>({x,y:82}))
  if(['npn','pnp','pot','voltmeter','ammeter','ohmmeter'].includes(p.type)&&v!=='sch'){
    const d=v==='bb'?16:10;return [-d,0,d].map(x=>({x,y:v==='bb'?29:0}))
  }

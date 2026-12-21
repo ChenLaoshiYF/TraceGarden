@@ -21,7 +21,7 @@ async function act(k){
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
   style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
-  cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
+  mcu14:Controllers.catalogue,drive14:Controllers.probe,benches:benchEditor,cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
   ink:Review.arm,inkSettings:Review.options,modules:Modules.library,boxSelect:()=>{if(view==='code')changeView('sch');document.body.classList.remove('inspect','parts');cancelWire();tool='box';refresh();show('拖动框选，或双指指定对角')},
   resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
@@ -139,6 +139,9 @@ function pinch(){
 function stopDrag(cancel=false){
  if(drag?.problem&&!cancel)show('已撤回移动 · '+drag.problem)
  if(drag?.moved&&drag.kind!=='pan'&&drag.prev){
+  if(!cancel&&view==='bb'&&drag.kind==='move'){
+   try{Benches.guard(JSON.parse(drag.prev),project)}catch(e){cancel=true;show('已撤回 · '+e.message)}
+  }
   if(cancel)project=JSON.parse(drag.prev);
   else{historyPast.push(drag.prev);if(historyPast.length>65)historyPast.shift();historyNext=[];saveDraft()}
   analyze()
@@ -180,7 +183,7 @@ canvas.addEventListener('pointerdown',e=>{
    if(view==='pcb'&&wire()?.routeLock&&!wire().pair10){show('走线已锁定。');return}
    if(double&&view==='pcb'&&wire()?.pair10){runAction('traces');return}
    if(double&&wire()){
-    const w=wire(),pts=[pins[w.a],...w[view],pins[w.b]];
+    const w=wire(),pts=view==='bb'?Benches.points(w,plugs14,pins):[pins[w.a],...w[view],pins[w.b]];
     let dist=Infinity,index=0;
     for(let i=1;i<pts.length;i++){
      const a=pts[i-1],b=pts[i],dx=b.x-a.x,dy=b.y-a.y;

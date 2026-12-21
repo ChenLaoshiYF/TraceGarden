@@ -282,3 +282,25 @@ footer button{color:#cbd4df}
 #onAir13{position:fixed;z-index:50;right:14px;bottom:38px;background:#085c61;color:white;border:1px solid #49b3ae;padding:4px 12px}
 #castImage13{width:100%;max-height:52vh;object-fit:contain}
 #address13{overflow-wrap:anywhere;user-select:text}
+
+#boards14 svg{width:100%}
+#seats14,#pins14{max-height:182px;overflow:auto}
+#part14 svg{display:block;width:100%;height:186px}
+#modal.cad11 #left10 #mcuList14{height:205px}
+#modal.cad11 #left10 #confirm14{width:14px;height:14px}
+
+#paper14{max-width:100%;max-height:38vh;margin:auto;display:block;touch-action:none;cursor:crosshair}
+#photoSheet14{background:#161f29}
+#results14{max-height:22vh;overflow:auto}
+.paperRow14{display:grid;grid-template-columns:24px 1.2fr 1fr 77px 1fr 34px 1fr 66px 34px;gap:5px;align-items:center;border-bottom:1px solid var(--line);padding:4px;font-size:12px}
+.paperRow14 input:not([type=checkbox]),.paperRow14 select{width:100%;min-width:0;padding:3px;color:var(--text);background:var(--field);border:1px solid var(--line)}
+@media(max-width:690px){.paperRow14{grid-template-columns:repeat(3,minmax(0,1fr))}#results14{max-height:31vh}}
+
+#pins14.rows13{position:relative;display:grid;grid-template-columns:1fr 1fr;align-content:start;overflow:auto;max-height:31vh}
+#pins14.rows13>div{display:flex;gap:12px;padding:5px 8px;font:12px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+#pins14.rows13 b{color:var(--muted);min-width:32px;font-weight:normal}
+#pins14.rows13>div:nth-child(2n){border-left:1px solid #8193ab40}
+#pins14.rows13 .hit14{background:#147ac043;box-shadow:inset 3px 0 #2e98ef}
+#mcuList14{font:13px/1.6 'Segoe UI',sans-serif}
+#mcuList14 option{padding:4px}
+@media(max-width:600px){#pins14.rows13>div{font-size:11px;gap:3px;padding:3px}#pins14.rows13 b{min-width:20px}}

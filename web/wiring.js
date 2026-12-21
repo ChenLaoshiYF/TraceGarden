@@ -3,6 +3,7 @@ const Wiring=(()=>{
  'use strict'
  const labels={orth:'直角',diag:'45°',free:'直线'}
  const modes={bb:'orth',sch:'orth',pcb:'diag',...stored('routing',{})}
+ let firstHole=null
  let flip=false,press=null,guide=null,repeat=false,turns=[]
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
  const near=(a,b)=>dist(a,b)<.00001
@@ -34,7 +35,28 @@ const Wiring=(()=>{
   }
   return result
  }
+ function pathOf(w){return view==='bb'?Benches.points(w,plugs14,pins):[pins[w.a],...w[view],pins[w.b]]}
+ function socket(at,enabled){
+  if(!enabled||!project.breadboard||view!=='bb'||!plugs14)return
+  const {a,used,blocked,bus}=plugs14
+  let best,d=8.4
+  for(const h of a.cells.values()){
+   const n=dist(at,h)
+   if(n<d){best=h;d=n}
+  }
+  if(!best||used.has(best.name)||blocked.has(best.name))return
+  const pin=bus.get(best.group)?.[0]
+  return {pin:pin||'@'+best.name,target:best,hole:best}
+ }
+ function anchor(id,h){
+  if(id[0]!=='@')return id
+  const uid=newID('JX'),j={...template('junction'),anchor14:true,id:uid,bb:pos(h.x,h.y),sch:pos(h.x,h.y),pcb:pos(h.x,h.y)}
+  project.parts.push(j)
+  return uid+':0'
+ }
  function magnet(at,touch=false,branch=false){
+  const slot=socket(at,branch||tool==='wire')
+  if(slot)return slot
   let hit=null,r=(touch?21:12)/scale
   for(const k in pins){
    if(k===routeStart)continue
@@ -45,25 +67,29 @@ const Wiring=(()=>{
   r=(touch?12:7)/scale
   for(const w of project.wires){
    if(w.routeLock||w.a===routeStart||w.b===routeStart||view==='pcb'&&(w.unrouted||w.layer!==netLayer))continue
-   const p=projectOn([pins[w.a],...w[view],pins[w.b]],at)
+   const pts=pathOf(w);if(!pts.length)continue
+   const p=projectOn(pts,at)
    if(p.d<r&&dist(p.target,pins[w.a])>5&&dist(p.target,pins[w.b])>5){r=p.d;hit={...p,wire:w}}
   }
   return hit
  }
+ function origin(){return firstHole||pins[routeStart]}
  function shape(target){
-  return trim([pins[routeStart],...corners,...legs(corners.at(-1)||pins[routeStart],target),target])
+  return trim([origin(),...corners,...legs(corners.at(-1)||origin(),target),target])
  }
  function preview(){
-  if(!routeStart||!pins[routeStart])return ''
+  if(!routeStart||!origin())return ''
   const to=guide?.target||snap(pointer),pts=shape(to)
   const c=guide?'#059c79':'#1179dc',r=9/scale
   const mm=pts.slice(1).reduce((s,p,i)=>s+dist(p,pts[i]),0)*(view==='pcb'?.254:2.54/16)
-  return path(curve(pts,view==='bb'?9:0),c,3/scale,'stroke-dasharray="'+(6/scale)+' '+(3/scale)+'"')+
+  const group=firstHole||plugs14?.socketFor(routeStart)
+  const highlight=view==='bb'&&group?plugs14.a.groups.get(group.group).filter(h=>!plugs14.used.has(h.name)&&!plugs14.blocked.has(h.name)).map(h=>dot(h.x,h.y,5,'#159d8f','opacity=".8"')).join(''):''
+  return highlight+path(curve(pts,view==='bb'?9:0),c,3/scale,'stroke-dasharray="'+(6/scale)+' '+(3/scale)+'"')+
    dot(to.x,to.y,r,c+'25','stroke="'+c+'" stroke-width="'+(2/scale)+'"')+
-   label(to.x,to.y-18/scale,(guide?.wire?'T 接 · '+guide.wire.id:guide?.pin||labels[mode()])+(view==='sch'?'':'  '+mm.toFixed(1)+' mm'),13/scale,view==='pcb'?'#fff':'#114e79')
+   label(to.x,to.y-18/scale,(guide?.wire?'T 接 · '+guide.wire.id:guide?.hole?.name||guide?.pin||labels[mode()])+(view==='sch'?'':'  '+mm.toFixed(1)+' mm'),13/scale,view==='pcb'?'#fff':'#114e79')
  }
  function reset(){
-  press=null;guide=null;turns=[];flip=false
+  press=null;guide=null;turns=[];flip=false;firstHole=null
  }
  function routeLabel(){
   return `<select id="wireMode" title="走线模式 · 空格切换转角" aria-label="走线模式">${Object.entries(labels).map(([v,k])=>`<option value="${v}" ${v===mode()?'selected':''}>${k}</option>`).join('')}</select>`+
@@ -74,6 +100,7 @@ const Wiring=(()=>{
   const node={...template('junction'),id},other={...w,id:newID('w'),a:id+':0'}
   for(const v of views){
    const ps=v===view?pins:pinPositions(project,v),pts=[ps[w.a],...w[v],ps[w.b]]
+   if(v==='bb'&&view==='bb')pts.splice(0,pts.length,...pathOf(w))
    let j=hit.j,target=hit.target
    if(v!==view){
     const lens=pts.slice(1).map((t,i)=>dist(t,pts[i]))
@@ -86,6 +113,10 @@ const Wiring=(()=>{
    node[v]={...target,r:0}
    other[v]=trim([target,...pts.slice(j+1)]).slice(1,-1)
    w[v]=trim([...pts.slice(0,j+1),target]).slice(1,-1)
+  }
+  if(w.seat14){
+   other.seat14=w.seat14.b?{b:w.seat14.b}:{}
+   delete w.seat14.b
   }
   w.b=id+':0'
   if(view!=='pcb')w.unrouted=other.unrouted=true
@@ -100,10 +131,15 @@ const Wiring=(()=>{
    show('这两个引脚已直接相连');cancelWire();refresh();return
   }
   let end
+  if(firstHole&&hit.hole?.group===firstHole.group){cancelWire();refresh();show('两孔已由同一铜条连通');return}
   commit(()=>{
-   end=k||branch(hit)
-   const w={id:newID('w'),a,b:end,bb:[],sch:[],pcb:[],color:colors[project.wires.length%colors.length],layer:netLayer,unrouted:view!=='pcb'}
-   w[view]=chosen;project.wires.push(w);selected=w.id;cancelWire();tool='select'
+   const begin=anchor(a,firstHole)
+   end=k?anchor(k,hit.hole):branch(hit)
+   const w={id:newID('w'),a:begin,b:end,bb:[],sch:[],pcb:[],color:colors[project.wires.length%colors.length],layer:netLayer,unrouted:view!=='pcb'}
+   if(firstHole||hit.hole)w.seat14={...(firstHole?{a:firstHole.name}:{}),...(hit.hole?{b:hit.hole.name}:{})}
+   w[view]=chosen;project.wires.push(w)
+   if(project.breadboard)Benches.guard(JSON.parse(historyPast.at(-1)),project)
+   selected=w.id;cancelWire();tool='select'
   })
   if(repeat)start(end)
   if(view==='pcb'){
@@ -111,15 +147,16 @@ const Wiring=(()=>{
    if(issue)show('请复核 '+issue.message)
   }
  }
- function start(pin,e){
+ function start(pin,e,hole){
+  firstHole=hole||null
   routeStart=pin;corners=[];turns=[];focusNet=analysis.pinNet[pin];tool='wire'
-  guide=null;pointer=pins[pin]
+  guide=null;pointer=origin()
   press=e?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
   refresh()
  }
  function down(e,d,at){
   const touch=(!e.pointerType||e.pointerType==='touch')
-  const hit=d.pin?{pin:d.pin,target:pins[d.pin]}:magnet(at,touch,!!routeStart)
+  const hit=socket(at,!!routeStart||tool==='wire'||!d.part&&!d.wire&&tool==='select'&&!Object.hasOwn(d,'bend'))||(d.pin?{pin:d.pin,target:pins[d.pin]}:magnet(at,touch,!!routeStart))
   if(routeStart){
    if(hit)finish(hit)
    else{
@@ -130,7 +167,7 @@ const Wiring=(()=>{
    return true
   }
   if(hit?.pin&&(d.pin||tool==='wire'||(!d.part&&!d.wire&&!Object.hasOwn(d,'bend')))){
-   start(hit.pin,e);return true
+   start(hit.pin,e,hit.hole);return true
   }
   return false
  }
@@ -165,7 +202,7 @@ const Wiring=(()=>{
   return key
  }
  function segment(w,at){
-  const pts=[pins[w.a],...w[view],pins[w.b]],{j}=projectOn(pts,at)
+  const pts=pathOf(w),{j}=projectOn(pts,at)
   const a=pts[j],b=pts[j+1]
   return {kind:'segment',prev:JSON.stringify(project),start:at,pts,j,w,horizontal:Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)}
  }

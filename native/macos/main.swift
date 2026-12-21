@@ -99,6 +99,7 @@ import Foundation
         if(Strip.audit(strip12)!==5||Film.role('demo-F_Cu.gbr')!=='gtl') throw Error('assembly')
         const loop12=Integrity.loop(project,pinPositions(project,'pcb'),'D1','D2')
         if(Math.abs(loop12.area-503.2248)>.0001) throw Error('loop area')
+        if(Benches.plan(demo(1)).used.size!==22||Controllers.library.length!==23||LocatorNet.length!==8) throw Error('breadboard')
         const q13=demo(1),p13=q13.parts.find(Assembly.part)
         const tag13=Assembly.label(q13,p13,'sample')
         if(Assembly.unpack(q13,Assembly.scan(tag13)).p.id!==p13.id) throw Error('label')
