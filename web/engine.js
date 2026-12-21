@@ -155,6 +155,10 @@
       response.ok = false;
       response.issues.push(problem('分析未完成。'+error.message));
     }
+    for(const w of project.wires)if(w.pair10){
+      const net=response.nets.find(t=>t.id===response.pinNet[w.a])
+      if(net)net.alias=w.pair10.name+(w.pair10.plus?'_P':'_N')
+    }
     return response;
   }
 
@@ -286,5 +290,15 @@
     }
     return issues;
   }
-  window.Engine = Object.freeze({analyze,route,check,available:!!wasm});
+  function meander(a,b,extra,pitch,height,count,reverse){
+    if(!wasm)throw Error('等长调节需要 Rust 核心。')
+    if(count<1||count>64||pitch<8||pitch*(count-.5)+10>Math.hypot(a.x-b.x,a.y-b.y))return []
+    const pts=[]
+    try{
+      const data=run(3,[a.x,a.y,b.x,b.y,extra,pitch,height,count,Number(reverse)])
+      for(let i=0;i<data.length;i+=2)pts.push({x:data[i],y:data[i+1]})
+    }catch{return []}
+    return pts
+  }
+  window.Engine = Object.freeze({analyze,route,check,meander,intersects,distanceSquared,available:!!wasm});
 })();

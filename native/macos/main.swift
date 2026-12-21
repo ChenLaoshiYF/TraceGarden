@@ -85,6 +85,12 @@ import Foundation
         if(copies.created.length!==4||signals['CH1_R1:1']===signals['CH2_R1:1']) throw Error('copied channels')
         Layout.partition(d,'sch')
         if(d.parts[0].sch.x>=d.parts[1].sch.x) throw Error('flow')
+        await act('example10')
+        const board10=Copper.pair(Copper.context(project),'D1','D2',.508,'DATA')
+        const spec10=Copper.context(board10)
+        const total10=Copper.length(Copper.points(board10.wires[0],spec10.pins))
+        const tune10=Copper.tune(spec10,'D1',total10+5,4,4)
+        if(Math.abs(tune10.actual-total10-5)>.0001) throw Error('differential length')
         return 'TraceGarden PASS'
         """
         webView.callAsyncJavaScript(test, arguments: [:], in: nil, in: .page) { result in

@@ -5,6 +5,7 @@ mod dc;
 mod router;
 #[cfg(test)]
 mod tests;
+mod tuning;
 mod union;
 
 use std::cell::RefCell;
@@ -41,6 +42,7 @@ pub extern "C" fn execute(task: u32) -> usize {
         let output = match task {
             1 => dc::analyze(&mut input),
             2 => router::route(&mut input),
+            3 => tuning::tune(&mut input),
             _ => None,
         };
         *buf = output.unwrap_or_default();

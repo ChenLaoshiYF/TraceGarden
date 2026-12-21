@@ -9,29 +9,33 @@
 </head>
 <body>
 <header>
- <div class="brand"><svg viewBox="0 0 40 40" width="37" height="37" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.8"><path d="M6 30V18Q6 7 17 7H33V20Q33 33 20 33H13L26 20V14M13 25v-6q0-5 5-5"/><circle cx="18" cy="14" r="2.8" fill="currentColor" stroke="none"/><circle cx="26" cy="14" r="2.8" fill="currentColor" stroke="none"/></svg><span>迹光<small>TRACEGARDEN · EDA</small></span></div>
+ <div class="brand"><!--MARK--><span>TraceGarden<small>EDA</small></span></div>
+ <div id="menu10"></div>
  <button id="file" data-do="menu"><span id="title"></span><i data-icon="down"></i></button>
 
- <div id="headtools"><button title="本地 AI 与设计工具" data-do="lab">AI <span>设计助手</span></button><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="run" data-do="run"></button></div>
+ <div id="headtools"><button title="打开工程 Ctrl O" data-do="open"><i data-icon="folder"></i></button><button title="本地 AI 与设计工具" data-do="lab">AI <span>工具</span></button><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="run" data-do="run"></button></div>
 </header>
 <div id="ribbon">
  <nav id="views"></nav>
  <div id="commands">
-  <button data-do="desk" style="color:#075bb5;font-weight:650">工程分析</button>
-  <button data-do="open"><i data-icon="folder"></i>打开</button>
-  <button data-do="instruments">示波器 / 信号源</button>
+  <span id="context10"></span>
+  <button data-do="instruments"><i data-icon="scope10"></i>仪器</button>
   <button data-do="signals"><i data-icon="bolt"></i>信号分析</button>
-  <button data-do="linked">交叉探查</button>
-  <button data-do="inkSettings">批注图层</button>
-  <button data-do="modules">子电路库</button>
-  <button data-do="examples">示例库</button>
-  <button data-do="bom"><i data-icon="list"></i>物料清单</button>
-  <button data-do="check"><i data-icon="check"></i>设计检查</button>
-  <button data-do="sweep"><i data-icon="bolt"></i>参数扫描</button>
-  <button data-do="help">快捷键</button>
+  <button data-do="desk"><i data-icon="grid"></i>工程分析</button>
+  <button data-do="check"><i data-icon="check"></i>检查</button>
+  <button data-do="bom"><i data-icon="list"></i>物料</button>
+  <button data-do="sweep">参数扫描</button>
  </div>
 </div>
+<div id="fly10" hidden></div>
 <main>
+ <div id="rail10"></div>
+ <aside id="side10" hidden>
+  <div class="panelhead"><h2 id="section10"></h2></div>
+  <input id="search10" type="search" aria-label="筛选工程对象" placeholder="筛选位号、引脚或问题">
+  <div class="scroll" id="list10"></div>
+ </aside>
+ <div data-dock="left" class="grip10"></div><div data-dock="right" class="grip10"></div>
  <section id="stage">
  <svg xmlns="http://www.w3.org/2000/svg" id="canvas" tabindex="0" aria-label="电路设计画布"></svg>
  <div id="tools" class="strip"></div>

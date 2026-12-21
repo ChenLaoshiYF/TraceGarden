@@ -39,6 +39,12 @@
       const traces=Signals.trace(bench,pick['XSC1:1'],pick['XSC1:2'],pick['XSC1:0'],bench.parts[0].generator,4)
       const scope=Signals.summary(traces)
       check(Math.abs(scope[1].pp-1.408)<.005,'RC oscilloscope')
+      await act('example10')
+      const pairBoard=Copper.pair(Copper.context(project),'D1','D2',.508,'RX')
+      const pairCtx=Copper.context(pairBoard)
+      check(!pairCtx.errors.length&&pairCtx.a.nets.filter(n=>n.alias).length===2,'differential spacing')
+      const match=Copper.tune(pairCtx,'D1',Copper.length(Copper.points(pairBoard.wires[0],pairCtx.pins))+5,4,4)
+      check(!Copper.context(match.out).errors.length,'meander DRC')
       const d=demo(2)
       const div=Modules.collect(d,new Set(['R1','R2']))
       const copies=Modules.expand(d,div.circuit,'CH',1,2)
@@ -76,13 +82,15 @@
       check(!issues.length && computed.wires.length===4 && computed.wires.every(w=>!w.unrouted),'routing');
       await act('desk')
       check(document.querySelectorAll('.thermal span').length===16,'board traffic grid')
+      const options=Copper.alternatives(Copper.context(project),'w1')
+      check(options.some(o=>o.vias?.length===2),'two via transition')
       const trial=Engineering.experiment(computed,'VCC1','R1','LED1',5,42)
       check(trial.samples.length===128 && Math.abs(trial.grid[3][3]-1000*after)<1e-7,'tolerance sweep')
       document.querySelector('#modal').close()
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      window.tgReport={copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      window.tgReport={matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

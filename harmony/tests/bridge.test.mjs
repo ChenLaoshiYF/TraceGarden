@@ -102,11 +102,15 @@ test('Stage metadata points to bundled resources, with no declared permissions o
   assert.ok(ets.includes(bundledPage) && ets.includes('.blockNetwork(true)') && ets.includes('.fileAccess(false)'))
   assert.ok(ets.includes('permission: PERMISSION') && ets.includes('.onLoadIntercept'))
   assert.ok(source('AppScope/resources/base/media/trace_mark.svg').includes('<svg'))
-  assert.ok(source('../web/index.html').includes(
-    source('AppScope/resources/base/media/trace_mark.svg').match(/<path d="([^"]+)"/)[1]))
+  const paths = svg => Array.from(svg.matchAll(/<path\b[^>]*\sd="([^"]+)"/g),m=>m[1])
+  const mark=source('../web/mark.svg')
+  assert.ok(paths(mark).length>=5)
+  assert.deepEqual(paths(source('AppScope/resources/base/media/trace_mark.svg')),paths(mark))
+  assert.ok(source('../web/index.html').includes('<!--MARK-->'))
   if (process.env.TRACE_CHECK_BUNDLE === '1') {
     const raw = source(main + 'resources/rawfile/index.html')
-    for(const key of ['const Signals=', 'const Quality=', 'const Linked=', 'const Transfer='])assert.ok(raw.includes(key),key)
+    assert.ok(raw.includes(mark.trim()))
+    for(const key of ['const Copper=','const Workspace=','const Signals=', 'const Quality=', 'const Linked=', 'const Transfer='])assert.ok(raw.includes(key),key)
     assert.ok(raw.includes('TracePicker') && raw.includes('traceFiles') && raw.includes('viewport'))
     assert.ok(!/<script[^>]+\bsrc\s*=/i.test(raw), 'editor must be self-contained')
   }

@@ -4,7 +4,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd -P)"
 out="$(cd "$here/../../.." && pwd -P)"
 editor="${1:-$out/TraceGarden.html}"
-target="${2:-$out/TraceGarden-0.9-macOS.dmg}"
+target="${2:-$out/TraceGarden-0.10-macOS.dmg}"
 [[ -f "$editor" && -f "$here/../android/bridge.js" ]]
 [[ ! -e "$target" ]] || { echo "Choose a new DMG path to preserve $target." >&2; exit 1; }
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/TraceGarden.XXXXXXXX")"
@@ -17,7 +17,7 @@ for notice in NOTICE.md LICENSE.CC-BY-SA LICENSE.GPL3 data/LICENSE.parts.txt; do
   cp "$here/../../$notice" "$app/Contents/Resources/"
 done
 plutil -lint "$app/Contents/Info.plist" "$here/Sandbox.entitlements"
-xcrun swift "$here/Icon.swift" "$tmp/TraceGarden.iconset"
+xcrun swift "$here/Icon.swift" "$tmp/TraceGarden.iconset" "$here/Mark.png"
 iconutil -c icns "$tmp/TraceGarden.iconset" -o "$app/Contents/Resources/TraceGarden.icns"
 for arch in x86_64 arm64; do
   xcrun swiftc -parse-as-library -swift-version 5 -O -target "$arch-apple-macos14.0" \

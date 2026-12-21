@@ -560,18 +560,24 @@
   function spice(source,name){
     const d=newDoc(name,'SPICE');d.layout=true;
     const {warnings}=d;
-    let skip=false,sub=0;
+    let skip=false;
     const bipolar=new Map(),omitted=[];d.q.importIssues=omitted
-    const omit=(i,reason)=>{skip=true;omitted.push({line:i+1,reason})}
+    const omit=(i,reason)=>{skip=true;omitted.push({line:expanded.numbers[i],reason})}
     const kinds={R:'resistor',I:'current',V:'battery',D:'diode',C:'capacitor',L:'inductor'};
-    const lines=source.replace(/\r\n?/g,'\n').replace(/\n\s*\+/g,' ').split('\n');
-    let depth=0
+    const rawLines=source.replace(/\r\n?/g,'\n').split('\n')
+    let last=-1
+    for(let i=0;i<rawLines.length;i++){
+      if(/^\s*\+/.test(rawLines[i])&&last>=0){
+        rawLines[last]+=' '+rawLines[i].replace(/^\s*\+/,'')
+        rawLines[i]=''
+      }else if(rawLines[i].trim())last=i
+    }
+    const expanded=SpiceBlocks.unfold(rawLines),lines=expanded.lines
+    omitted.push(...expanded.warnings)
+    if(expanded.expandCount)warnings.add('局部 .SUBCKT 按实例展开，内部节点隔离，仅转换受支持的元器件。无参数求值、命令执行或外部引用。')
     for(const raw of lines){
       const s=raw.split(/[;$]/)[0].trim()
       if(/^\.end(\s|$)/i.test(s))break
-      if(/^\.subckt\b/i.test(s))depth++
-      if(/^\.ends\b/i.test(s))depth=Math.max(0,depth-1)
-      if(depth)continue
       const m=/^\.model\s+(\S+)\s+(npn|pnp)\b(.*)/i.exec(s)
       if(!m)continue
       const bf=/\bBF\s*=\s*([^\s,)]+)/i.exec(m[3])
@@ -582,15 +588,20 @@
       const line=lines[i].split(/[;$]/)[0].trim();
       if(!line||line[0]==='*')continue;
       if(/^\.end(\s|$)/i.test(line))break;
-      if(/^\.subckt\b/i.test(line))sub++;
-      if(/^\.ends\b/i.test(line)){sub=Math.max(0,sub-1);continue}
-      if(sub){if(/^\.subckt\b/i.test(line))omit(i,'未展开的子电路');continue}
       if(line[0]==='.'){
         if(!/^\.op$/i.test(line)&&!(/^\.model\b/i.test(line)&&bipolar.has(line.split(/\s+/)[1]?.toLowerCase())))omit(i,'未执行的指令或其他器件模型')
         continue
       }
       const [ref,a,b,...args]=line.split(/\s+/),kind=ref[0].toUpperCase();
       if(!b||!args.length){omit(i,'缺少节点或参数');continue}
+      if(kind==='X'&&expanded.special.has(ref)){
+        const labels=['GND','TRIG','OUT','RST','CTRL','THR','DIS','VCC']
+        const nodes=[a,b,...args.slice(0,-1)]
+        const p=add(d,ref,expanded.special.get(ref),nodes.map((v,j)=>({number:String(j+1),label:labels[j],net:v.toUpperCase()})))
+        p.type='custom'
+        warnings.add('555 按标准八脚顺序导入，信号分析仅支持理想无稳态和单稳态连接。请核对模型引脚顺序。')
+        continue
+      }
       if(kind==='Q'||kind==='E'){
         const model=kind==='Q'?bipolar.get(args[1]?.toLowerCase()):null
         const gain=kind==='E'?metric(args[2],true):model?.beta

@@ -205,6 +205,7 @@ function repair(q){
    if(routed.error)throw Error(routed.error)
    for(const w of c.wires){
     if(w.routeLock)continue
+    if(w.routeLock)continue
     const path=routed.routes[w.id]
     if(w.derived){
      if(path)copy.busRoutes[[w.a,w.b].sort().join('|')]=path

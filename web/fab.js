@@ -63,7 +63,7 @@
       if (!part.pins?.length) throw Error('元件缺少引脚。')
       ids.add(part.id)
       if (tht) {
-        const spec = footprints.get(part.type)
+        const spec = part.via10===true&&part.type==='junction'?['Plated transition',0]:footprints.get(part.type)
         if (!spec || part.pins.length !== (spec[1] ? 2 : 1)) throw Error(part.id+' 不在通孔工艺表内。')
         if (spec[1]) {
           const a = point(positions[part.id+':0']), b = point(positions[part.id+':1'])
@@ -74,7 +74,7 @@
       const center = point(part.pcb)
       const angle = part.pcb.r ?? 0
       if (!Number.isFinite(angle)) throw Error('元件旋转角度无效。')
-      placement.push([
+      if(!part.via10)placement.push([
         csv(part.id), csv(part.type), csv(part.name), csv(part.value),
         fixed(center.x), fixed(center.y), ((angle % 360) + 360) % 360, 'Top'
       ].join(','))
@@ -175,7 +175,7 @@
     }
     if (tht) {
       files['footprints.csv'] = lines(['Reference,Footprint,Pitch_mm',...parts.filter(p=>p.type!=='note')
-        .map(p=>[csv(p.id),...footprints.get(p.type)].join(','))])
+        .map(p=>[csv(p.id),...(p.via10?['Plated transition',0]:footprints.get(p.type))].join(','))])
       for (const key of Object.keys(files)) if (key.startsWith('preview.')) {
         files[key.replace('preview.', 'board.')] = files[key].replace('geometry preview only - DO NOT FABRICATE','THT - verify before fabrication')
         delete files[key]

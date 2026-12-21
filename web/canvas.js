@@ -81,7 +81,7 @@ function paintWire(w,v,clean){
  result+=path(d,c,fly?1.7:isBB?6.5:isPCB?1.4:2.6,fly?'stroke-dasharray="5 4"':'');
  if(isBB&&!fly)result+=path(d,'#ffffff56',1.6,'transform="translate(-.7 -1.4)"');
  result+='</g>';
- if(!clean&&w.id===selected)result+=w[v].map((q,i)=>dot(q.x,q.y,isPCB?3.7:5,'white',`class="bend" data-bend="${i}"`)).join('');
+ if(!clean&&w.id===selected&&!(isPCB&&w.routeLock))result+=w[v].map((q,i)=>dot(q.x,q.y,isPCB?3.7:5,'white',`class="bend" data-bend="${i}"`)).join('');
  return result
 }
 function footprint(p){
@@ -91,7 +91,7 @@ function footprint(p){
 function paintPart(p,v,clean){
  if(p.type==='junction'){
   const t=p[v],id=p.id+':0'
-  return dot(t.x,t.y,v==='pcb'?3.4:4.6,v==='pcb'?'#e4ad53':'#097763')+
+  return dot(t.x,t.y,v==='pcb'?3.4:4.6,v==='pcb'?'#e4ad53':'#097763')+(p.via10&&v==='pcb'?dot(t.x,t.y,1.97,'#091422'):'')+
    (clean?'':dot(t.x,t.y,7,'transparent','class="hit" data-pin="'+id+'"'))
  }
  const original=window.Formats?.partSVG(p,v,clean,!clean&&p.id===selected);if(original)return original;

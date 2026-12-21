@@ -1,6 +1,7 @@
 'use strict';
 let noteAt=null,spaceDown=false,editorTimer,editStart=false;
 function setup(){
+ Workspace.init()
  for(const i of document.querySelectorAll('i[data-icon]'))i.outerHTML=icon(i.dataset.icon);
  favorites=stored('stars',[]);myParts=stored('parts',[]);
  const draft=stored('draft',null);
@@ -19,6 +20,8 @@ async function act(k){
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  const actions={
+  style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
+  traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
   ink:Review.arm,inkSettings:Review.options,modules:Modules.library,boxSelect:()=>{if(view==='code')changeView('sch');document.body.classList.remove('inspect','parts');cancelWire();tool='box';refresh();show('拖动框选，或双指指定对角')},
   resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
@@ -66,13 +69,14 @@ async function act(k){
   snapEdge:()=>commit(()=>Layout.edgeSnap(project,p)),
   holdNet:()=>{
    const group=project.wires.filter(t=>analysis.pinNet[t.a]===analysis.pinNet[w.a])
+   if(group.some(t=>t.pair10))throw Error('请从布线约束中解除差分锁定。')
    const lock=!w.routeLock
    if(lock&&group.some(t=>t.unrouted))throw Error('请先完成这个网络的 PCB 走线。')
    commit(()=>{for(const t of group)t.routeLock=lock})
   },
   ripup:()=>{if(!w.routeLock)commit(()=>{w.unrouted=true;w.pcb=[]})},
   reroute:()=>localRoute(w.id),fillTraces:()=>localRoute(),
-  straight:()=>{if(w)commit(()=>{w[activeView()]=[];if(view==='pcb')w.unrouted=false})},
+  straight:()=>{if(w?.routeLock&&view==='pcb')throw Error('走线已锁定。');if(w)commit(()=>{w[activeView()]=[];if(view==='pcb')w.unrouted=false})},
   inspectClose:()=>{document.body.classList.remove('inspect');if(innerWidth>1050)document.body.classList.add('collapsed')},
   partsToggle:()=>{document.body.classList.remove('inspect');document.body.classList.toggle('parts')},
   inspectToggle:()=>{document.body.classList.remove('collapsed','parts');document.body.classList.toggle('inspect')},
@@ -133,6 +137,7 @@ function pinch(){
  return {mid:{clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2},d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 }
 function stopDrag(cancel=false){
+ if(drag?.problem&&!cancel)show('已撤回移动 · '+drag.problem)
  if(drag?.moved&&drag.kind!=='pan'&&drag.prev){
   if(cancel)project=JSON.parse(drag.prev);
   else{historyPast.push(drag.prev);if(historyPast.length>65)historyPast.shift();historyNext=[];saveDraft()}
@@ -154,7 +159,8 @@ canvas.addEventListener('pointerdown',e=>{
  if(tool==='box'&&touches.size===2&&drag?.kind==='box'){Modules.move(clientPt(e));return}
  if(touches.size>1){stopDrag(true);cancelWire();return}
  if(innerWidth<=1050&&(document.body.classList.contains('parts')||document.body.classList.contains('inspect'))){document.body.classList.remove('parts','inspect');return}
- const at=clientPt(e),el=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]'),d=el?.dataset||{};
+ const at=clientPt(e),el=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]'),d={...el?.dataset};
+ if(d.wire)d.wire=Wiring.nearestWire(d.wire,at);
  pointer=at;
  const now=performance.now(),key=d.part||d.wire||'',double=key&&key===lastTap.key&&now-lastTap.time<360&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<7;
  lastTap={key,time:now,x:e.clientX,y:e.clientY};
@@ -171,6 +177,8 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(d.wire){
    choose(d.wire);
+   if(view==='pcb'&&wire()?.routeLock&&!wire().pair10){show('走线已锁定。');return}
+   if(double&&view==='pcb'&&wire()?.pair10){runAction('traces');return}
    if(double&&wire()){
     const w=wire(),pts=[pins[w.a],...w[view],pins[w.b]];
     let dist=Infinity,index=0;
@@ -180,11 +188,15 @@ canvas.addEventListener('pointerdown',e=>{
      const delta=Math.hypot(at.x-a.x-t*dx,at.y-a.y-t*dy);if(delta<dist){index=i-1;dist=delta}
     }
     commit(()=>{w[view].splice(index,0,snap(at));if(view==='pcb')w.unrouted=false})
-   }else if(wire())drag=Wiring.segment(wire(),at)
+   }else if(wire()){
+    const s=Wiring.segment(wire(),at)
+    drag=view==='pcb'&&!project.eda?Traces.begin(wire(),s):s
+   }
    return
   }
   if(d.part){
    choose(d.part);const p=component();
+   if(view==='pcb'&&Traces.fixed(p.id)){show('差分端点已固定。');return}
    if(double&&(p.generator||p.scope)){runAction('instruments');return}
    if(double&&p.type==='switch'){runAction('toggleSwitch');return}
    drag={kind:'move',start:at,x:p[view].x,y:p[view].y,obj:p[view],prev:JSON.stringify(project)};return
@@ -213,6 +225,7 @@ canvas.onpointermove=e=>{
   if(!drag.moved&&Math.hypot(dx,dy)*scale<4)return;
   const target=drag.kind==='move'?{x:drag.x+dx,y:drag.y+dy}:a;
   const pt=e.altKey?{x:Math.round(target.x),y:Math.round(target.y)}:snap(target,component());
+  if(drag.ctx){Traces.shift(drag,pt);draw();return}
   if(drag.kind==='segment')Wiring.shift(drag,pt)
   else Object.assign(drag.obj,pt)
   drag.moved=true
@@ -244,10 +257,10 @@ document.addEventListener('keydown',e=>{
   const a=({s:'save',o:'open',n:'blank',d:'copy',z:e.shiftKey?'redo':'undo',y:'redo'})[k];
   if(a){e.preventDefault();runAction(a)}return
  }
- if(k==='/'){e.preventDefault();document.body.classList.add('parts');$('#query').focus();return}
+ if(k==='/'){e.preventDefault();if(innerWidth<=860)document.body.classList.add('parts');$('#query').focus();return}
  if(view==='code')return;
  if(k===' '&&!e.target.closest('button')){spaceDown=true;e.preventDefault()}
- const a=({p:'ink',b:'boxSelect',r:'rotate',delete:'trash',backspace:'trash',h:'hand',v:'select',w:'wire',t:'note','0':'fit','+':'inZoom','-':'outZoom'})[k];
+ const a=({l:'traces',p:'ink',b:'boxSelect',r:'rotate',delete:'trash',backspace:'trash',h:'hand',v:'select',w:'wire',t:'note','0':'fit','+':'inZoom','-':'outZoom'})[k];
  if(a){e.preventDefault();runAction(a)}
 });
 document.addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});

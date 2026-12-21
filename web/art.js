@@ -4,6 +4,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const colors=['#e84844','#f38a23','#f3c124','#1daf81','#1987e6','#8663d9','#354353'];
 const icons={
+ sun10:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+ scope10:'M2 4h20v14H2z M4 12h3l2-5 4 8 2-5 1 2h4 M8 21h8',
+ tree10:'M4 20V4m0 3h5m-5 10h5M10 4h11v6H10zM10 14h11v6H10z',
  bb:'M3 6h18v12H3z M6 9h.5m3 0h.5m3 0h.5m3 0h.5M6 15h.5m3 0h.5m3 0h.5m3 0h.5',
  sch:'M2 12h4l2-5 4 10 4-10 2 5h4 M2 10v4m20-4v4',
  pcb:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 8h6v4h6v4h6M15 8h1M8 16h1',

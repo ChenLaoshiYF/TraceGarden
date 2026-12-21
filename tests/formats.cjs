@@ -7,7 +7,7 @@ async function run(){
   const page=await b.newPage();
   await page.route('**/*',r=>r.abort());
   await page.evaluate(()=>window.PARTS=[]);
-  for(const file of ['art','model','layout','formats','fab'])await page.addScriptTag({path:path.join(scripts,file+'.js')});
+  for(const file of ['art','model','layout','spiceblocks','formats','fab'])await page.addScriptTag({path:path.join(scripts,file+'.js')});
   const result=await page.evaluate(async()=>{
    let assertions=0;
    const check=(b,t)=>{if(!b)throw Error(t);assertions++};

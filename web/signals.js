@@ -35,6 +35,32 @@ const Signals=(()=>{
   if(!u||u.pins.length!==8)fail('需要八脚 555，支持标准无稳态 RC 拓扑。')
   const pin=re=>{const j=u.pins.findIndex(s=>re.test(s.trim()));if(j<0)fail('无法辨认 555 引脚 '+re.source);return net(u,j)}
   const g=pin(/^(?:ground|gnd)$/i),v=pin(/^vcc\b/i),t=pin(/^thr/i),d=pin(/^dis/i),ctrl=pin(/^ctrl|^control/i),out=pin(/^out/i)
+  const trig=pin(/^trig/i)
+  if(t===d&&trig!==t){
+   if(new Set([g,v,t,trig,ctrl,out]).size!==6||pin(/^rst|^reset/i)!==v)fail('单稳态需要复位接正电源、阈值和放电短接，其他端子保持独立。')
+   const between=(p,x,y)=>net(p,0)===x&&net(p,1)===y||net(p,1)===x&&net(p,0)===y
+   const find=(kind,x,y)=>parts.find(p=>p.type===kind&&between(p,x,y))
+   const src=find('battery',v,g),trigger=find('battery',trig,g),r=find('resistor',v,t),cap=find('capacitor',t,g),filter=find('capacitor',ctrl,g)
+   if(!src||!trigger?.pulse||net(src,0)!==v||net(trigger,0)!==trig||src.pulse||src.generator||![src,r,cap].every(p=>p?.value>0)||parts.some(p=>![src,trigger,u,r,cap,filter].includes(p)))fail('需要正电源、反向矩形触发源、定时 R 和 C，可选控制旁路电容。')
+   const {low:initial,high:active,delay,rise,fall,width,period,cycles}=trigger.pulse
+   const threshold=src.value/3,tau=r.value*cap.value,high=Math.log(3)*tau
+   if(!(active>=0&&active<threshold&&initial>threshold&&initial<=src.value))fail('触发源应从高电平降至电源电压的 1/3 以下。')
+   const lead=rise*(initial-threshold)/(initial-active),release=rise+width+fall*(threshold-active)/(initial-active)
+   if(!(release-lead<high&&high<period&&period>=rise+width+fall&&delay>=0&&width>0&&rise>=0&&fall>=0&&cycles>=0&&Number.isInteger(cycles)))fail('需要单次低电平短于脉宽、触发周期长于脉宽的非重叠脉冲。')
+   const rows=[[0,0,0]],count=Math.min(4,cycles||4)
+   for(let k=0;k<count;k++){
+    const start=delay+lead+period*k
+    rows.push([start,0,0])
+    for(let step=0;step<=120;step++){
+     const dt=step/120*high
+     rows.push([start+dt,src.value,src.value*(1-Math.exp(-dt/tau))])
+    }
+    rows.push([start+high,0,0])
+   }
+   rows.push([delay+lead+period*count,0,0])
+   if(!rows.every(row=>row.every(Number.isFinite)))fail('单稳态数值超限。')
+   return {rows,mono:true,high,low:period-high,duty:high/period,f:1/period}
+  }
   if(new Set([g,v,t,d,ctrl,out]).size!==6||pin(/^trig/i)!==t||pin(/^rst|^reset/i)!==v)fail('555 需要复位接 VCC、触发与阈值短接，其他端子保持独立。')
   const between=(p,x,y)=>net(p,0)===x&&net(p,1)===y||net(p,0)===y&&net(p,1)===x
   const branch=(type,x,y)=>parts.find(p=>p.type===type&&between(p,x,y))
@@ -291,10 +317,10 @@ const Signals=(()=>{
   const target=q.parts.find(p=>p.opamp)||q.parts.find(p=>p.type==='capacitor')||q.parts.find(p=>p.type==='resistor')
   const src=q.parts.find(p=>p.generator||p.pulse)||q.parts.find(p=>p.type==='battery'),scope=q.parts.find(p=>p.id===selected&&isScope(p))||q.parts.find(isScope)
   const pinNet=(p,i)=>p?analysis.pinNet[p.id+':'+i]:''
-  const modes={scope:['双通道示波器','s','V','V','CH1','CH2'],timer:['555 振荡器','s','V','V','输出','定时电容'],pulse:['脉冲响应','s','V','V','测量点','激励'],ac:['交流幅相','Hz','dB','°','增益','相位'],step:['上电响应','s','V','V','标称值','改变电容'],temp:['温度扫描','°C','V','mA','端电压','电流'],z:['去耦阻抗','Hz','Ω','Ω','电容 A','电容 B']}
+  const modes={scope:['双通道示波器','s','V','V','CH1','CH2'],timer:['555 定时器','s','V','V','输出','定时电容'],pulse:['脉冲响应','s','V','V','测量点','激励'],ac:['交流幅相','Hz','dB','°','增益','相位'],step:['上电响应','s','V','V','标称值','改变电容'],temp:['温度扫描','°C','V','mA','端电压','电流'],z:['去耦阻抗','Hz','Ω','Ω','电容 A','电容 B']}
   const fields=(pairs)=>pairs.map(([id,key,v])=>`<label>${key}<input id="${id}" type="number" step="any" value="${v}"></label>`).join('')
   modal('信号分析',`<div id="scope" class="instrument">
-   <div class="iband"><select aria-label="分析模式" id="mode6">${options(Object.entries(modes).map(([k,m])=>[k,m[0]]),initial==='scope'||src?.generator?'scope':q.parts.some(p=>p.pulse)?'pulse':q.parts.some(p=>p.type==='custom'&&/555/i.test(p.moduleId+' '+p.name))?'timer':hasNonlinear?'temp':'ac')}</select><select id="probe6" aria-label="测量点"></select><button data-do="demoGen" id="demoGen7">示波器示例</button><button data-do="demoRC">载入 RC 示例</button><button id="csv6">导出 CSV</button></div>
+   <div class="iband"><select aria-label="分析模式" id="mode6">${options(Object.entries(modes).map(([k,m])=>[k,m[0]]),initial==='scope'||src?.generator?'scope':q.parts.some(p=>p.type==='custom'&&/555/i.test(p.moduleId+' '+p.name))?'timer':q.parts.some(p=>p.pulse)?'pulse':hasNonlinear?'temp':'ac')}</select><select id="probe6" aria-label="测量点"></select><button data-do="demoGen" id="demoGen7">示波器示例</button><button data-do="demoRC">载入 RC 示例</button><button id="csv6">导出 CSV</button></div>
    <div class="iband" id="channels7"></div><div id="settings6"></div><div id="notice6" role="alert"></div>
    <div id="screen6"><div id="meter6"></div><div id="plot6"></div><div id="stats7"></div>
    <div class="iband"><button id="play6">播放</button><input type="range" min="0" max="240" aria-label="游标" id="cursor6"></div></div>
@@ -361,7 +387,7 @@ const Signals=(()=>{
     }else if(mode==='timer'){
      const model=astable(q)
      rows=model.rows
-     $('#model6').textContent='555 稳态 · 理想阈值 ⅓ / ⅔ VCC · '+unit(model.f,'Hz')+' · 占空比 '+fmt(model.duty*100)+'% · 高 '+unit(model.high,'s')+' / 低 '+unit(model.low,'s')
+     $('#model6').textContent=(model.mono?'555 单稳态 · 脉宽 '+unit(model.high,'s')+' · 触发周期对应频率':'555 无稳态')+' · 理想阈值 ⅓ / ⅔ VCC · '+unit(model.f,'Hz')+' · 占空比 '+fmt(model.duty*100)+'% · 高 '+unit(model.high,'s')+' / 低 '+unit(model.low,'s')
     }else if(mode==='pulse')rows=pulseResponse(q,probe.value)
     else rows=mode==='temp'?thermal(q,probe.value,val('low6'),val('high6'),val('ppm6'),val('mv6')):
      mode==='z'?impedance([val('capA6')*1e-9,val('capB6')*1e-9],val('esr6')*.001,val('esl6')*1e-9,val('low6'),val('high6')):

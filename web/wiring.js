@@ -152,6 +152,18 @@ const Wiring=(()=>{
   if(turns.length){corners=turns.pop();guide=null;pending()}
   else {cancelWire();tool='select';refresh()}
  }
+ function nearestWire(key,at){
+  if(view!=='pcb'||project.eda)return key
+  const target=project.wires.find(w=>w.id===key)
+  if(!target)return key
+  let best=projectOn([pins[target.a],...target.pcb,pins[target.b]],at).d
+  for(const w of project.wires){
+   if(w===target||w.layer!==target.layer||!!w.unrouted!==!!target.unrouted)continue
+   const d=projectOn([pins[w.a],...w.pcb,pins[w.b]],at).d
+   if(d<best-.00001){best=d;key=w.id}
+  }
+  return key
+ }
  function segment(w,at){
   const pts=[pins[w.a],...w[view],pins[w.b]],{j}=projectOn(pts,at)
   const a=pts[j],b=pts[j+1]
@@ -168,6 +180,6 @@ const Wiring=(()=>{
  document.addEventListener('change',e=>{if(e.target.id==='wireMode'){
   modes[view]=e.target.value;storeLocal('routing',modes);canvas.focus({preventScroll:true});pending()
  }})
- return {down,move,up,reset,preview,flipSide,back,routeLabel,segment,shift,legs,
+ return {down,move,up,reset,preview,flipSide,back,routeLabel,nearestWire,segment,shift,legs,
   toggle:()=>{repeat=!repeat;refresh();show(repeat?'连续接线已开启 · Esc 结束':'单次接线')}}
 })()
