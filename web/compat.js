@@ -80,10 +80,11 @@
     return result;
   }
   // Read the central directory so deflate streams using a data descriptor work too.
-  async function unpack(file) {
+  async function unpack(file,films=false) {
     check(file?.size > 0 && file.size <= 64 * MiB, '请选择不超过 64 MiB 的有效文件。');
     const data = new Uint8Array(await file.arrayBuffer());
     if (data[0] !== 80 || data[1] !== 75) {
+      check(!films,'请选择有效的 CAM ZIP。');
       check(data.length <= 20 * MiB, 'XML 文件过大。');
       return [{name: file.name || 'sketch.fz', text: decode.decode(data)}];
     }
@@ -109,7 +110,7 @@
       const path=new TextDecoder().decode(bytes)
       if(/(?:^|[/\\])(?:users|home|documents and settings|\.\.)[/\\]|^[\\/]|^[A-Za-z]:|[\w.-]+@[\w.-]+\.[a-z]+/i.test(path))risks.add(i)
       const name = path.split(/[/\\]/).pop();
-      if (!/\.(?:fz|fzp|fzb|ino|pde|bas|cpp)$/i.test(name) || name.startsWith('._')) continue;
+      if (!(films?/\.(?:gbr|gtl|gbl|gko|gm1|gts|gbs|gto|gbo|drl|gtp|gbp)$/i:/\.(?:fz|fzp|fzb|ino|pde|bas|cpp)$/i).test(name) || name.startsWith('._')) continue;
       check(!(flags & 1) && (method === 0 || method === 8), '不支持此压缩方式或加密文件。');
       check(local + 30 <= directory && u32(local) === 0x04034b50, 'ZIP 文件头损坏。');
       const offset = local + 30 + u16(local + 26) + u16(local + 28);
@@ -828,5 +829,5 @@
     packagePart(item, 1, positions, files);
     return zip(files);
   }
-  window.Fritzing = {inspect,classify,read, part, bin, write, writePart, zip};
+  window.Fritzing = {films:f=>unpack(f,true),inspect,classify,read, part, bin, write, writePart, zip};
 })();

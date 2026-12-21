@@ -98,7 +98,19 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      window.tgReport={matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      const strips=Strip.plan(project,{cols:28,rows:18,locks:[]})
+      check(Strip.audit(strips)===3,'stripboard verification')
+      const films=await Fritzing.films(await Fab.write(computed,pins,true))
+      let matches=0
+      for(const f of films){
+        const layer=Film.role(f.name)
+        const parsed=await Film.parse(f.text,layer)
+        const cmp=Film.inspect(computed,layer,parsed,{dx:0,dy:0,drill:1})
+        check(!cmp.extra.length&&!cmp.missing.length,'CAM '+layer)
+        matches+=cmp.matching.length
+      }
+      check(films.length===7&&matches===52,'film count')
+      window.tgReport={matches,stripCuts:strips.cuts.length,matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

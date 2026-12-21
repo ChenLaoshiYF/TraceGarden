@@ -88,7 +88,7 @@ const Traces=(()=>{
      `<p>同层、同向的两路走线。中段锁定间距，端部向焊盘扇出。拖动中段可联动两线。重新成对布线会重建两条路径。</p>${mate?'<button id="rename10">仅改两网名称</button><button id="release10">解除差分锁定</button>':''}`
    }else if(tab==='tune'){
     form=peerField+`<button id="match10">自动给短线补齐长度</button>`+field('目标总长 / mm','target',fmt(Math.max(L(w)+5,L(C.wire(q,closest)||w))),'.001')+
-    field('节距 / mm','pitch',4)+field('振幅上限 / mm','height',4)+`<label>绕行方向<select id="side10"><option value="auto">自动避让</option><option value="left">左侧</option><option value="right">右侧</option></select></label><p>测量当前两端之间的中心线，不含分支和垂直过孔。差分线向外补偿并检查最小间距。</p>`
+    field('节距 / mm','pitch',4)+field('振幅上限 / mm','height',4)+`<label>绕行方向 · 从起点看向终点<select id="detour10"><option value="auto">自动避让</option><option value="left">左侧</option><option value="right">右侧</option></select></label><p>测量当前两端之间的中心线，不含分支和垂直过孔。差分线向外补偿并检查最小间距。</p>`
    }else if(tab==='via'){
     form=field('每孔附加代价 / mm','price',4)+field('板厚 / mm','thickness',1.6)+`<p>比较原路径和直角候选。代价等于铜长加孔数乘以板厚与附加代价之和。焊盘可从两面接入，新增过孔按 1 mm 通孔、1.7272 mm 焊盘处理。</p>`
    }else{
@@ -116,9 +116,11 @@ const Traces=(()=>{
     if(other&&!other.unrouted&&!w.unrouted){
      if(Math.abs(L(other)-L(w))<.0001){set(null,'两条走线已等长。',[w.id,other.id]);return}
      if(L(other)<L(w)){
+      const keep=['pitch10','height10','detour10'].map(id=>[id,$('#'+id).value])
       chosen=other
       $('#lead10').value=other.id
       render()
+      for(const [id,v] of keep)$('#'+id).value=v
       $('#peer10').value=w.id
      }
      $('#target10').value=Math.max(L(w),L(other)).toFixed(7)
@@ -142,7 +144,7 @@ const Traces=(()=>{
      set(out===q?null:out,(out===q?'当前走线 · ':'')+'中段铜边间距 '+fmt(val('gap'))+' mm · 已检查两线最小间距',[w.id,peer])
      read.innerHTML=row(esc(C.named(one)),fmt(L(one))+' mm')+row(esc(C.named(two)),fmt(L(two))+' mm')+row('长度差',fmt(Math.abs(L(one)-L(two)))+' mm')
     }else if(tab==='tune'){
-     const r=C.tune(ctx,w.id,val('target'),val('pitch'),val('height'),$('#side10').value)
+     const r=C.tune(ctx,w.id,val('target'),val('pitch'),val('height'),$('#detour10').value)
      set(r.out,r.turns+' 个蛇形单元 · '+r.side+'侧 · 补偿 '+fmt(r.actual-L(w))+' mm')
      read.innerHTML=row('原长',fmt(L(w))+' mm')+row('补偿后',fmt(r.actual)+' mm')+row('目标偏差',fmt(r.actual-val('target'))+' mm')
     }else if(tab==='via'){

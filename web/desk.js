@@ -85,7 +85,7 @@ function openDesk(){
   const cost=()=>{const [a,c]=E.rotation(computed,val('partRot'));$('#turnCost').textContent='相连端点直线合计　'+num(a)+' → '+num(c)+' mm（顺时针 90°）'}
   on('partRot',cost,'onchange');if(parts.length)cost()
   on('probeCsv',()=>csv('fixture',[['Pin','Net','X_mm','Y_mm','Edge_mm'],...live.pads.map(p=>[p.id,analysis.pinNet[p.id],...p.xy.map(n=>num(n,6)),num(p.edge,4)])]))
-  on('orient',()=>csv('rotation',[['Ref','CW_deg','CCW_deg','X_mm','Y_mm'],...parts.map(p=>[p.id,(p.pcb.r%360+360)%360,(-p.pcb.r%360+360)%360,num((p.pcb.x-b.x)*.254,6),num((b.y+b.h-p.pcb.y)*.254,6)])]))
+  on('orient',()=>csv('rotation',[['Ref','CW_deg','CCW_deg','X_mm','Y_mm'],...parts.map(p=>[p.id,(p.pcb.r%360+360)%360,(-p.pcb.r%360+360)%360,num((Datum.origin(p).x-b.x)*.254,6),num((b.y+b.h-Datum.origin(p).y)*.254,6)])]))
   const pts=pinPositions(project,'pcb'),box=bounds('pcb')
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="280mm" height="190mm" viewBox="'+[box.l,box.t-24,box.w,box.h+24].join(' ')+'">'+
    label(box.l+box.w/2,box.t-5,project.name+'  ·  TOP  ·  mm  ·  '+num(b.w*.254)+' × '+num(b.h*.254),11)+

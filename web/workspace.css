@@ -197,6 +197,7 @@ footer button{color:#cbd4df}
 #modal.cad11 .primary:hover{background:#2174be}
 #modal.cad11 button:disabled{opacity:.58}
 #modal.cad11 .pcb10{border:1px solid var(--line)}
+#modal.cad11 #read10 .line span{color:var(--text)}
 #modal.cad11 #read10 .line{background:none;border-color:var(--line)}
 #modal.cad11 #read10 .candidates10 button.on{background:var(--focus);outline:1px solid var(--accent);outline-offset:-1px}
 #modal.cad11 #read10 .candidates10>div{color:var(--minor)}
@@ -218,3 +219,30 @@ footer button{color:#cbd4df}
  #notice11{flex-basis:100%}
  #tool11 .bottom10 button{flex:1}
 }
+
+#legend12{display:flex;gap:14px;margin:9px 0;color:var(--text)}
+#legend12 span:first-child{color:#ff8b81}
+#legend12 span:nth-child(2):not(:last-child){color:#ffcb71}
+.light10 #legend12 span:first-child{color:#bc261b}
+.light10 #legend12 span:nth-child(2):not(:last-child){color:#965506}
+#custom12,#issues12{overflow:auto;max-height:124px}
+#custom12 button,#issues12 button{font:12px Consolas,var(--font10);justify-content:flex-start;margin:1px 0}
+#tool11 #left10 details{margin:8px 0 10px;color:var(--text)}
+#tool11 #left10 summary{cursor:pointer;padding:5px 0}
+#tool11 #pick12{margin-bottom:12px}
+#tool11 #input12{display:none}
+#result12{margin-top:9px;max-height:115px;overflow:auto}
+#result12 button{margin:2px;font-size:12px}
+#steps12{max-height:130px;overflow:auto;white-space:pre-wrap;line-height:1.75;margin-top:8px;font-size:12px}
+#tool11 #strip12 .pcb10{width:100%;height:clamp(194px,39vh,412px)}
+#issues12{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px}
+#issues12 button{width:100%}
+
+
+#popup{width:min(294px,96vw);background:var(--panel);border-color:var(--line);color:var(--text);max-height:calc(100vh - 60px);box-shadow:0 10px 26px #0005}
+#popup button{color:var(--text);font-weight:400;height:34px}
+#popup button:hover,#popup button:focus-visible{background:var(--focus)}
+#popup small{color:var(--minor)}
+#popup .menu12{padding:9px 11px 4px;color:var(--accent);font-size:12px;font-weight:600;border-top:1px solid var(--line);margin-top:4px}
+#fly10{max-height:calc(100vh - 54px);overflow:auto}
+@media(pointer:coarse){#popup button{height:41px}}

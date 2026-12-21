@@ -71,7 +71,7 @@
             throw Error(part.id+' 引脚间距与 '+spec[1]+' mm 工艺不符。')
         }
       }
-      const center = point(part.pcb)
+      const center = point(part.datum12 ? Datum.origin(part) : part.pcb)
       const angle = part.pcb.r ?? 0
       if (!Number.isFinite(angle)) throw Error('元件旋转角度无效。')
       if(!part.via10)placement.push([
@@ -157,7 +157,7 @@
       'preview.GTL / preview.GBL 为顶层和底层铜，preview.GKO 为板框中心线。Gerber 采用 4.6 格式，省略前导零。',
       'preview.DRL 为 Excellon 公制钻孔，小数点坐标。所有引脚均按直径 ' + drillSize + ' mm 的通孔、1.7272 mm 的圆焊盘绘制。',
       '走线宽度固定为 0.3556 mm，按编辑器中已有折点连接，无折点时直接连接。',
-      'placement.csv 使用元件插入点及编辑器顺时针角度。元件均从顶面放置，坐标不代表实际贴片吸取中心。',
+      'placement.csv 使用已校正的封装原点或默认插入点及编辑器顺时针角度。元件均从顶面放置，坐标不代表实际贴片吸取中心。',
       '',
       'GTS / GBS 为双面阻焊开窗，单边扩展 0.05 mm。holes.csv 列出钻孔与引脚。未校验真实封装、引脚孔径、工艺公差或板厂设计规则，不包含钢网、丝印、铺铜或铣槽。',
       '如需打样，请在专业 PCB 软件中按器件数据手册核对封装并做完整的设计规则与连通性检查。'

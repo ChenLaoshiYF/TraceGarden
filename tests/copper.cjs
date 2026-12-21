@@ -153,6 +153,19 @@ const assert=require('node:assert/strict')
   await page.keyboard.press('Control+z')
   assert.equal(await page.evaluate(()=>project.parts.filter(p=>p.via10).length),0)
   console.log('PASS trace tools and actual pointer gestures')
+  for(const [dir,sign] of [['left',-1],['right',1]]){
+   await page.evaluate(async()=>{await act('example10');await act('timing')})
+   await page.selectOption('#detour10',dir)
+   assert.equal(await page.locator('#side10').count(),1)
+   assert.ok(await page.evaluate(()=>getComputedStyle($('#read10 .line span')).color===getComputedStyle($('#read10 .line')).color))
+   assert.match(await page.innerText('#message10'),sign===1?/右侧/:/左侧/)
+   await page.click('#apply10')
+   const dy=await page.evaluate(()=>{
+    const pins=pinPositions(project,'pcb'),w=project.wires[0]
+    return w.pcb.map(v=>v.y-pins[w.a].y)
+   })
+   assert.ok(dy.some(y=>y*sign>1)&&dy.every(y=>y*sign>=-1e-6))
+  }
   assert.deepEqual(errors,[])
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

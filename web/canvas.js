@@ -15,6 +15,8 @@ function analyze(){
  }
  if(view==='pcb'){
   problems.push(...Engine.check(computed,pinPositions(project,'pcb'),analysis));
+  if(project.parts.some(p=>p.datum12))problems.push(...Datum.alerts(project))
+  if(project.board.split12)problems.push(...Integrity.alerts(computed,pinPositions(project,'pcb')))
   const left=computed.wires.filter(w=>w.unrouted||w.implicit).length;
   if(left)problems.push({level:'warning',message:left+' 条飞线尚未布线。'})
  }
@@ -192,6 +194,11 @@ function renderScene(v,clean=false){
  }
  if(v==='pcb'){
   html+=rect(b.x,b.y,b.w,b.h,0,'#142b37','stroke="#d9bd79" stroke-width="1.1" filter="url(#shadow)"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
+  if(!clean)for(const p of project.parts)if(p.datum12)html+='<g pointer-events="none">'+Datum.draw(b,p)+'</g>'
+  if(!clean&&b.split12){
+   const a=Integrity.band(b,b.split12)
+   html+=rect(b.x+a.x/.254,b.y+a.y/.254,a.w/.254,a.h/.254,0,'#f6a048','fill-opacity=".26" pointer-events="none"')
+  }
   if(!clean&&Room.enabled(project)){
    try{html+=Room.overlay(computed,pins,selected)}catch(e){html+=label(b.x+b.w/2,b.y+9,'装配检查未完成，请查看问题列表',9,'#ffb272')}
   }

@@ -33,7 +33,7 @@ public final class TraceActivity extends Activity {
     private static final String HOST = "https://appassets.androidplatform.net";
     private static final String ENTRY = HOST + "/editor.html";
     private static final int OPEN = 1, SAVE = 2, BLOCK = 48 * 1024, MAX = 16 * 1024 * 1024;
-    private static final String INPUT = "|tgarden|dxf|json|fz|fzz|fzp|fzpz|fzb|fzbz|ino|ms10|ms11|ms12|ms13|ms14|ms15|ms16|ms17|ms18|ms19|kicad_pcb|kicad_sch|brd|sch|cir|sp|spice|net|asc|png|jpg|jpeg|webp|gbr|gtl|gbl|gko|gm1|gts|gbs|gto|gbo|drl|";
+    private static final String INPUT = "|tgarden|dxf|zip|gtp|gbp|json|fz|fzz|fzp|fzpz|fzb|fzbz|ino|ms10|ms11|ms12|ms13|ms14|ms15|ms16|ms17|ms18|ms19|kicad_pcb|kicad_sch|brd|sch|cir|sp|spice|net|asc|png|jpg|jpeg|webp|gbr|gtl|gbl|gko|gm1|gts|gbs|gto|gbo|drl|";
     private static final String OUTPUT = "|tgarden|dxf|svg|csv|json|zip|fz|fzz|fzpz|ino|png|cir|ms10|ms11|ms12|ms13|ms14|ms15|ms16|ms17|ms18|ms19|kicad_pcb|kicad_sch|net|brd|sch|sp|spice|asc|";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView editor;

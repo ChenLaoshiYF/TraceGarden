@@ -1,10 +1,16 @@
 # TraceGarden · 迹光 EDA
 
-**0.11.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.12.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.11-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 通用 DMG](packages/TraceGarden-0.11-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.11-Android.apk?raw=true)　·　[版本验收](docs/11.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.12-Windows-x64-Setup.msi?raw=true)　·　[macOS 0.11.0 通用 DMG](https://github.com/ChenLaoshiYF/TraceGarden/raw/3d465af86a7cb705a0f50149b3ca6f944323b3e0/packages/TraceGarden-0.11-macOS.dmg)　·　[下载 Android APK](packages/TraceGarden-0.12-Android.apk?raw=true)　·　[版本验收](docs/12.md)　·　[格式支持](docs/formats.md)
 
 ![迹光工程工作区](docs/images/workspace10.png)
+
+## 从面包板到制板文件
+
+在「制造 → 条形洞洞板」中选择排布和翻面，导出铜条切断图与跳线清单。打开 CAM ZIP 后可将 Gerber、钻孔与当前设计逐层比对。「布线」菜单增加跨分割、开关环路投影和弯折估算。见[操作与测试](docs/12.md)。
+
+![制板文件差异](docs/images/offset12.png)
 
 ## 机械与装配
 
@@ -16,7 +22,7 @@
 
 在「布线 → 双线布线练习」中按 L，设置差分对铜边间距。移动中段后选「等长补偿 → 自动给短线补齐长度」，查看补偿结果。导线可以推挤同层平行线。换层比较可按孔数和板厚预览六种层序列，回流与锐角检查可以跳转至板上位置。详见 [几何限制与真实工程回归](docs/10.md)。
 
-![双线长度补偿](docs/images/tuning10.png)
+![双线长度补偿](docs/images/tuning12.png)
 
 左侧工具栏切换元件库、工程结构、网络和设计问题，Ctrl+K 查找命令。拖动侧栏分隔线可调宽度，双击恢复。支持浅色和深色工作区。
 
@@ -48,7 +54,7 @@
 
 ## 信号分析
 
-选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[125 项已有范围明确的实现](docs/ideas.md)，25 项待完成。查看[项目目标与连续验收](docs/continuity.md)了解回归方法和后续重点。
+选择「信号分析 → 载入 RC 示例」，用游标读取增益和相位，切到上电响应对比不同电容值。示例库中的 555_IC_astable 和 oscilloscope_pulse_test 分别提供无稳态振荡器与脉冲整流案例。全部 150 项提案中，[136 项已有范围明确的实现](docs/ideas.md)，14 项待完成。查看[项目目标与连续验收](docs/continuity.md)了解回归方法和后续重点。
 
 ![幅相与实测曲线](docs/images/signals06.png)
 
@@ -66,7 +72,7 @@
 
 通过「示例库」搜索 simple_led.fzz。导入后选择 R1，将阻值从 35 Ω 改为 470 Ω，启动直流仿真并查看 LED 电流。切到 PCB，点击工程名选择自动整理布局，然后点闪电图标布线。运行设计检查后，在「导出」中选择双层通孔 CAM。
 
-![双层板与过孔方案](docs/images/vias10.png)
+![双层板与过孔方案](docs/images/vias12.png)
 
 | 工作区 | 用途 |
 | --- | --- |

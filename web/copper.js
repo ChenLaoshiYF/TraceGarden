@@ -221,7 +221,7 @@ const Copper=(()=>{
   let tried=0,why=''
   for(const {a,b,i} of ordered.slice(0,16)){
    const max=Math.min(64,Math.floor((dist(a,b)-10)*mm/pitch+.5))
-   for(let c=1;c<=max;c++)for(const flip of side==='auto'?[false,true]:[side==='right']){
+   for(let c=1;c<=max;c++)for(const flip of side==='auto'?[false,true]:[side==='left']){
     const insert=Engine.meander(a,b,extra,pitch/mm,height/mm,c,flip)
     if(!insert.length)continue
     requireOk(++tried<=72,'未找到安全的补偿位置，请放宽振幅、减少补偿量或调整布线。')
@@ -235,7 +235,7 @@ const Copper=(()=>{
      requireOk(Math.abs(length(points(r,pins))-target)<.0001,'补偿精度超限。')
      const others=segments(pts).filter(s=>s.i!==i)
      for(const s of segments(insert))for(const t of others)if(Engine.intersects(s,t,gap))err('蛇形距原走线过近。')
-     return {out:result(ctx,new Map([[w.id,r]])),turns:c,side:flip?'右':'左',actual:length(points(r,pins))}
+     return {out:result(ctx,new Map([[w.id,r]])),turns:c,side:flip?'左':'右',actual:length(points(r,pins))}
     }catch(e){why=e.message}
    }
   }

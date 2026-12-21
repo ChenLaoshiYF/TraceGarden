@@ -107,6 +107,7 @@ const Tooling=(()=>{
     const w=value('w'),h=value('h')
     F.valid(w,'板宽',2.54,5000);F.valid(h,'板高',2.54,5000)
     const board={...b,w:w/F.mm,h:h/F.mm}
+    if(board.split12)Integrity.band(board,board.split12)
     if(board.cap11)Room.verifyCap(board)
     const p=parameters(F.stock)
     if(use.checked){

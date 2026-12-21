@@ -1,0 +1,61 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
+ try{
+  const page=await b.newPage({viewport:{width:1440,height:900}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto(pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
+  page.setDefaultTimeout(5000)
+  const before=await page.evaluate(async()=>{
+   const i=EXAMPLES.findIndex(([p])=>p.endsWith('/simple_led.fzz'))
+   await openDemo(i);$('#modal').close();selected='R1';changeField('value',{value:'470'})
+   changeView('pcb');await act('arrange');route()
+   selected='R1'
+   const p=component()
+   commit(()=>{p.room11={...Room.cfg,width:8,depth:3}})
+   await act('datum')
+   return pinPositions(qCopy(),'pcb')
+   function qCopy(){return JSON.parse(JSON.stringify(project))}
+  })
+  await page.click('[data-snap12="0"]')
+  await page.check('#d-base')
+  await page.fill('#d-gap','.3')
+  assert.match(await page.innerText('#result12'),/8.6 × 3.6/)
+  if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'datum12.png')})
+  await page.click('#apply11')
+  const result=await page.evaluate(async()=>{
+   const p=component(),b=project.board
+   const pins=pinPositions(computed,'pcb')
+   const frame=Datum.frame(b,p)
+   const origin=Datum.origin(p)
+   const angle=p.pcb.r
+   const zip=await Fab.write(computed,pins,true)
+   const files=await Fritzing.films(zip)
+   const x=await Film.parse(files.find(t=>t.name==='board.GTL').text,'gtl')
+   const diff=Film.inspect(computed,'gtl',x,{dx:0,dy:0})
+   const body=new TextDecoder().decode(await zip.arrayBuffer())
+   const found=body.includes(frame.x.toFixed(6)+','+frame.y.toFixed(6)+','+angle+',Top')
+   commit(()=>{p.pcb.r+=90;p.room11.width=9})
+   return {pins,origin,found,delta:Datum.changes(b,p),loss:diff.missing.length,flag:problems.find(t=>t.message.includes('开孔变更'))?.id}
+  })
+  assert.deepEqual(result.pins,before)
+  assert.ok(Math.hypot(before['R1:0'].x-result.origin.x,before['R1:0'].y-result.origin.y)<1e-5,JSON.stringify(result))
+  assert.equal(result.loss,0)
+  assert.equal(result.flag,'R1')
+  assert.match(result.delta,/长 3.6 → 9.6/)
+  assert.ok(result.found)
+  await page.evaluate(()=>act('undo'))
+  assert.equal(await page.evaluate(()=>Datum.alerts(project).length),0)
+  await page.evaluate(()=>act('datum'))
+  await page.fill('#d-dx','500')
+  assert.ok(await page.locator('#apply11').isDisabled())
+  await page.click('#d-remove')
+  assert.ok(await page.evaluate(()=>!component().datum12))
+  console.log('PASS datum follows rotation, CAM CSV updated, copper invariant, cutout delta, undo')
+  assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

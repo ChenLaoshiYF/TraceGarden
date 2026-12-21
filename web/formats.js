@@ -835,10 +835,11 @@
     }
     d.q.board={...b,w:Math.max(1,b.w),h:Math.max(1,b.h)};
     eda.box={...d.q.board};
+    const approximations=[...warnings]
     warnings.add('仅显示此制造图层的几何底图，不反推元件、连通性和生产板框。尺寸为图形外接范围。');
     warnings.add('圆弧、负极性开窗、复杂区域和钻孔可能简化。不可据此直接生产。');
     validate(d.q);
-    return {project:d.q,view:'pcb',warnings:[...warnings]}
+    return {project:d.q,view:'pcb',warnings:[...warnings],approximations}
   }
   function renderImages(images){
     const inks={front:'#df4d50',back:'#5288e7',mask:'#58b48c',outline:'#d2dbcc',silk:'#ede9da'};
