@@ -67,6 +67,13 @@ const Vector18=(()=>{
   const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
   const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
+  // A PDF can store a designator, its subscript and value as three runs.
+  for(const t of text.filter(t=>/^[RC]$/.test(t.s))){
+   const sub=text.find(s=>/^[A-Z]\d?$/.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*1.2&&s.y>t.y&&s.y-t.y<t.h*.65&&s.h<t.h)
+   if(!sub)continue
+   const val=closest(text.filter(s=>s.x>sub.x&&s.x-sub.x<t.h*3&&Math.abs(s.y-t.y)<t.h*.32&&num(s.s)!==''),s=>s.x-sub.x)
+   if(val)labels.push({...t,x:(t.x+val.x)/2,w:val.x-t.x+val.w,ref:t.s+sub.s,family:t.s,raw:val.s})
+  }
   for(const t of text.filter(t=>t.s==='V')){
    const f=text.find(a=>/^(CC|EE|dd|ss|ref|pu|s|cm)$/i.test(a.s)&&a.x>t.x&&a.x-t.x<t.h*1.6&&Math.abs(a.y-t.y)<t.h*.6)
    if(!f)continue
@@ -170,6 +177,15 @@ const Vector18=(()=>{
   }
   const on=(p,l,d=1.05)=>horizontal(l)?Math.abs(p[1]-l[0][1])<d&&Math.abs(p[0]-center(l)[0])<=length(l)/2+d:
     Math.abs(p[0]-l[0][0])<d&&Math.abs(p[1]-center(l)[1])<=length(l)/2+d
+  // Resolve pairs of adjacent vertical resistors with offset labels.
+  const upright=parts.filter(p=>p.type==='resistor'&&p.h>p.w)
+  for(const a of upright)for(const b of upright){
+   if(a.x>=b.x||b.x-a.x>2*a.h||Math.abs(a.y-b.y)>1)continue
+   const l=labels.find(t=>t.ref===a.ref),r=labels.find(t=>t.ref===b.ref)
+   if(!l||!r||l.x<=r.x||Math.abs(l.y-r.y)>l.h)continue
+   ;[a.ref,b.ref]=[b.ref,a.ref]
+   ;[a.value,b.value]=[b.value,a.value]
+  }
   const bars=lines.filter(l=>length(l)>2&&length(l)<48)
   const touched=(p,vert)=>lines.some(l=>vertical(l)===vert&&l.some(a=>near(p,a,1.5)))
   const grounds=[],taps=[],excluded=new Set()
@@ -333,7 +349,7 @@ const Vector18=(()=>{
    if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
-   if(t?.raw==='TLV1704-SEP'){
+   if(t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
     for(const p of inputs){
      const q=closest(lines.filter(horizontal).flat().filter(z=>Math.abs(z[0]-base)<1),z=>dist(z,p))
      if(q&&dist(p,q)<b.h*.1)p[1]=q[1]
@@ -384,7 +400,8 @@ const Vector18=(()=>{
    add(type,tag,box(arms.flat()),[arms[e][1],b,arms[1-e][1]],['E','B','C'],'100',tag.raw)
   }
   for(const b of rects){
-   const t=bind('U',b,Math.max(b.w,b.h)*1.55)
+   const timer=text.find(s=>/^TLC555(?:-Q1)?$/i.test(s.s)&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
+   const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
    for(const l of lines)for(const p of l){
@@ -394,6 +411,7 @@ const Vector18=(()=>{
     const name=closest(text.filter(t=>t.x>=b.l&&t.x<=b.r&&t.y>=b.t&&t.y<=b.b&&t.s.length<=16),t=>dist(p,point(t)))
     ports.push(p);pins.push(name&&dist(p,point(name))<b.w*.36?name.s:'P'+ports.length)
    }
+   if(timer&&ports.length<8)warnings.push('555 图中未画出 '+['GND','TRIG','OUT','RESET','CONT','THRES','DISCH','VDD'].filter(s=>!pins.includes(s)).join('、')+'，请补齐后再装配')
    if(ports.length>=3&&ports.length<=32)add('ic',t,b,ports,pins,'',t.raw)
    else used.delete(t)
   }
@@ -493,7 +511,7 @@ const Vector18=(()=>{
   for(const p of parts.filter(p=>p.type==='amp')){
    const [lo,hi]=p.nets.slice(2,4)
    const positive=n=>parts.some(a=>a.type==='battery'&&a.nets[0]===n&&a.nets[1]==='GND'&&Number(a.value)>0)
-   if(hi==='GND'&&positive(lo)){
+   if(hi==='GND'&&positive(lo)||lo==='VCC'&&hi==='VSS'){
     for(const a of [p.nets,p.ports])[a[2],a[3]]=[a[3],a[2]]
    }
   }

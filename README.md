@@ -1,8 +1,12 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**0.21.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.22.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.21.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.21.0 通用 DMG](packages/TraceGarden-0.21.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.21.0-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.22.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.21.0 通用 DMG](packages/TraceGarden-0.21.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.22.0-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+
+## 多通道实验台
+
+「设计 → 多通道电表 / 联合直流试验」打开电源、台式表、信号源和四通道示波器。可直接打开[四板四控制器示例](examples/four-boards.tgarden)，详见[接线和模型边界](docs/22.md)。
 
 ## PDF 转面包板
 

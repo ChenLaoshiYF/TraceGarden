@@ -34,7 +34,8 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:
+  const ic=['TLC555-Q1','TLC555'].includes(model)?{count:8,name:'TLC555 · SOIC-8',lookup:{GND:1,TRIG:2,OUT:3,RESET:4,CONT:5,THRES:6,DISCH:7,VDD:8}}:
+   model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:
    /^TLV431[AB]?$/.test(model)?{count:8,name:'TLV431 · DBZ 直序转接 1–3',lookup:{REF:1,K:2,A:3}}:
    /^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
    /^INA185A[1-4]$/.test(model)?{count:8,name:'INA185 · DRL 直序转接 1–6',lookup:{OUT:1,GND:2,'IN+':3,'IN-':4,REF:5,VS:6}}:
@@ -69,6 +70,7 @@ const Assembly18=(()=>{
  }
  function build(rows,combine=false,compactCaps=false){
   if(new Set(rows.map(r=>r.ref)).size!==rows.length)throw Error('位号重复，请修改')
+  for(const p of rows)if(p.type==='ic'&&/^TLC555(?:-Q1)?$/i.test(p.model)&&(p.pins.length!==8||!adapter(p).name.startsWith('TLC555')))throw Error('555 需核对完整八脚连接')
   if(combine){
    if(rows.some(r=>r.type==='amp'&&r.nets[2]===r.nets[3]))throw Error('双运放供电短接')
    rows=pack(rows)

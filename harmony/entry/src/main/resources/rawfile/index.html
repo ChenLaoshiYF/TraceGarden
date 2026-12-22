@@ -4031,6 +4031,215 @@ const Meter=(()=>{
 
 </script>
 <script>
+// Temporary, high impedance measurements and Thevenin output models.
+const Rack=(()=>{
+ const ref=/^(?:GND|VSS|DGND|AGND)/i
+ function solve(q,drivers){
+  const graph=conductive(q)
+  graph.parts=graph.parts.filter(p=>p.type!=='note')
+  const before=Engine.analyze(graph),seen=new Set(),sources=[]
+  for(const d of drivers){
+   const p=q.parts.find(p=>p.id===d.id)
+   if(!p||!Controllers.test(p)||!Number.isInteger(d.pin)||!p.pins[d.pin]||!ref.test(p.pins[d.ref])||ref.test(p.pins[d.pin])||!Number.isFinite(d.volts)||d.volts<0||d.volts>5.5||!Number.isFinite(d.ohms)||d.ohms<1||d.ohms>10000)throw Error('检查控制器、输出脚、参考地、电平和串阻')
+   const a=d.id+':'+d.pin,b=d.id+':'+d.ref
+   if(seen.has(a)||before.pinNet[a]===before.pinNet[b])throw Error(a+' 重复驱动或已短接到地')
+   seen.add(a)
+   if([a,b].some(k=>!before.nets.some(n=>n.id===before.pinNet[k]&&n.pins.length>1)))throw Error(a+' 输出或参考脚尚未接线')
+   const id='__rack'+sources.length,v=id+'V',r=id+'R'
+   if(graph.parts.some(t=>t.id===v||t.id===r))throw Error('临时源位号冲突')
+   graph.parts.push({...template('battery'),id:v,value:d.volts},{...template('resistor'),id:r,value:d.ohms})
+   for(const [x,y] of [[v+':1',b],[v+':0',r+':0'],[r+':1',a]])graph.wires.push({id:id+'w'+graph.wires.length,a:x,b:y})
+   sources.push({a,b,r,volts:d.volts})
+  }
+  const result=Engine.analyze(graph)
+  if(!result.ok)throw Error('直流求解失败，请检查供电和连接')
+  // Only compare potentials inside a shared DC reference domain.
+  const domains=new Map(),active=new Set()
+  function root(n){
+   while(domains.has(n))n=domains.get(n)
+   return n
+  }
+  for(const p of graph.parts){
+   if(!['battery','resistor','diode','led','pot','ammeter','ohmmeter','inductor'].includes(p.type))continue
+   const ids=p.pins.slice(0,p.type==='pot'?3:2).map((_,i)=>result.pinNet[p.id+':'+(p.type==='ammeter'&&i===1?2:i)])
+   for(const n of ids){
+    active.add(n)
+    const a=root(ids[0]),b=root(n)
+    if(a!==b)domains.set(b,a)
+   }
+  }
+  const volts=k=>result.nets.find(n=>n.id===result.pinNet[k])?.voltage
+  function diff(a,b){
+   const x=result.pinNet[a],y=result.pinNet[b]
+   if(!active.has(x)||!active.has(y)||root(x)!==root(y))return null
+   return Number.isFinite(volts(a))&&Number.isFinite(volts(b))?volts(a)-volts(b):null
+  }
+  const outputs=sources.map(s=>({...s,voltage:diff(s.a,s.b),current:result.readings[s.r]?.current,
+   conflict:sources.some(t=>t!==s&&result.pinNet[t.a]===result.pinNet[s.a]&&result.pinNet[t.b]===result.pinNet[s.b]&&t.volts!==s.volts)}))
+  return {outputs,result,diff}
+ }
+ function open(){
+  const devices=project.parts.filter(Controllers.test)
+  const labels=project.parts.filter(p=>p.type!=='note').flatMap(p=>p.pins.map((pin,i)=>[p.id+':'+i,p.id+' · '+(i+1)+' '+pin]))
+  const opts=items=>items.map(([v,n])=>'<option value="'+esc(String(v))+'">'+esc(n)+'</option>').join('')
+  const ports=opts(labels),branches=opts(project.parts.filter(p=>p.type!=='note').map(p=>[p.id,p.id+' '+p.name]))
+  modal('多通道电表 / 联合直流试验',`<div id="rack" class="instrument" style="width:min(1120px,85vw);max-height:76vh;overflow:auto">
+  <div id="faces"></div><p>${project.breadboard?Benches.config(project).length:0} 块面包板　${devices.length} 个控制器　高阻差分采样 · 支路按器件方向计量</p>
+  <button id="addChannel">＋ 测量通道</button> <button id="addDrive" ${devices.length?'':'disabled'}>＋ GPIO 驱动</button> <button id="rackRun" class="primary">联合求解</button>
+  <h3>控制器　/　输出脚　/　参考脚　/　电平 V　/　串阻 Ω</h3><div id="drivers"></div>
+  <h3>通道　/　功能　/　HI 或支路　/　LO　/　读数</h3><div id="channels"></div>
+  <p id="rackNote" role="status"></p><small>静态等效试验，未执行固件。各控制器需接参考地。OL 表示缺少模型、悬空或未确认共用直流参考。未建模器件按开路处理。设置仅在本次窗口有效。</small></div>`)
+  const rack=$('#rack'),note=$('#rackNote')
+  const reset=()=>{$("#digital").textContent="HOLD";rack.querySelectorAll('output').forEach(o=>o.textContent='—');note.textContent=''}
+  function line(parent,html){
+   const el=document.createElement('div')
+   el.style.cssText='display:flex;align-items:center;gap:6px;margin:6px 0;min-width:650px'
+   el.innerHTML=html+'<output style="flex:1;min-width:145px;font:14px monospace"></output><button title="移除该行">×</button>'
+   el.querySelectorAll('select').forEach(s=>s.style.cssText='width:18%;max-width:190px')
+   el.querySelector('button').onclick=()=>{el.remove();reset()}
+   $(parent).append(el);reset();return el
+  }
+  let index=0
+  $('#addChannel').onclick=()=>{
+   const el=line('#channels','CH'+(++index)+'<select><option>V</option><option>mV</option><option>mA</option><option>mW</option></select><select>'+ports+'</select><select>'+ports+'</select>')
+   const [mode,a,b]=el.querySelectorAll('select')
+   b.value=labels.find(([id])=>project.parts.some(p=>p.type==='ground'&&id===p.id+':0'))?.[0]||labels[1]?.[0]||''
+   a.selectedIndex=(index-1)%Math.max(1,labels.length)
+   mode.onchange=()=>{const branch=mode.selectedIndex>=2;if(b.disabled!==branch)a.innerHTML=branch?branches:ports;b.disabled=branch}
+  }
+  $('#addDrive').onclick=()=>{
+   const el=line('#drivers','<select>'+opts(devices.map(p=>[p.id,p.id+' '+p.name]))+'</select><select></select><select></select><input type="number" aria-label="输出电平 V" style="width:70px" value="3.3" step=".1"><input type="number" aria-label="串阻 Ω" style="width:70px" value="33">')
+   const [m,a,b]=el.querySelectorAll('select')
+   m.selectedIndex=(el.parentNode.children.length-1)%devices.length
+   m.onchange=()=>{
+    const list=devices[m.selectedIndex].pins.map((name,i)=>[i,name])
+    a.innerHTML=opts(list.filter(([,s])=>!ref.test(s)&&!/^([AD]?VCC|VDD|VIN|RESET|3V|5V)/i.test(s)))
+    b.innerHTML=opts(list.filter(([,s])=>ref.test(s)))
+   };m.onchange()
+  }
+  rack.oninput=reset
+  $('#rackRun').onclick=()=>{
+   reset()
+   try{
+    const lines=Array.from($('#drivers').children)
+    const r=solve(settings(),lines.map(el=>{
+     const [id,a,b,v,z]=el.querySelectorAll('select,input')
+     return {id:id.value,pin:parseInt(a.value),ref:parseInt(b.value),volts:v.valueAsNumber,ohms:z.valueAsNumber}
+    }))
+    const fmt=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():'OL'
+    r.outputs.forEach((o,i)=>lines[i].querySelector('output').textContent=(o.conflict?'争用 ':'')+fmt(o.voltage)+' V  '+fmt(o.current*1000)+' mA')
+    for(const el of $('#channels').children){
+     const [m,a,b]=el.querySelectorAll('select'),branch=r.result.readings[a.value]
+     const x=[r.diff(a.value,b.value),r.diff(a.value,b.value),branch?.current,branch?.power][m.selectedIndex]
+     el.querySelector('output').textContent=Number.isFinite(x)?fmt(x*(m.selectedIndex?1000:1))+' '+m.value:'OL'
+    }
+    $('#digital').textContent=$('#channels output')?.textContent||'OL'
+    note.textContent=(r.outputs.some(o=>o.conflict)?'存在输出争用，请检查驱动方向。':'')+'网络数 '+r.result.nets.length+'　未建模 '+r.result.unmodeled.length
+   }catch(e){note.textContent=e.message}
+  }
+  const settings=front(project,ports)
+  $('#addChannel').click();$('#addChannel').click()
+ }
+function front(q,ports){
+ const dc=q.parts.filter(p=>p.type==='battery'&&!p.generator&&!p.pulse).slice(0,3)
+ const colors=['#ffd550','#59dbee','#f28dda','#82aaff']
+ const jack=(c,n)=>'<span style="display:inline-block;margin:0 5px"><i style="display:inline-block;border:4px solid '+c+';background:#12171b;box-shadow:0 0 0 2px #858984,inset 1px 2px 3px black;border-radius:100%;width:15px;height:15px;vertical-align:middle"></i> '+n+'</span>'
+ const box=(title,body,links)=>'<section><header>TRACEGARDEN　'+title+'</header>'+body+'<footer>'+links+'</footer></section>'
+ const bodies=dc.map((p,i)=>'<label>CH'+(i+1)+' · '+esc(p.id)+' <input type="number" step="0.1" class="supply" value="'+Number(p.value)+'"> V</label>').join('')
+ $('#faces').innerHTML=`<style>
+ #faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:9px;background:#292d32;padding:8px}
+ #faces section{margin:0;min-width:0;padding:10px 15px;border:3px solid #999e9f;border-radius:7px;background:linear-gradient(155deg,#f6f5ee,#bfc2c2);color:#222a31;box-shadow:inset 0 2px white,0 3px 3px #0006}
+ #faces header,#faces footer{display:block;position:static;background:transparent;color:#29353c;font:bold 11px Arial;letter-spacing:.7px;height:auto;padding:4px 0}
+ #faces footer{margin-top:8px;border-top:1px solid #9a9d9e;text-align:right;padding-top:7px}
+ #faces .screen{box-shadow:inset 0 3px 8px black;border:5px solid #363c40;background:#101e2a;color:#d3ecf9;padding:8px;font:13px monospace}
+ #faces input,#faces select{display:inline-block;width:82px;max-width:100%;min-width:0;height:27px;background:#1a2937!important;color:#f2f6fb!important;border:1px solid #657988;padding:3px;font:13px monospace}
+ #faces label{color:inherit;display:flex;gap:6px;align-items:center;margin:4px 0;font:12px monospace}
+ #faces button{background:linear-gradient(#fafaf7,#b4b9be);border:1px solid #818789;box-shadow:0 2px 1px #656b70;color:#14202c;font:bold 11px Arial;min-height:26px;padding:4px 7px}
+ #faces footer span:focus,#faces footer span:hover{outline:2px solid #116e99}
+ #faces canvas{width:100%;height:116px;background:#0e1921;border:4px solid #30383e}
+ #faces #digital{font:clamp(22px,3vw,39px) Consolas,monospace;color:#f5db4c;display:block;padding:18px 0}
+ </style>`+
+ box('PS3　直流电源 · 临时设定','<div class="screen">'+(bodies||'未接入直流电源')+'</div>',dc.map((_,i)=>jack('#be393c',i+1+' +')+jack('#343638','−')).join(''))+
+ box('DM　台式万用表','<div class="screen">CH1　AUTO　/　DC<strong id="digital">HOLD</strong></div><button id="readDC">RUN</button> <button id="plusDC">＋ 通道</button>',jack('#282f34','LO')+jack('#d14642','HI')+'　见下方各通道')+
+ box('FG2　函数源 · 选择一路激励','<div class="screen">'+[0,1].map(i=>'<label style="color:'+colors[i]+'">G'+(i+1)+'<select><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option></select><input type="number" value="'+(i?2000:1000)+'">Hz<input type="number" step=".1" value="1">Vpp</label>').join('')+'</div><select id="whichG"><option>G1</option><option>G2</option></select> <button id="previewG">源预览</button>',jack('#848586','G1')+jack('#848586','G2'))+
+ box('DS4　四通道示波器','<canvas width="900" height="236" id="trace22"></canvas><div id="probes22">'+colors.map((c,i)=>'<select aria-label="CH'+(i+1)+'" style="border-bottom:3px solid '+c+'">'+ports+'</select>').join('')+'</div>COM <select id="common22">'+ports+'</select> <button id="runScope">电路响应</button><div id="range22"></div>',colors.map((c,i)=>jack(c,i+1)).join(''))
+ const settings=()=>{
+  const v=structuredClone(q)
+  $('#faces').querySelectorAll('.supply').forEach((el,i)=>{
+   if(!Number.isFinite(el.valueAsNumber))throw Error('请填写电源电压')
+   v.parts.find(p=>p.id===dc[i].id).value=el.valueAsNumber
+  })
+  return v
+ }
+ const inputs=Array.from($('#probes22').children)
+ const footers=$('#faces').querySelectorAll('footer')
+ function jackAction(index,fn){
+  footers[index].querySelectorAll('span').forEach((el,i)=>{
+   el.tabIndex=0;el.setAttribute('role','button');el.style.cursor='pointer'
+   el.onclick=()=>fn(i)
+   el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();fn(i)}}
+  })
+ }
+ function choose(s){
+  if(!s||s.disabled)return
+  s.focus()
+  try{s.showPicker()}catch{}
+ }
+ jackAction(0,i=>$('#faces').querySelectorAll('.supply')[i>>1].focus())
+ jackAction(1,i=>choose($('#channels div')?.querySelectorAll('select')[i?1:2]))
+ jackAction(2,i=>{$('#whichG').selectedIndex=i;plot(true)})
+ jackAction(3,i=>choose(inputs[i]))
+ inputs.forEach((el,i)=>el.selectedIndex=i%Math.max(1,el.options.length))
+ const common=q.parts.find(p=>p.type==='ground')
+ if(common)$('#common22').value=common.id+':0'
+ else{
+  const source=q.parts.find(p=>p.generator||p.type==='battery')
+  if(source)$('#common22').value=source.id+':1'
+ }
+ const ctx=$('#trace22').getContext('2d')
+ function plot(preview){
+  ctx.clearRect(0,0,900,236)
+  try{
+   const channel=$('#whichG').selectedIndex
+   const [shape,hz,amp]=$('#faces').querySelectorAll('section')[2].querySelectorAll('label')[channel].children
+   const g={...generatorDefault,shape:shape.value,hz:hz.valueAsNumber,amplitude:amp.valueAsNumber/2}
+   checkGenerator(g)
+   const graph=conductive(settings()),a=Engine.analyze(graph)
+   const net=el=>a.pinNet[el.value]
+   let traces
+   if(preview)traces=[Array.from({length:401},(_,i)=>Signals.excitation(g,i/200/g.hz))]
+   else{
+    traces=[]
+    for(let i=0;i<4;i+=2){
+     const rows=Signals.trace(graph,net(inputs[i]),net(inputs[i+1]),net($('#common22')),g,2)
+     traces.push(rows.map(r=>r[1]),rows.map(r=>r[2]))
+    }
+   }
+   const range=Math.max(.001,...traces.flat().map(Math.abs))
+   ctx.strokeStyle='#314553';ctx.lineWidth=1
+   for(let i=0;i<=10;i++)ctx.strokeRect(90*i,0,90,236)
+   for(let i=0;i<8;i++)ctx.strokeRect(0,29.5*i,900,29.5)
+   traces.forEach((samples,i)=>{
+    ctx.strokeStyle=colors[preview?channel:i];ctx.lineWidth=3;ctx.beginPath()
+    samples.forEach((v,j)=>ctx.lineTo(j*899/(samples.length-1),118-106*v/range));ctx.stroke()
+   })
+   $('#range22').textContent=(preview?'源预览':'电路响应')+' · '+unit(.2/g.hz,'s')+'/格 · '+unit(range*29.5/106,'V')+'/格'
+  }catch(e){$('#range22').textContent=e.message}
+ }
+ $('#previewG').onclick=()=>plot(true)
+ $('#runScope').onclick=()=>plot(false)
+ $('#plusDC').onclick=()=>$('#addChannel').click()
+ $('#readDC').onclick=()=>$('#rackRun').click()
+ $('#faces').oninput=()=>{ctx.clearRect(0,0,900,236);$('#range22').textContent='待采样'}
+ plot(true)
+ return settings
+}
+
+ return {solve,open}
+})()
+
+</script>
+<script>
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5577,6 +5786,7 @@ function details(){
   if(p.type==='pot')html+=field('滑臂位置 %','tap',Number(((p.tap??.5)*100).toFixed(6)),'type="number" min="0" max="100" step="0.1"')
   if(['npn','pnp'].includes(p.type))html+='<p class="muted">简化直流模型 · VCE / IC。导通拐点 0.65 V，饱和拐点 0.15 V。忽略反向放大与击穿。</p>'
   if(p.type==='pot')html+='<p class="muted">读数为滑臂相对 1 脚电压及该段电流。0% 靠近 1 脚。</p>'
+  if(Meter.test(p)||Controllers.test(p))html+='<button data-do="rack" class="wide">多通道电表 / 联合直流试验</button>'
   if(Meter.test(p)){
    html+=row('表盘功能','<select data-field="meter14">'+['voltmeter','ammeter','ohmmeter'].map(k=>'<option value="'+k+'" '+(p.type===k?'selected':'')+'>'+meta[k][0]+'</option>').join('')+'</select>')
    const spare=p.type==='ammeter'?1:2
@@ -5677,7 +5887,7 @@ function menu(){
  const group=(title,items)=>'<div class="menu12">'+title+'</div>'+items.map(t=>action(...t)).join('')
  m.innerHTML=action('commands10','search','查找命令','Ctrl K')+
   group('工程',[['open','folder','打开 / 导入','Ctrl O'],['save','save','另存工程','Ctrl S'],['blank','plus','新建工程','Ctrl N'],['rename','edit','重命名'],['transfer','folder','文件迁移'],['versions','box','元件库版本与通知'],['letters','note','注释字体替换'],['merge','wire','三方合并'],['sheets','sch','跨页网络']])+
-  group('设计',[['benches','bb','面包板规格与拼装'],['mcu14','box','单片机与开发板'],['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
+  group('设计',[['rack','grid','多通道电表 / 联合直流试验'],['benches','bb','面包板规格与拼装'],['mcu14','box','单片机与开发板'],['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
   (view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+
   group('装配',[['assembly','list','溯源码与装配朗读'],['scan13','pcb','扫码查位号'],['step13','box','STEP 外壳'],['orient13','image','拍照核对方向'],['repair13','image','返修对照']])+
   group('制造',[['mechanical','pcb','板框与安装孔','治具 / 拼板'],['datum','pcb','封装原点与开孔'],['room11','box','外形与装配约束'],['strip','grid','条形洞洞板'],['films','pcb','制板文件比对'],['bom','list','物料清单']])+
@@ -5773,7 +5983,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.21.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.22.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
@@ -7781,6 +7991,13 @@ const Vector18=(()=>{
   const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
   const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
+  // A PDF can store a designator, its subscript and value as three runs.
+  for(const t of text.filter(t=>/^[RC]$/.test(t.s))){
+   const sub=text.find(s=>/^[A-Z]\d?$/.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*1.2&&s.y>t.y&&s.y-t.y<t.h*.65&&s.h<t.h)
+   if(!sub)continue
+   const val=closest(text.filter(s=>s.x>sub.x&&s.x-sub.x<t.h*3&&Math.abs(s.y-t.y)<t.h*.32&&num(s.s)!==''),s=>s.x-sub.x)
+   if(val)labels.push({...t,x:(t.x+val.x)/2,w:val.x-t.x+val.w,ref:t.s+sub.s,family:t.s,raw:val.s})
+  }
   for(const t of text.filter(t=>t.s==='V')){
    const f=text.find(a=>/^(CC|EE|dd|ss|ref|pu|s|cm)$/i.test(a.s)&&a.x>t.x&&a.x-t.x<t.h*1.6&&Math.abs(a.y-t.y)<t.h*.6)
    if(!f)continue
@@ -7884,6 +8101,15 @@ const Vector18=(()=>{
   }
   const on=(p,l,d=1.05)=>horizontal(l)?Math.abs(p[1]-l[0][1])<d&&Math.abs(p[0]-center(l)[0])<=length(l)/2+d:
     Math.abs(p[0]-l[0][0])<d&&Math.abs(p[1]-center(l)[1])<=length(l)/2+d
+  // Resolve pairs of adjacent vertical resistors with offset labels.
+  const upright=parts.filter(p=>p.type==='resistor'&&p.h>p.w)
+  for(const a of upright)for(const b of upright){
+   if(a.x>=b.x||b.x-a.x>2*a.h||Math.abs(a.y-b.y)>1)continue
+   const l=labels.find(t=>t.ref===a.ref),r=labels.find(t=>t.ref===b.ref)
+   if(!l||!r||l.x<=r.x||Math.abs(l.y-r.y)>l.h)continue
+   ;[a.ref,b.ref]=[b.ref,a.ref]
+   ;[a.value,b.value]=[b.value,a.value]
+  }
   const bars=lines.filter(l=>length(l)>2&&length(l)<48)
   const touched=(p,vert)=>lines.some(l=>vertical(l)===vert&&l.some(a=>near(p,a,1.5)))
   const grounds=[],taps=[],excluded=new Set()
@@ -8047,7 +8273,7 @@ const Vector18=(()=>{
    if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
-   if(t?.raw==='TLV1704-SEP'){
+   if(t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
     for(const p of inputs){
      const q=closest(lines.filter(horizontal).flat().filter(z=>Math.abs(z[0]-base)<1),z=>dist(z,p))
      if(q&&dist(p,q)<b.h*.1)p[1]=q[1]
@@ -8098,7 +8324,8 @@ const Vector18=(()=>{
    add(type,tag,box(arms.flat()),[arms[e][1],b,arms[1-e][1]],['E','B','C'],'100',tag.raw)
   }
   for(const b of rects){
-   const t=bind('U',b,Math.max(b.w,b.h)*1.55)
+   const timer=text.find(s=>/^TLC555(?:-Q1)?$/i.test(s.s)&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
+   const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
    for(const l of lines)for(const p of l){
@@ -8108,6 +8335,7 @@ const Vector18=(()=>{
     const name=closest(text.filter(t=>t.x>=b.l&&t.x<=b.r&&t.y>=b.t&&t.y<=b.b&&t.s.length<=16),t=>dist(p,point(t)))
     ports.push(p);pins.push(name&&dist(p,point(name))<b.w*.36?name.s:'P'+ports.length)
    }
+   if(timer&&ports.length<8)warnings.push('555 图中未画出 '+['GND','TRIG','OUT','RESET','CONT','THRES','DISCH','VDD'].filter(s=>!pins.includes(s)).join('、')+'，请补齐后再装配')
    if(ports.length>=3&&ports.length<=32)add('ic',t,b,ports,pins,'',t.raw)
    else used.delete(t)
   }
@@ -8207,7 +8435,7 @@ const Vector18=(()=>{
   for(const p of parts.filter(p=>p.type==='amp')){
    const [lo,hi]=p.nets.slice(2,4)
    const positive=n=>parts.some(a=>a.type==='battery'&&a.nets[0]===n&&a.nets[1]==='GND'&&Number(a.value)>0)
-   if(hi==='GND'&&positive(lo)){
+   if(hi==='GND'&&positive(lo)||lo==='VCC'&&hi==='VSS'){
     for(const a of [p.nets,p.ports])[a[2],a[3]]=[a[3],a[2]]
    }
   }
@@ -8262,7 +8490,8 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:
+  const ic=['TLC555-Q1','TLC555'].includes(model)?{count:8,name:'TLC555 · SOIC-8',lookup:{GND:1,TRIG:2,OUT:3,RESET:4,CONT:5,THRES:6,DISCH:7,VDD:8}}:
+   model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:
    /^TLV431[AB]?$/.test(model)?{count:8,name:'TLV431 · DBZ 直序转接 1–3',lookup:{REF:1,K:2,A:3}}:
    /^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
    /^INA185A[1-4]$/.test(model)?{count:8,name:'INA185 · DRL 直序转接 1–6',lookup:{OUT:1,GND:2,'IN+':3,'IN-':4,REF:5,VS:6}}:
@@ -8297,6 +8526,7 @@ const Assembly18=(()=>{
  }
  function build(rows,combine=false,compactCaps=false){
   if(new Set(rows.map(r=>r.ref)).size!==rows.length)throw Error('位号重复，请修改')
+  for(const p of rows)if(p.type==='ic'&&/^TLC555(?:-Q1)?$/i.test(p.model)&&(p.pins.length!==8||!adapter(p).name.startsWith('TLC555')))throw Error('555 需核对完整八脚连接')
   if(combine){
    if(rows.some(r=>r.type==='amp'&&r.nets[2]===r.nets[3]))throw Error('双运放供电短接')
    rows=pack(rows)
@@ -27722,7 +27952,7 @@ async function act(k){
  const actions={
   style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
   clear15:()=>{cat='全部';family7='';$('#query').value='';library()},
-  focus15:()=>Studio.toggle(k),pattern15:()=>Studio.toggle(k),mount15:()=>Studio.toggle(k),ruler15:()=>Studio.toggle(k),ref15:()=>Studio.toggle(k),mcu14:Controllers.catalogue,drive14:Controllers.probe,benches:benchEditor,cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
+  focus15:()=>Studio.toggle(k),pattern15:()=>Studio.toggle(k),mount15:()=>Studio.toggle(k),ruler15:()=>Studio.toggle(k),ref15:()=>Studio.toggle(k),mcu14:Controllers.catalogue,rack: Rack.open,drive14:Controllers.probe,benches:benchEditor,cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
   ink:Review.arm,inkSettings:Review.options,modules:Modules.library,boxSelect:()=>{if(view==='code')changeView('sch');document.body.classList.remove('inspect','parts');cancelWire();tool='box';refresh();show('拖动框选，或双指指定对角')},
   resistors:()=>{family7='电阻与电位器';cat='全部';$('#query').value='';pageSize=36;library();$('#catalog').scrollTop=0},flipRoute:Wiring.flipSide,repeatWire:Wiring.toggle,linked:Linked.open,transfer:Transfer.open,signals:()=>Signals.open(),instruments:()=>Signals.open('scope'),demoGen:()=>{replace(Signals.bench(),'XSC1');changeView('sch');Signals.open('scope')},demoRC:()=>{replace(Signals.example(),'C1');changeView('sch');Signals.open()},desk:openDesk,compare:comparePart,
   lab,optimize:suggestLayout,useLayout,
