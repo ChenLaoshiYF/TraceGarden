@@ -1,0 +1,1642 @@
+[
+ {
+  "group": "原76",
+  "file": "sboa261.pdf",
+  "sha256": "6e31c2ddc7c8da1ad8c7b157b37030f656ff7327452a03feff90aeeb28e1658b",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa262.pdf",
+  "sha256": "4388a6312713dafb197e7f0a6352020c169e919f26bb354d47d9d214840bd037",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 0
+ },
+ {
+  "group": "原76",
+  "file": "sboa263.pdf",
+  "sha256": "4483402d93bb1db611cfe93c35ff0d84dc01915adddc1575057f2e6f95c7886c",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 0
+ },
+ {
+  "group": "原76",
+  "file": "sboa264.pdf",
+  "sha256": "44a3d3e030a38b790cf1e2c938d920ca9546ffbe77352fb152106d502dc0db9c",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 0
+ },
+ {
+  "group": "原76",
+  "file": "sboa265.pdf",
+  "sha256": "a6132512fcfec64d125ba001558e7f7837482b43d29ee5f819167d72d2c40ff1",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa266.pdf",
+  "sha256": "a12b56a0df8977e1dc151d320412f964223a75f069de35a8214494a07516f8ed",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa267.pdf",
+  "sha256": "5650d12ee741fb00dd16bdfabda14769840bc0aa629bfbe905f366990c1f8629",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa268.pdf",
+  "sha256": "375dbcaa346f3908f7c43dce7cc9805527a93b2278e392807c37639553a7fe42",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "原76",
+  "file": "sboa269.pdf",
+  "sha256": "7fb74bd8f857807ace8b7451e3296ac446b03c815a6f8749774a5d6b36ac73eb",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa270.pdf",
+  "sha256": "bcff3dfac96695f275945a8e3ea5c7df0d81e27f57ca49d6554d6ad7fea23d86",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa271.pdf",
+  "sha256": "a24f9e5486191dc6a909eb5331554903f0bab81f962fa02cde0a1f3f0cca30f9",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa272.pdf",
+  "sha256": "9b4430c8b5116e6ad9406b8e03a8b61d1880a8835ef7a62b18c034fb9a0201dc",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa274.pdf",
+  "sha256": "78c5278a85e910e62e53e303ea82876da3e65a39207c93de119d1dd58135159f",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa275.pdf",
+  "sha256": "b7649df5591adfc59cf6f191fd37ff384a69f622ae316a848daed6aa3506dd43",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa276.pdf",
+  "sha256": "8e3039ecc259e57e9b79100ace1f32260f6ca35ea646b1b3a022dcfabc143af4",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "原76",
+  "file": "sboa277.pdf",
+  "sha256": "e79840fa958c7603e60e11540638f5953856ad152a4502b3616691e934091fde",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa279.pdf",
+  "sha256": "4e8cdc8cc9f160d9a8c2593833a4fe3dae6ffd2c86e31999b4ef51a9c84fc169",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa280.pdf",
+  "sha256": "f8c4450f759425f2a991ddc1ce64e3cad30dc1c35ef7dacd8f036a10fd87bbf6",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa281.pdf",
+  "sha256": "457a3e1f5d2fce3d15a1a25a4b44e2afb5b08ee1dadf0a1e6017c222b5ae4f6f",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "原76",
+  "file": "sboa282.pdf",
+  "sha256": "bc30672b529fd3f184ba694450740db9ff5b97a6c1c7007318b14139f9ecaf7e",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 10
+ },
+ {
+  "group": "原76",
+  "file": "sboa283.pdf",
+  "sha256": "e07d6774a38d8c8ecff4fee24a0f9a52cbbab75fdd691f131d4d6748ae681d4a",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 2
+ },
+ {
+  "group": "原76",
+  "file": "sboa284.pdf",
+  "sha256": "4233b891372a71e570cd7dae154d64dc144349a07b6f57e4b8c1dfc992b5de79",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "原76",
+  "file": "sboa285.pdf",
+  "sha256": "e6ea2b0086927cc2cb1645d165247dc597bb872c7c6262e1ae1ba6c8a40983a2",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 0
+ },
+ {
+  "group": "原76",
+  "file": "sboa286.pdf",
+  "sha256": "7d1e393843f37071266be826a684f8549bf683cf083a8c4ea67175dd5b1404d6",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 27
+ },
+ {
+  "group": "原76",
+  "file": "sboa287.pdf",
+  "sha256": "831f8ca0b89b0a183af1857f9886b72d0536cd0c7c24eeb2c29ce4d9f2d6476b",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 13
+ },
+ {
+  "group": "原76",
+  "file": "sboa290.pdf",
+  "sha256": "4c02860d88205f136aa57dc1eae727225faac4c3aa5821559506703d62da6ae9",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "原76",
+  "file": "sboa291.pdf",
+  "sha256": "e21319cae1ba3a1f1a33b4a37ae922e21b242a8824eae6ef60bcf71b9486d9e2",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 7
+ },
+ {
+  "group": "原76",
+  "file": "sboa292.pdf",
+  "sha256": "1b1f6f113a4e835393c147f0697e1b195949659414bea804adc1a4a6b7d6245c",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 7
+ },
+ {
+  "group": "原76",
+  "file": "sboa293.pdf",
+  "sha256": "ae322a68f6b512da3075b0b7aafb05613ac318f3c01e15c5d9235ac28027d2cb",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa294.pdf",
+  "sha256": "90a1ccd715fa72bf971e741f9934bd9a5dd95f3e33724b5b999fe3ef3dd05e70",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 2
+ },
+ {
+  "group": "原76",
+  "file": "sboa295.pdf",
+  "sha256": "24a9261767dd4f48dc96b001f14ea6006a42d9c50ff66e70b5544098e7d793f2",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "C1 两端意外同网",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa296.pdf",
+  "sha256": "dc88ea4496a06869a3ee77dec15c4cea675cf22d7cf675e0c5cffbdb3b948337",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "原76",
+  "file": "sboa297.pdf",
+  "sha256": "a2acf5cef79a218bd5e15e1bc854444a5a22b26e5cbb1c234183a720bf2beb8a",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "原76",
+  "file": "sboa298.pdf",
+  "sha256": "914af42a8dadedd7625d68d94f58f1067051a8895d7125b95d2985e50debbaff",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa299.pdf",
+  "sha256": "caff4281cdc9d872effa3042fdc51530c0c9631b645ee94646f1f340587a6820",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa300.pdf",
+  "sha256": "358a357cdad62883a2b9238c86f877f23659e5d6559b0d789ca2598cf0066f95",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "原76",
+  "file": "sboa303.pdf",
+  "sha256": "bc82962dc2358756c22b5755cf43fbecda28e732508b69dd8ec45b76966bfb00",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa304.pdf",
+  "sha256": "83243631788b080582c641469eb0a3324b381106dcea235a0fb2582172c67c93",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa305.pdf",
+  "sha256": "1f872ab26cf06a09552503666024e8f7df7c56690572a945b87f4fe828aa043e",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa306.pdf",
+  "sha256": "727e45d9c2ae222cd923f0e017e2ee888db063b2d50a213f503e099ad5a232c0",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "原76",
+  "file": "sboa307.pdf",
+  "sha256": "52d57b0bcb35c8a036e2967a21dbb26716a50da8dba13e7fb6f8c4d8eb73fb47",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa308.pdf",
+  "sha256": "92abf1e6a639ac036c8dd3813767fcd96860fdf4ade878620d7ee4d100c74e76",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa309.pdf",
+  "sha256": "7bbfee4cf7c10137c1929effaa3259cddaff252948ee9f6043b3be29b5403b32",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa310.pdf",
+  "sha256": "4aea3ddc37e35d474754ba4873964a01faa1f14c55bc60786856f126c09b9a15",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "原76",
+  "file": "sboa311.pdf",
+  "sha256": "801053ec78c5833630fdc4a284602d3c1a2ecf91e0ea6aca00b32716839471d9",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa312.pdf",
+  "sha256": "ac2029394a6fda134d31100b1ffae76d9a02d6f7261dcb916bd6bbb3b168294c",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa313.pdf",
+  "sha256": "6869cc58768a429f3c7805bcf81a37a1893448054f21e9871684633b17ca254e",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "V 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa314.pdf",
+  "sha256": "7bda9319e439637f84eccf51e89380ebb55d23ed6b0dde7d7b1960ee59293ac3",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa315.pdf",
+  "sha256": "caada6ea7f07a31319f3b56df2b85cd43ee2ea77405ffdf8190b30ef1665672d",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa316.pdf",
+  "sha256": "882677c286bbf2ed646f48bac9b741539d013457d849df6752db3fb7627d0667",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa317.pdf",
+  "sha256": "aa34205dbb485b04db4484c7902300483cb9d8b3d3b03fe31790771a773237ac",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa319.pdf",
+  "sha256": "e7a6030e549b9d541e3d7b5d94236eb3eb3ca5b205788371a96c335a8057cba5",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa320.pdf",
+  "sha256": "4e0cdeff9b402e29c789c4edc751dc686a4b3ab63d4e0c8eb576fd92d53b422b",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa322.pdf",
+  "sha256": "8c5ff41f5b2dbce712e043c7a8dfda05ba9a69baad249213e0a75ebc272dc55c",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "RT1 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa323.pdf",
+  "sha256": "9c9e164b04efe562e55d4f71946fb1bbba73aac645f1648759ef56406e0ed8ce",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "RT1 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa324.pdf",
+  "sha256": "159407683f2c4b0e6bb7357771d58b6820b9829aee3e7ac4f7c4ff192c5e0209",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 13
+ },
+ {
+  "group": "原76",
+  "file": "sboa325.pdf",
+  "sha256": "957bc51a0d8a3f0d0eb4cf6b02b14b48b888642bf0902568e46821267a73a2fb",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "原76",
+  "file": "sboa326.pdf",
+  "sha256": "b80eaa38b04c90c2897ee98c25cc8d7c7af37d41c30c5068b34ad0256c3028ba",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "原76",
+  "file": "sboa327.pdf",
+  "sha256": "738e71e3e7773955ebd26e6a3d47727f3afa0086090b01d484ff19d755d4760c",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "原76",
+  "file": "sboa329.pdf",
+  "sha256": "2cca7622b7bf564698be6c32ef27a208817507c38edf97b35b4924eac5f521a1",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa331.pdf",
+  "sha256": "86ebe4eab42f951a4d8affcc20dd48d33d1007c5d079e21ee92a9e169f59ae72",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa332.pdf",
+  "sha256": "681e69fc63a36d12acc3c4d6c26603f978bd792128ac0f3ebb428e15aa7f1ded",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa334.pdf",
+  "sha256": "7e1851c7388dddb1360ad2638d37ff59cb79669175fbe8574eaa4e985e475732",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa335.pdf",
+  "sha256": "24c177db33ee18cd4664c9c24f516e306bfe11d06125b3728077573ef8e67fcc",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa336.pdf",
+  "sha256": "0ba4b89e223ebb4b53fd732711ff0ded6f70f69759a45e81b0009ea874730308",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 2
+ },
+ {
+  "group": "原76",
+  "file": "sboa337.pdf",
+  "sha256": "b37e4a4cd8ad80c20db5354abaa5770dc3d25c407f8257a4df8e05e94cd900e7",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa338.pdf",
+  "sha256": "8cd332035d28ca92731d30b9805be53040ec590512a6249af43253e2c4ee5244",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa340.pdf",
+  "sha256": "29c57cdc84a73098ce547f8a2b4b75015aebcb8b219ab38c35a58acabf988c5f",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa341.pdf",
+  "sha256": "7dc98ec16b27c6b14faec850dbb2fa8a1e26320f52c52981b2aa931a24571ba3",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa342.pdf",
+  "sha256": "8ed3bfbf0f51e6454fa33cdc27504b0dd91f4c74517a9980c0300934d80a0a97",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa343.pdf",
+  "sha256": "e90954f71c52e329280404f25d9e55e437fcc34b9009bd56cbb29260c7f97d5c",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa344.pdf",
+  "sha256": "0d6b40d71773e44532855e15063372a8274808d86a389a24aaf07c82e6bd7a23",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa345.pdf",
+  "sha256": "223778e5aea4fe4c664c6d9c410127547734f321a6e3cc5ecefa58b37e7fb951",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa346.pdf",
+  "sha256": "b472c4e40c46204c06af099f9697fe8fe5d63f701e11f95f833f8c5eeba535f6",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa347.pdf",
+  "sha256": "572498715ab5892dc34ce4498ca36deb7b615310e927e26fbef79e07d94c1900",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R3 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "原76",
+  "file": "sboa349.pdf",
+  "sha256": "a857ace1f5b941d92cfe157ef3e883ecd3471593903366e3f87c01409c4ee9f6",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "后19",
+  "file": "sboa230.pdf",
+  "sha256": "c44bbe79c135a9ab050f5e88fc93b92e374db0b9b9a0f1708f1b7b6d839327ec",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "后19",
+  "file": "sboa231.pdf",
+  "sha256": "480427aa3d8e70ac92495e7cf1796de273d558278a2364c1f91fb56f579aed72",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "后19",
+  "file": "sboa232.pdf",
+  "sha256": "2b9ccb8ea055a4f645f23b4fb6ed3e9dd51e18a440d9c580bfc9939cb42c2727",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R1 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa233.pdf",
+  "sha256": "f864bd3d015ff2423e4b18451ca36761b8bd73b6e204eb1ce19d98b8227caa52",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "U2 有未识别端点",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa234.pdf",
+  "sha256": "58b94fbc11f205ae50952eba2b54375d1905a9d6b518fadf65595f03fab2934e",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "后19",
+  "file": "sboa236.pdf",
+  "sha256": "949b9be5bcde1af8f93cff4a2fdf293439f3c5104907b2e86aa8cb65df0aac38",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa237.pdf",
+  "sha256": "6e34a6e028f0869bf27ad0dd0ea50bbd0d2a8499cf01072fe001a0900f72aea3",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa242.pdf",
+  "sha256": "c3e15140b94b13ea1599b9cfb49009db373febb10e4fbf7c4b57c503186c8f7e",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "U2 有未识别端点",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa244.pdf",
+  "sha256": "b4eccbd5dd83524ebb285ff3b890dd3f5e505510cd8d1ed7edc9188edcc78310",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 7
+ },
+ {
+  "group": "后19",
+  "file": "sboa246.pdf",
+  "sha256": "772370dce7c7c21c126231b9f2bf6db3d35e4d2a454e034a23355a844aaef5e2",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa247.pdf",
+  "sha256": "92af0ace1909ef9f04b5add0a94eadfdc4e782311786f53bf8191914f9875af7",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R8 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa256.pdf",
+  "sha256": "75ba0b7dc3509e1df6743ac87196e615aa12f8614e13b06896a04975178641e7",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "后19",
+  "file": "sboa258.pdf",
+  "sha256": "a40bb2e9c53f94e24fa5b66181a896146b2c2aaa18cf522f66f9f7ddc825e5ae",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 8
+ },
+ {
+  "group": "后19",
+  "file": "sboa351.pdf",
+  "sha256": "5cdf81ad2cb0c94abb85177a3ad65839f03cd0b12de82b17155da22aa84f1f16",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa355.pdf",
+  "sha256": "a654b9612bf44a63482a9adf1d0fc6c9d0dcc8c946dc6458af52f7fb4073fc23",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa357.pdf",
+  "sha256": "65a3c16c8a7649873883fcde47d4c9e51420b016f35dc36fde8adb21be9d8a53",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa358.pdf",
+  "sha256": "0e1311fb7374ef58c0c7138f89a78d26270291c450d96bb34d9ce97ec4078a4c",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "后19",
+  "file": "sboa361.pdf",
+  "sha256": "4058dad72e78e4f7ad991e121b95c6c17eca3b8aedc669d7b0b5bf54509d0e51",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后19",
+  "file": "sboa362.pdf",
+  "sha256": "be93ec0702737b7a57fe75efd21463d7fd1dbe3d092f0e65f90623f38b8dc702",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa206.pdf",
+  "sha256": "a6d6ec01bc023440ffba5da4ceb8d6ed2376ae13464128572d7e986379ebb105",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa210.pdf",
+  "sha256": "21b231cf6c144f3f25e9b16bb87baaf0c55132a6daa619702b3ed86f7b4d3861",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "U1 有未识别端点",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa212.pdf",
+  "sha256": "1b6cf062312b9a9bd043d0afc380bf3560e7d3793a49637d133546eb373f3bf5",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 17
+ },
+ {
+  "group": "后27",
+  "file": "sboa213.pdf",
+  "sha256": "fb944f062696316f117af09232086c590af62cb2eb29403e92e52eefaded26a3",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "后27",
+  "file": "sboa214.pdf",
+  "sha256": "57a1891944f0fbda63de2ce767710dd1c3a5cda6e2d13afa94afba4578fc23a6",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 8
+ },
+ {
+  "group": "后27",
+  "file": "sboa215.pdf",
+  "sha256": "f40c84f3309246d82763cca11241e64dd3def5514f59a0d54e1db9532dfaf94d",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 2
+ },
+ {
+  "group": "后27",
+  "file": "sboa216.pdf",
+  "sha256": "430948299b9980c679f35ca272174c9933fafb7cccb1260590109cd35a3d83bb",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 7
+ },
+ {
+  "group": "后27",
+  "file": "sboa217.pdf",
+  "sha256": "1d68ff4c1c2885c6575ed8fd4ba0361d11eadd8e0816da6ad04ad0e76e9d5ac9",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "后27",
+  "file": "sboa218.pdf",
+  "sha256": "71881668b93d876f673369a8ed2a961fb28516236c0e370112a7bd1e49a19e2a",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "后27",
+  "file": "sboa219.pdf",
+  "sha256": "dddd94bf80bf6b1eb5fe824f71e3db741e97c3bb02a29f18ad82e7c02dcaa200",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "后27",
+  "file": "sboa220.pdf",
+  "sha256": "7851c9b0f91762e4e5a5b52008f7fdc4dc83462ebffaa1690cbfe76f21c5e318",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "后27",
+  "file": "sboa221.pdf",
+  "sha256": "3e9948813fa0e44518090029ea4407b071c85a7f1d85e4d48d8ae498619224d2",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "后27",
+  "file": "sboa222.pdf",
+  "sha256": "6fca12fd69f4712c68147239f691c850e9467a8c9d18794461c69d7fdf309002",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "后27",
+  "file": "sboa223.pdf",
+  "sha256": "c80dd6eda030a956ebac30c177810029746f7630c6104d0ed2e006b4190e7b3e",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 6
+ },
+ {
+  "group": "后27",
+  "file": "sboa224.pdf",
+  "sha256": "aa4cbcd03996f4113cca6fc99d27286c432c8a66c4750b38c2d2e405728041c1",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "后27",
+  "file": "sboa225.pdf",
+  "sha256": "561d525ca53f68dbb4d6c0b93dade648d6f59c240f1d02f27ebca24c2ae4836e",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 3
+ },
+ {
+  "group": "后27",
+  "file": "sboa226.pdf",
+  "sha256": "226da43388dd28f5a11c028bcd5e600c8b84d2dd8687e316e51b4b65640b282d",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 4
+ },
+ {
+  "group": "后27",
+  "file": "sboa227.pdf",
+  "sha256": "7cb2999f55a04024b4615707abd6cbb12cd784c8dc511b1909f0ce49689523c0",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 2
+ },
+ {
+  "group": "后27",
+  "file": "sboa228.pdf",
+  "sha256": "20792587cc6b779e78f665e2efaa30b6905f2e76b09fb0cbfc3437eeef5b0001",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 11
+ },
+ {
+  "group": "后27",
+  "file": "sboa229.pdf",
+  "sha256": "5a43922eb7a6ea8a1a085338109aa49c85eff6ff0f6b282a9802ff3a75e82c68",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 10
+ },
+ {
+  "group": "后27",
+  "file": "sboa367.pdf",
+  "sha256": "fc0ec0e1646ca3432f1fe254bc28183ce44cb5a2a1d7c96c8860a93842a3ecdb",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa369.pdf",
+  "sha256": "ae4e0e971bc966c86d24f5a770740d0a8488a4d3f261f86da58ccb1323434da7",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa374.pdf",
+  "sha256": "da54c047e5652d8a605098de0beadeb3e141d3cea1733ad899c0398356ba4a15",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa383.pdf",
+  "sha256": "b94d8c54a4d85dab2b9774674bd9773b561c1d3dde011308b29089340de6a8ae",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa385.pdf",
+  "sha256": "33c1184334c763fd37048c4989b4295e15ab8738fd7bf329048fbcefb6e6303f",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa388.pdf",
+  "sha256": "0aa8045a05376f2bc06bb2e1be60bb33286d6d75e262160e4f0af9d4ba052157",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后27",
+  "file": "sboa402.pdf",
+  "sha256": "d8b58de9cf98e9f84e0c52d945c7abf3fbad79cc5702c877b07e15bd76cb0968",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R4 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa179.pdf",
+  "sha256": "cf81b8d50be8dd508befec1045d90062fb0e35793cc463dd4697c6936719657d",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa187.pdf",
+  "sha256": "314e72eb70088829bc0c9761b66def6cd0160a0d9405c957c56a2a55c0165ef7",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa190.pdf",
+  "sha256": "ae83211126cae500fd9532374730d893e58c936056cee0906e97015726e8428c",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R1 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa192.pdf",
+  "sha256": "6fa474ec1385c12587b55fc2556878988d36021e027bf769f72d46329ac08fa0",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa193.pdf",
+  "sha256": "9ef6eb3acb34d20c2e978ca1af65b2c6986b2fc43a15c8dbe99884d1d89a4b1c",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa196.pdf",
+  "sha256": "caae8e525e454793b3a03cb553d5222c187d4e48782e6d93799e0ca9ea65e66d",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa197.pdf",
+  "sha256": "7141b65a190fca10646e4bf11a661de9314ee0bad61774f26d9a02567d7fdef3",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa198.pdf",
+  "sha256": "1bb30e537715b69c588612b37137519327c9bb140641b5fe381cfaa18e349d82",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R3 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa202.pdf",
+  "sha256": "d0c3ff9b85f931d1f2fae40ca2eb8e5b2ff399d05e6446e4c034aaf37f6b6ba2",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa408.pdf",
+  "sha256": "1ad5d14941e7e9ca63379878398cc49f7713e476b62d2abc10bd8c6628bafcfe",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa410.pdf",
+  "sha256": "951d6c98d34c795438b650f51e013e5007f8b29cdac4c85113f835f77ad35987",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa434.pdf",
+  "sha256": "734abbc36925ed8bc13564cd11869a548146310e5aade589ff1be469c4a7fb48",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa436.pdf",
+  "sha256": "f27624ddbb72b4929f3da853ed5f56ab555d5897103902a43c0350b0412629d0",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 4,
+  "error": null,
+  "jumpers": 1
+ },
+ {
+  "group": "后17",
+  "file": "sboa437.pdf",
+  "sha256": "f90b37a02b1a2dbd2d290173a8881ecbc471f1bdd7f52b215677d397ff7510ba",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa441.pdf",
+  "sha256": "d8da84ec4c32ff99fce943fc69d069af371fef91585df88c4dc72feb27b45bdb",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 4,
+  "error": null,
+  "jumpers": 5
+ },
+ {
+  "group": "后17",
+  "file": "sboa443.pdf",
+  "sha256": "507570a549735fc4b051dea567817b44a98dcc531e5d7c8924a8d2d574095340",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "后17",
+  "file": "sboa449.pdf",
+  "sha256": "d16ad6d737294bc0471f45058073207837135b76f900d17f8b7c461a9f71c899",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa496.pdf",
+  "sha256": "12c0b933550d6370c3318c8f71b478dadfff11cfb643f5ad1ab02425c8257b26",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa501.pdf",
+  "sha256": "fa08117ea666c85182de37b8c0d1e5b054be234372615019ab9429c17684a013",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa503.pdf",
+  "sha256": "03bda22dad79eccfba1a1acc7059fc9a1997eb638ecaf134c9a6ee65bc480d77",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa504.pdf",
+  "sha256": "c7eef47ec7917cd73d100f525d568ddb823e987e1b747926fc9cae8dd49770c4",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa505.pdf",
+  "sha256": "bf16174c6fd5f87b8faf1c18e9d9b1116e24a7e728511f2e3099a0c400639f18",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa506.pdf",
+  "sha256": "0e2529fdc1c2b411f7ca462ed0cb0249af45604d81ff838854a661cc50dbd5d5",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa508.pdf",
+  "sha256": "103e7ee26e102eaff80503f8b556ad19f8b9d3f4cb2ddb05bb540b8f8435bb97",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa512.pdf",
+  "sha256": "eceaaa74d7dd07cc379fd63c5aeeaa9c23bc9ffd0dd0b43a428f3ab88567f46f",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa513.pdf",
+  "sha256": "dd1f62775a31b4a3f19d5cf64b5b85d32fcf28992f14ccee1889ccf0177a22e7",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa515.pdf",
+  "sha256": "a6f730d8193b2f9e8632f9e59d95fedf9875961426941bd4286e4cc070f1fe1b",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 2
+ },
+ {
+  "group": "新25",
+  "file": "sboa516.pdf",
+  "sha256": "53ea9cdb4a2151131e532013e04404a6a75c9f56be174d981b1bb3e88efadb9b",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa520.pdf",
+  "sha256": "1d8e6a1ff92b30264a03259d3f235062d3f9908b1c7a12582f731b2d14014945",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa521.pdf",
+  "sha256": "81ba1a8fe5541fdcdd257d9e371c3711b92d779c51ab0cef7151598124082c65",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa524.pdf",
+  "sha256": "a3ca52201b6d6d3620adf35600df5beac61e5420d720245fd28b0a796bfbe8e0",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa527.pdf",
+  "sha256": "9f4915c474ab24c8d37fa131695d6e67bf050757d95b8c80ce3a49f81ce4fe9e",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa528.pdf",
+  "sha256": "d16ec68510c7e8957ca4441393c20b28801deae280f8b5f18306ebe11e25b079",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa529.pdf",
+  "sha256": "04ef31e2a3fbeeb3424ae87b5582df8ba38754e4be8df6d62dccb451d41e15d5",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa530.pdf",
+  "sha256": "08d499ae3b5bcf2337062f93d9fe1e46024b99e9cc4db0b4cbf99d4cdf6f2478",
+  "page": 1,
+  "firstCandidate": true,
+  "reviewPage": 1,
+  "error": null,
+  "jumpers": 9
+ },
+ {
+  "group": "新25",
+  "file": "sboa531.pdf",
+  "sha256": "92085222f99bafdf195a24d15b68af56f990b9a2753aa18d8f3f0ee26690196e",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa532.pdf",
+  "sha256": "737f24f4fbd8b8a9f79370af0922f1dd3278a5cfac602966d7b5e089495ff3f1",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "R1 请核对数值",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa534.pdf",
+  "sha256": "7271be7dc7aa633940b08a7273fea31ef293638c74300d48d0fb896d99ae4958",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa535.pdf",
+  "sha256": "9e881664a7b9efdfa82adcfe85e51548105c3fa693ae2637043ed0950adcb279",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa536.pdf",
+  "sha256": "f97c473f462ef2de40222ed585def884af8fa4b82fa18191c111d5b07a1c4672",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa538.pdf",
+  "sha256": "d7293cf563fc73efbd63f9a850dc69a08b3d568570397b7ab9833b820f021b8e",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "no candidates",
+  "jumpers": null
+ },
+ {
+  "group": "新25",
+  "file": "sboa540.pdf",
+  "sha256": "23025626716fb7fd903b204b8b5211f4256da4a36d9817e1df0e00394f06821d",
+  "page": 1,
+  "firstCandidate": false,
+  "reviewPage": 1,
+  "error": "U1 有未识别端点",
+  "jumpers": null
+ }
+]

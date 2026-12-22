@@ -16,8 +16,12 @@ const PrintScan=(()=>{
    const ops=await page.getOperatorList(),images=[]
    for(let i=0;i<ops.fnArray.length;i++)if(ops.fnArray[i]===pdf.OPS.paintImageXObject){
     const [key,w,h]=ops.argsArray[i]
-    if(w<130||h<130||Math.max(w,h)>1800||!page.objs.has(key))continue
-    const img=page.objs.get(key)
+    if(w<130||h<130||Math.max(w,h)>1800)continue
+    const objects=key.startsWith('g_')?page.commonObjs:page.objs
+    const img=objects.has(key)?objects.get(key):await new Promise(resolve=>{
+     const timer=setTimeout(()=>resolve(null),1000)
+     objects.get(key,value=>{clearTimeout(timer);resolve(value)})
+    })
     if(!img?.bitmap&&!img?.data)continue
     const a=document.createElement('canvas');a.width=w;a.height=h
     const g=a.getContext('2d');g.fillStyle='white';g.fillRect(0,0,w,h)
@@ -33,10 +37,37 @@ const PrintScan=(()=>{
    return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Vector18.capture(page,content,ops,pdf.OPS)}
   }finally{await task.destroy()}
  }
+ async function analyze(file,num=1){
+  const page=await extract(file,num),a=Vector18.analyze(page.vector)
+  const fallback={...page,a}
+  if(page.c===page.full||a.parts.length)return fallback
+  const seed=Raster20.identify(page.c)
+  if(!seed?.rs.length)return fallback
+  const key=r=>JSON.stringify([r.amps.map(a=>[a.dir,a.code]),r.rs.map(b=>b.vertical).sort(),r.circles.map(b=>b.kind).sort()])
+  let text=page.text,match=null
+  const pages=[{page,r:seed,num}]
+  for(let k=1;k<=Math.min(page.pages,6);k++){
+   if(k===num)continue
+   let other
+   try{other=await extract(file,k)}catch{continue}
+   text+=' '+other.text
+   const r=other.c!==other.full&&Raster20.identify(other.c)
+   if(r&&key(seed)===key(r))pages.push({page:other,r,num:k})
+  }
+  for(const entry of pages){
+   const a=Raster20.read(entry.r,text)
+   if(!a)continue
+   const signature=JSON.stringify(a.parts.map(p=>[p.ref,p.model,p.value,p.nets]))
+   if(match&&match.signature!==signature)return fallback
+   a.warnings.unshift('第 '+num+' 页 → 第 '+entry.num+' 页带值图，型号与电源按前六页文字交叉核对。')
+   match={...entry.page,a,signature,raster:entry.num}
+  }
+  return match||fallback
+ }
  async function open(file,num=1){
-  const {c,text,pages,full,vector}=await extract(file,num)
+  const {c,text,pages,full,vector,a,raster}=await analyze(file,num)
   const options={text,num,pages,go:n=>open(file,n).catch(failure)}
-  const a=Vector18.analyze(vector)
+  if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
   review17(c,{...options,full:c!==full?()=>review17(full,options):null})
  }
@@ -138,5 +169,5 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {scan,extract,open,read}
+ return {scan,extract,analyze,open,read}
 })()

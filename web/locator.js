@@ -67,7 +67,13 @@ function locatePaper(im,weights18=LocatorNet,threshold18=-.92){
   const x=Math.max(0,Math.round(u-a)),y=Math.max(0,Math.round(v-b))
   const width=Math.min(w,Math.round(u+a))-x,height=Math.min(h,Math.round(v+b))-y
   if(Math.min(width,height)<5||a>w/5||b>h/5)continue
-  candidates.push({x,y,w:width,h:height,axis:width>height?'x':'y',score:src[j]})
+  let category
+  if(k===16){
+   const names=['resistor','capacitor','diode','led','battery','ground','inductor','switch','bjt','amp','chip']
+   let best=-Infinity
+   for(let t=0;t<names.length;t++)if(src[j+(5+t)*m]>best){category=names[t];best=src[j+(5+t)*m]}
+  }
+  candidates.push({category,x,y,w:width,h:height,axis:width>height?'x':'y',score:src[j]})
  }
  for(const t of candidates.sort((a,b)=>b.score-a.score)){
   if(selected.some(e=>{

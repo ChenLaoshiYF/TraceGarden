@@ -23,7 +23,7 @@ def inspect(root, inventory):
 
 def manifest(root):
     files = [root / name for name in ('NOTICE.md','LICENSE.CC-BY-SA','LICENSE.GPL3','mcp/server.cjs',
-                                      'tools/render-parts.py','tools/train-paper.py','tools/train-locator.py','tools/build.py','tools/build-openharmony.py','tools/icons.cjs','tools/inventory.py','desktop/TraceGarden.ico','core/Cargo.toml','core/Cargo.lock')]
+                                      'tools/render-parts.py','tools/train-paper.py','tools/train-locator.py','tools/train-joint.py','tools/build.py','tools/build-openharmony.py','tools/icons.cjs','tools/inventory.py','desktop/TraceGarden.ico','core/Cargo.toml','core/Cargo.lock')]
     for folder in ('web','core/src','data','harmony','native','packages'):
         files.extend(p for p in (root / folder).rglob('*') if p.is_file() and
                      not {'__pycache__', '.hvigor', 'oh_modules', 'node_modules', '.idea'}.intersection(p.parts) and
@@ -32,7 +32,7 @@ def manifest(root):
     return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
 
 if __name__ == '__main__':
-    inventory = json.loads((ROOT/'docs/files19.json').read_text('utf8'))
+    inventory = json.loads((ROOT/'docs/files20.json').read_text('utf8'))
     missing, changed = inspect(ROOT, inventory)
     print('Files',len(inventory),'Missing',missing,'Modified',changed)
     if missing or changed:

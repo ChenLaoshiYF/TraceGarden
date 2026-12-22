@@ -29,7 +29,9 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=/^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
+  const ic=model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:
+   /^TLV431[AB]?$/.test(model)?{count:8,name:'TLV431 · DBZ 直序转接 1–3',lookup:{REF:1,K:2,A:3}}:
+   /^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
    /^INA185A[1-4]$/.test(model)?{count:8,name:'INA185 · DRL 直序转接 1–6',lookup:{OUT:1,GND:2,'IN+':3,'IN-':4,REF:5,VS:6}}:
    /^INA190A[1-5]$/.test(model)?{count:8,name:'INA190 · DDF 直序转接',lookup:{VS:1,ENABLE:2,REF:3,GND:4,OUT:5,'IN+':7,'IN-':8}}:
    /^INA381A\d$/.test(model)?{count:10,name:'INA381 · 10 引脚直序转接',lookup:{INP:1,VS:2,ALERT:3,RESET:4,GND:5,CMPREF:7,CMPIN:8,OUT:9,INN:10}}:
@@ -69,6 +71,7 @@ const Assembly18=(()=>{
   let best,error
   const trials=[0,130,430,1200,2400,-1]
   if(rows.length<=24)trials.push(-2,-3,-4)
+  if(rows.length<=16&&rows.filter(p=>p.type==='amp'||p.type==='ic').length>=2)trials.push(-5,-6,-7,-8,-9,-10)
   for(const penalty of trials){
    try{
     const x=place(rows,penalty,compactCaps)
@@ -123,9 +126,10 @@ const Assembly18=(()=>{
   }
   if(penalty===-1)passive.reverse()
   if(penalty===-2)passive.sort((a,b)=>Number(b[0].type==='capacitor')-Number(a[0].type==='capacitor'))
-  if(penalty===-3)units.reverse()
+  if(penalty===-3||penalty<=-8)units.reverse()
+  const gap=penalty<=-5?[2,4,7][(-penalty-5)%3]:5
   if(penalty===-4)passive.sort((a,b)=>nets.get(b[1].nets[0]).length-nets.get(a[1].nets[0]).length)
-  const width=units.reduce((m,[p])=>m+p.adapter18.count/2+5,0)
+  const width=units.reduce((m,[p])=>m+p.adapter18.count/2+gap,0)
   if(width>64)throw Error('转接板超出可用列数')
   let col=32-Math.floor(width/2)
   for(const [p,r] of units){
@@ -138,19 +142,19 @@ const Assembly18=(()=>{
    for(let x=col;x<col+half;x++)for(const y of [4,5]){
     const h=hole(x,y);blocked.add(h.name);taken.add(h.group)
    }
-   col+=half+5
+   col+=half+gap
   }
   const has=(n,h)=>inside.get(n)?.has(h.group)
   const cost=(n,h)=>{
    if(taken.has(h.group)&&!has(n,h))return Infinity
    const free=board.groups.get(h.group).filter(p=>!blocked.has(p.name)).length
    if(free<2||penalty>1000&&free<3)return Infinity
-   return (has(n,h)?0:inside.has(n)?300:0)+(free===2?penalty:free===3?penalty/6:0)
+   return (has(n,h)?0:inside.has(n)?300:0)+(penalty<=-5?0:free===2?penalty:free===3?penalty/6:0)
   }
   // Prefer both leads already on their target strips, then a single new strip.
   while(passive.length){
    const priority=r=>r.nets.reduce((s,n)=>s+(inside.has(n)?3:0)+nets.get(n).length*.05,0)
-   if(penalty>=0)passive.sort((a,b)=>priority(b[1])-priority(a[1]))
+   if(penalty>=0||penalty<=-5)passive.sort((a,b)=>priority(b[1])-priority(a[1]))
    const [p,r]=passive.shift(),[a,b]=r.nets
    if(a===b)throw Error(p.id+' 两端意外同网')
    let best,score=Infinity

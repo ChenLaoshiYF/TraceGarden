@@ -43,7 +43,18 @@ const Hand18=(()=>{
    }
    result.push({...b,type:pred.type,axis:b.w>b.h?'x':'y',votes:boxes.length,margin:pred.margin})
   }
-  return result.filter(t=>(t.votes>=3||t.margin>1.6)&&(all||t.votes>=6||t.margin>2)).sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
+  const base=result.filter(t=>(t.votes>=3||t.margin>1.6)&&(all||t.votes>=6||t.margin>2)).sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
+  const extra=[]
+  for(const b of locatePaper(im,Joint20,all?-1.1:-.25)){
+   const same=base.find(t=>Math.hypot((t.x+t.w/2-b.x-b.w/2)/b.w,(t.y+t.h/2-b.y-b.h/2)/b.h)<.45)
+   if(same){
+    if(same.type!==b.category&&b.score>.65&&same.margin<2.4)same.type=b.category
+    continue
+   }
+   const pred=Paper.predict(Paper.sample(im,b))
+   if(pred.type===b.category||b.score>.3||all&&b.score>-.65)extra.push({...b,type:b.category,votes:1,margin:b.score})
+  }
+  return [...base,...extra.sort((a,b)=>b.score-a.score)].slice(0,60)
  }
  // Find separated contact runs around the symbol. Keep coordinates in the
  // same image as the masks so that a redraw never shifts the contacts.
@@ -83,13 +94,16 @@ const Hand18=(()=>{
     if(t==='bjt')b.value='100'
    }else b.pins=meta[t]?.[3]?.slice()||['1','2']
   }
-  const table=Paper.traces(im,parts)
-  parts.forEach((b,i)=>{
-   b.nets=b.pins.map((_,j)=>table[i][j]||'')
+  const weak=parts.filter(b=>b.votes<6&&b.margin<=2)
+  const strong=parts.filter(b=>!weak.includes(b))
+  // Suppressed boxes must not cut a visible wire in the default result.
+  const table=Paper.traces(im,strong)
+  parts.forEach(b=>{
+   const row=table[strong.indexOf(b)]
+   b.nets=b.pins.map((_,j)=>row?.[j]||'')
    b.x+=b.w/2;b.y+=b.h/2
   })
-  const weak=parts.filter(b=>b.votes<6&&b.margin<=2)
-  return {parts:parts.filter(b=>!weak.includes(b)),weak,warnings:['手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
+  return {parts:strong,weak,warnings:['低置信补选项需手动接线。手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
  }
  function open(c,opt={}){
   const data=read(Paper.grayscale(c))

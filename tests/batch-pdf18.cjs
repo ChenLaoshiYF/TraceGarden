@@ -18,10 +18,10 @@ fs.mkdirSync(dest)
     const bytes=fs.readFileSync(path.join(src,file))
     rec.sha256=crypto.createHash('sha256').update(bytes).digest('hex')
     const {q,...status}=await p.evaluate(async ([d,num])=>{
-     const {vector}=await PrintScan.extract(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))]),num)
-     const {parts,warnings}=Vector18.analyze(vector)
-     const r={parts,warnings}
-     if(!parts.length)return {...r,error:'no vector candidates'}
+     const {a,raster}=await PrintScan.analyze(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))]),num)
+     const {parts,warnings}=a
+     const r={parts,warnings,raster}
+     if(!parts.length)return {...r,error:'no candidates'}
      try{
       const {q,jumpers}=Assembly18.build(parts)
       const copy=validate(JSON.parse(JSON.stringify(q)))

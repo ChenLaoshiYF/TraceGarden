@@ -116,6 +116,9 @@ const Vector18=(()=>{
      continue
     }
    }
+   if(ls.length===1&&!p.fill&&!horizontal(ls[0])&&!vertical(ls[0])&&bb.w>3&&bb.w<14&&Math.abs(bb.w-bb.h)<.15&&v.paths.some(q=>q.lines.length===1&&vertical(q.lines[0])&&q.lines[0].some(z=>ls[0].some(t=>near(z,t,.22))))&&v.paths.some(q=>q.lines.length===1&&horizontal(q.lines[0])&&q.lines[0].some(z=>ls[0].some(t=>near(z,t,.22))))){
+    lines.push(ls[0]);continue
+   }
    if(ls.length===3&&near(ls[0][0],ls[2][1],.35)&&bb.w>3&&bb.h>3){
     const side=ls.find(l=>vertical(l)||horizontal(l))
     if(side&&ls.filter(l=>!vertical(l)&&!horizontal(l)).length===2){
@@ -173,6 +176,11 @@ const Vector18=(()=>{
   for(const a of bars){
    const x=center(a),n=length(a),hor=horizontal(a)
    if(!touched(x,hor)||excluded.has(a))continue
+   if(hor&&n>8&&n<22){
+    const short=bars.find(l=>horizontal(l)&&Math.abs(center(l)[0]-x[0])<.3&&Math.abs(length(l)/n-.265)<.04&&Math.abs((center(l)[1]-x[1])/n-.42)<.06)
+    const middle=short&&bars.find(l=>horizontal(l)&&Math.abs(length(l)/n-.65)<.03&&near(center(l),mid(x,center(short)),.3))
+    if(middle){grounds.push(x);excluded.add(a);excluded.add(short);excluded.add(middle);continue}
+   }
    // Double-cell batteries: two long plates, intervening short plates,
    // and an actual lead after the last plate. Ignore decorative paths.
    if(hor&&n>=4&&n<26){
@@ -231,6 +239,16 @@ const Vector18=(()=>{
   for(const b of junctions){
    const hor=vertical(b.side),a=center(b.side),k=b.tip
    if(!k||!bars.some(l=>vertical(l)===hor&&near(center(l),k,.45)&&Math.abs(length(l)-length(b.side))<1))continue
+   const shunt=labels.find(t=>!used.has(t)&&t.family==='U'&&/^TLV431[AB]?$/i.test(t.raw)&&dist(point(t),point(b))<4*b.h)
+   if(shunt&&!hor){
+    const ref=lines.flat().find(p=>Math.abs(p[1]-b.y)<.45&&Math.abs(Math.abs(p[0]-b.x)-b.w/2)<.45)
+    if(ref){
+     used.add(shunt)
+     add('ic',shunt,b,[ref,k,a],['REF','K','A'],'',shunt.raw)
+     warnings.push(shunt.ref+' 按 DBZ 三脚转接，请核实封装。无闭环稳压仿真模型。')
+     continue
+    }
+   }
    const t=bind('D',b,Math.max(b.w,b.h)*2.8)
    if(!t)continue
    for(const l of lines.slice()){
@@ -249,6 +267,25 @@ const Vector18=(()=>{
   const ammeters=[]
   for(const b of round){
    let ports=[[b.x,b.t],[b.x,b.b]]
+   // A filled source can hide an unbroken vertical stroke. Cut it at
+   // both contacts before grouping nets, including duplicate strokes.
+   const source=labels.find(t=>t.family==='V'&&dist(point(t),point(b))<b.w*1.6&&num(t.raw)!=='')
+   const load=text.find(t=>/^I_LOAD$/i.test(t.s)&&dist(point(t),point(b))<b.w*2)
+   if(source||load){
+    for(const l of lines.slice()){
+     if(!vertical(l)||!ports.every(p=>on(p,l,.4)))continue
+     excluded.add(l)
+     for(const p of l){
+      const q=p[1]<b.y?ports[0]:ports[1]
+      if(!near(p,q,.3))lines.push([p,q])
+     }
+    }
+    if(source&&ports.every(p=>touched(p,true))&&text.some(t=>t.s==='+'&&dist(point(t),point(b))<b.w*.48)){
+     used.add(source)
+     add('battery',source,b,ports,['+','−'],num(source.raw))
+     continue
+    }
+   }
    if(!ports.every(p=>touched(p,true))){
     ports=[[b.l,b.y],[b.r,b.y]]
     if(!ports.every(p=>touched(p,false)))continue
@@ -280,8 +317,13 @@ const Vector18=(()=>{
    add('input',voltageTag,b,ports,['+','−'],'',voltageTag.ref)
   }
   for(const b of tri){
+   // Some exporters repeat the outline in three individual strokes.
+   const side=b.ls.find(vertical)
+   for(const l of lines)if(vertical(l)&&l.every(p=>side.some(q=>near(p,q,2))))excluded.add(l)
    let t=bind('U',b,b.h*2.7)
    if(!t){
+    const quarter=text.find(s=>/^¼\s*TLV1704-SEP$/i.test(s.s)&&dist(point(s),point(b))<b.h*1.5)
+    if(quarter)t={raw:quarter.s.replace(/^¼\s*/,'')}
     const m=closest(text.filter(s=>/^(?:TLV|OPA|LMV|THS)\d+/i.test(s.s)),s=>dist(point(s),point(b)))
     if(m&&dist(point(m),point(b))<b.h*2.2)t={raw:m.s}
    }
@@ -291,6 +333,12 @@ const Vector18=(()=>{
    if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
+   if(t?.raw==='TLV1704-SEP'){
+    for(const p of inputs){
+     const q=closest(lines.filter(horizontal).flat().filter(z=>Math.abs(z[0]-base)<1),z=>dist(z,p))
+     if(q&&dist(p,q)<b.h*.1)p[1]=q[1]
+    }
+   }
    if(!positiveTop)inputs.reverse()
    const offset=base+(tip-base)/3
    const stubs=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-offset)<b.w*.23&&
@@ -310,6 +358,11 @@ const Vector18=(()=>{
    if(/^TLV40[2345]1/i.test(t?.raw||'')&&touched([base,b.y],false)){
     add('ic',t,b,[[base,b.y],...feeds,[tip,b.y]],['IN','V-','V+','OUT'],'',t.raw)
     warnings.push(t.ref+' 内置基准，DSBGA 需专用转接')
+    continue
+   }
+   if(t?.raw==='TLV1704-SEP'){
+    add('ic',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN-','V-','V+','OUT'],'',t.raw)
+    warnings.push('四路比较器采用通道 1，需核对空闲通道、上拉与外接负载。')
     continue
    }
    add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',t?.raw||'')
@@ -397,7 +450,7 @@ const Vector18=(()=>{
    if(tagNet.has(key))link(id,tagNet.get(key))
    tagNet.set(key,id)
   }
-  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
+  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref|pu)$/i.test(t.ref))){
    const key=t.ref.toUpperCase()
    const p=closest(wires.filter(vertical).flat().filter(z=>Math.abs(z[0]-t.x)<t.h*.75&&dist(z,point(t))<t.h*1.85),z=>dist(z,point(t)))
    if(!p)continue
@@ -406,6 +459,10 @@ const Vector18=(()=>{
    const other=tagNet.get(key)
    if(other!==undefined)link(id,other)
    tagNet.set(key,id)
+  }
+  for(const part of parts.filter(p=>p.type==='battery'&&p.ref==='VS')){
+   const idx=at(part.ports[0])
+   if(idx>=0&&tagNet.has('VS'))link(idx,tagNet.get('VS'))
   }
   const g=grounds.map(at).filter(i=>i>=0)
   for(const i of g)link(i,g[0])
@@ -423,7 +480,7 @@ const Vector18=(()=>{
   }
   // A named supply can itself carry the voltage, without a battery.
   // Only synthesize that source at a matching terminal bar and real ground.
-  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
+  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref|pu)$/i.test(t.ref))){
    const bar=closest(bars.filter(l=>horizontal(l)&&!excluded.has(l)&&touched(center(l),true)&&at(center(l))>=0),l=>dist(center(l),point(t)))
    const tap=bar&&dist(center(bar),point(t))<=Math.max(12,t.h*2.5)?bar:wires.find(l=>vertical(l)&&l.some(z=>Math.abs(z[0]-t.x)<t.h*.75&&dist(z,point(t))<t.h*1.65))
    if(!tap||!g.length)continue
