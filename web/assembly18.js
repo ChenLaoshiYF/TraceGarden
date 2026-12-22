@@ -30,6 +30,8 @@ const Assembly18=(()=>{
     const pads={A:[3,2,11,4,1],B:[5,6,11,4,7],C:[10,9,11,4,8],D:[12,13,11,4,14]}
     return {count:14,pads:pads[ch],name:'OPA4354 · 独立 14 脚转接 '+ch+' · 核对空闲通道'}
    }
+   if(model==='OPA328')return {count:8,pads:[3,4,2,5,1],name:'OPA328 · SOT-23 直序转接 1–5'}
+   if(model==='OPA206')return {count:8,pads:[3,2,4,7,6],name:'OPA206 · SOIC-8 直序转接'}
    if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
@@ -119,9 +121,10 @@ const Assembly18=(()=>{
    if(!/^[a-zA-Z][\w-]{0,30}$/.test(p.id)||p.pins.length!==r.nets.length)throw Error('请核对位号及端点 '+r.ref)
    if(ids.has(p.id))throw Error('位号重复或保留 '+p.id)
    ids.add(p.id)
+   if(t==='battery'&&r.adjustableSignal)p.generator={...generatorDefault}
    if(spec){
     p.adapter18=spec
-    if(op)p.opamp={gain:1e5,gbw:1e6}
+    if(op)p.opamp={gain:1e5,gbw:r.model==='OPA206'?3.6e6:r.model==='OPA328'?40e6:1e6}
     units.push([p,r])
    }else if(['resistor','diode','capacitor','inductor','switch','led'].includes(t))passive.push([p,r])
    else if(['current','battery','ground'].includes(t))external.push([p,r])

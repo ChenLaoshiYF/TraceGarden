@@ -5717,7 +5717,130 @@ const Mixed=(()=>{
   }}
   return {cpu,ports}
  }
- return {mcs51,transient,pic16}
+ // Common-reference modified nodal analysis for MCU and single-pole op-amp circuits.
+ function analog(q,hz){
+  const graph=conductive(q),topology=Engine.analyze(graph),net=k=>topology.pinNet[k]
+  const controller=graph.parts.find(Controllers.test)
+  const pin=controller?.pins.findIndex(s=>/^(GND|VSS)$/.test(s))
+  const ground=graph.parts.find(p=>p.type==='ground')
+  const ref=ground?net(ground.id+':0'):controller&&pin>=0?net(controller.id+':'+pin):null
+  if(!ref)throw Error('混合模拟电路需要公共参考节点')
+  const branches=[],sources=[]
+  for(const p of graph.parts){
+   if(['ground','junction','note'].includes(p.type)||Controllers.test(p))continue
+   const ns=p.pins.map((_,i)=>net(p.id+':'+i))
+   if(p.opamp){
+    sources.push({p,n:[ns[4],ref],control:ns.slice(0,2),rails:ns.slice(2,4),last:0})
+   }else if(p.type==='battery'){
+    sources.push({p,n:ns})
+   }else if(['resistor','capacitor','inductor','current'].includes(p.type)){
+    if(p.type!=='current'&&!(p.value>0))throw Error(p.id+' 无效参数')
+    branches.push({p,n:ns,last:0})
+   }else throw Error(p.id+' 暂无联合模拟模型')
+  }
+  const dt=1/hz
+  function sourceVoltage(p,time){
+   if(p.generator)return Signals.excitation(p.generator,time)
+   const shape=p.pulse
+   if(!shape)return p.value
+   const elapsed=time-shape.delay+Math.max(dt,shape.period)*1e-12
+   if(elapsed<0||shape.cycles&&elapsed>=shape.period*shape.cycles)return shape.low
+   const t=elapsed%shape.period
+   if(t<shape.rise)return shape.low+(shape.high-shape.low)*t/shape.rise
+   if(t<shape.rise+shape.width)return shape.high
+   if(t<shape.rise+shape.width+shape.fall)return shape.high+(shape.low-shape.high)*(t-shape.rise-shape.width)/shape.fall
+   return shape.low
+  }
+  let tick=0
+  function step(drivers){
+   const active=new Set(branches.concat(sources).flatMap(b=>[...b.n,...(b.control||[]),...(b.rails||[])]))
+   for(const d of drivers){active.add(net(d.id+':'+d.pin));active.add(net(d.id+':'+d.ref))}
+   active.delete(ref)
+   const nodes=[...active],n=nodes.length,m=n+sources.length
+   if(m>96)throw Error('联合模拟矩阵超过 96 个未知量')
+   const index=new Map(nodes.map((k,i)=>[k,i]))
+   const idx=k=>k===ref?-1:index.get(k)
+   const modes=new Map()
+   let solution,at
+   for(let iteration=0;iteration<18;iteration++){
+    const a=Array.from({length:m},()=>new Float64Array(m+1))
+    const stamp=(i,j,x)=>{if(i>=0&&j>=0)a[i][j]+=x}
+    const rhs=(i,x)=>{if(i>=0)a[i][m]+=x}
+    function conduct(pair,g,h=0){
+     const [i,j]=pair.map(idx)
+     stamp(i,i,g);stamp(j,j,g);stamp(i,j,-g);stamp(j,i,-g)
+     rhs(i,-h);rhs(j,h)
+    }
+    for(const b of branches){
+     const {p,n,last}=b
+     if(p.type==='resistor')conduct(n,1/p.value)
+     else if(p.type==='capacitor')conduct(n,p.value/dt,-p.value/dt*last)
+     else if(p.type==='inductor')conduct(n,dt/p.value,last)
+     else conduct(n,0,p.value)
+    }
+    for(const d of drivers){
+     const pair=[net(d.id+':'+d.pin),net(d.id+':'+d.ref)]
+     conduct(pair,1/d.ohms,-d.volts/d.ohms)
+    }
+    for(const [k,b] of sources.entries()){
+     const [i,j]=b.n.map(idx),r=n+k
+     stamp(i,r,1);stamp(j,r,-1)
+     stamp(r,i,1);stamp(r,j,-1)
+     if(!b.p.opamp){rhs(r,sourceVoltage(b.p,tick*dt));continue}
+     const mode=modes.get(k)
+     if(mode!==undefined){
+      stamp(r,idx(b.rails[mode]),-1)
+      continue
+     }
+     const op=b.p.opamp,mem=op.gain/(2*Math.PI*op.gbw*dt)
+     stamp(r,i,mem);stamp(r,j,-mem)
+     stamp(r,idx(b.control[0]),-op.gain);stamp(r,idx(b.control[1]),op.gain)
+     rhs(r,mem*b.last)
+    }
+    solution=Signals.solve(a)
+    at=k=>k===ref?0:index.has(k)?solution[index.get(k)]:null
+    let changed=false
+    for(const [k,b] of sources.entries()){
+     if(!b.p.opamp)continue
+     const lo=at(b.rails[0]),hi=at(b.rails[1])
+     if(!(hi>lo))throw Error(b.p.id+' 请核对运放供电')
+     const op=b.p.opamp,mem=op.gain/(2*Math.PI*op.gbw*dt)
+     const demand=(op.gain*(at(b.control[0])-at(b.control[1]))+mem*b.last)/(1+mem)
+     const mode=demand<lo-1e-8?0:demand>hi+1e-8?1:undefined
+     if(mode!==modes.get(k)){modes.set(k,mode);changed=true}
+    }
+    if(!changed)break
+    if(iteration===17)throw Error('运放限幅迭代未收敛，请检查反馈或缩短步长')
+   }
+   const diff=(a,b)=>{
+    const x=at(net(a)),y=at(net(b))
+    return x===null||y===null?null:x-y
+   }
+   const readings={}
+   for(const b of branches){
+    const v=at(b.n[0])-at(b.n[1]),p=b.p
+    let current
+    if(p.type==='resistor')current=v/p.value
+    else if(p.type==='current')current=p.value
+    else if(p.type==='capacitor'){current=p.value/dt*(v-b.last);b.last=v}
+    else{current=b.last+dt/p.value*v;b.last=current}
+    readings[p.id]={current,voltage:v,power:v*current}
+   }
+   for(const [k,b] of sources.entries()){
+    const v=at(b.n[0])-at(b.n[1]),current=solution[n+k]
+    if(b.p.opamp)b.last=v
+    readings[b.p.id]={current,voltage:v,power:v*current}
+   }
+   tick++
+   const outputs=drivers.map(d=>{
+    const a=d.id+':'+d.pin,b=d.id+':'+d.ref,voltage=diff(a,b)
+    return {...d,a,b,voltage,current:(d.volts-voltage)/d.ohms,conflict:drivers.some(t=>t!==d&&t.volts!==d.volts&&net(t.id+':'+t.pin)===net(a)&&net(t.id+':'+t.ref)===net(b))}
+   })
+   return {diff,outputs,result:{...topology,ok:true,readings,nets:topology.nets.map(n=>({...n,voltage:at(n.id)}))}}
+  }
+  return {step}
+ }
+ return {mcs51,transient,pic16,analog}
 })()
 
 </script>
@@ -5759,7 +5882,8 @@ const Parallel=(()=>{
  }
  async function run(q,configs,ticks,read,stop=()=>false,hz=1e6){
   if(!(hz>=1&&hz<=20000000))throw Error("无效时钟")
-  const state=Mixed.transient(q,hz)
+  const analog=q.parts.some(p=>p.opamp||p.generator||p.pulse)?Mixed.analog(q,hz):null
+  const state=analog?{graph:conductive(q),active:false}:Mixed.transient(q,hz)
   if(!Number.isInteger(ticks)||ticks<8||ticks>32768||!configs.length||new Set(configs.map(c=>c.id)).size!==configs.length)throw Error('请选择控制器及 8–32768 个时钟周期')
   const base=Rack.solve(state.graph,[],true),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
   const devices=configs.map(c=>{
@@ -5802,9 +5926,9 @@ const Parallel=(()=>{
     if(state!==2)drivers.push({id:d.id,pin:x.pin,ref:d.g,volts:state?d.v:0,ohms:state===3?10000:33})
    }
    const code=key.join('')
-   if(state.active||!cache.has(code)){
-    const result=drivers.length||state.active?Rack.solve(state.graph,drivers,true):base
-    state.advance(result)
+   if(analog||state.active||!cache.has(code)){
+    const result=analog?analog.step(drivers):drivers.length||state.active?Rack.solve(state.graph,drivers,true):base
+    if(!analog)state.advance(result)
     if(result.outputs.some(s=>s.conflict))warnings.add('检测到输出争用')
     if(cache.size>=128)cache.delete(cache.keys().next().value)
     cache.set(code,{result,row:read(result)})
@@ -5839,7 +5963,7 @@ const Parallel=(()=>{
  function attach(devices,settings){
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
-  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
+  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分，单极点运放与函数源可同步运行。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
    list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
    '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
@@ -9964,6 +10088,8 @@ const Vector18=(()=>{
    const value=text.find(w=>/^\d+(?:\.\d+)?\s*V$/.test(w.s)&&Math.abs(t.x-w.x)<t.h&&w.y>t.y&&w.y-t.y<t.h*2)
    labels.push({...t,ref:t.s,family:'D',raw:value?.s||''})
   }
+  // A family-labelled level translator can be built with separate single-channel devices.
+  const translator=text.some(t=>/^(?:U\d+\s+)?OPA[xX]206A?$/.test(t.s))&&text.some(t=>/^[-−]15\s*V$/i.test(t.s))
   const marks=labels.filter(l=>'RCU'.includes(l.family))
   const inferred=!marks.length
   if(inferred){
@@ -9993,7 +10119,9 @@ const Vector18=(()=>{
    if(!inside(bb)||bb.y<ymin||bb.y>ymax||bb.w>v.width*.95)continue
    if(isolated&&p.dashed)continue
    const ls=p.lines
-   if(p.curves.length>=3&&Math.abs(bb.w-bb.h)<1.5){
+   if(p.curves.length>=3&&(Math.abs(bb.w-bb.h)<1.5||
+      translator&&!p.fill&&p.curves.length===6&&Math.abs(bb.w-bb.h)<Math.max(bb.w,bb.h)*.13)){
+
     if(p.fill&&bb.w<8)dots.push(Object.assign(point(bb),{radius:Math.min(bb.w,bb.h)/2}))
     if(bb.w>6&&bb.w<48&&!p.fill)round.push(bb)
     continue
@@ -10219,6 +10347,10 @@ const Vector18=(()=>{
      continue
     }
    }
+   if(translator){
+    const contact=ports.map(p=>closest(lines.filter(vertical).flat().filter(q=>dist(p,q)<Math.max(2,b.w*.14)),q=>dist(p,q)))
+    if(contact.every(Boolean))ports=contact
+   }
    if(!ports.every(p=>touched(p,true))){
     ports=[[b.l,b.y],[b.r,b.y]]
     if(!ports.every(p=>touched(p,false)))continue
@@ -10248,6 +10380,7 @@ const Vector18=(()=>{
    }
    const voltageTag=tag||{ref:'Vin'}
    add('input',voltageTag,b,ports,['+','−'],'',voltageTag.ref)
+   if(translator)parts.at(-1).adjustableSignal=true
   }
   for(const b of tri){
    // Some exporters repeat the outline in three individual strokes.
@@ -10266,7 +10399,7 @@ const Vector18=(()=>{
    if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
-   if(dacShapes.length||t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
+   if(translator||dacShapes.length||t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
     for(const p of inputs){
      const q=closest(lines.filter(horizontal).flat().filter(z=>Math.abs(z[0]-base)<1),z=>dist(z,p))
      if(q&&dist(p,q)<b.h*.1)p[1]=q[1]
@@ -10306,7 +10439,15 @@ const Vector18=(()=>{
     warnings.push('四路比较器采用通道 1，需核对空闲通道、上拉与外接负载。')
     continue
    }
-   add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',t?.raw||'')
+   let model=t?.raw||''
+   if(translator){
+    const name=closest(text.filter(w=>/^(?:U\d+\s+)?OPA[xX](?:206A?|328)$/.test(w.s)),w=>dist(point(w),point(b)))
+    if(name&&dist(point(name),point(b))<b.w*2.2){
+     model=/328$/.test(name.s)?'OPA328':'OPA206'
+     warnings.push((t?.ref||'运放')+' 采用 '+model+' 单通道封装，原文为系列标注。')
+    }
+   }
+   add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',model)
   }
   for(const l of lines.filter(vertical)){
    const b=center(l),d=length(l)
@@ -10501,6 +10642,35 @@ const Vector18=(()=>{
    parts.at(-1).nets=[net,'GND']
    used.add(t)
   }
+  if(translator&&g.length){
+   // A signed voltage next to a terminal bar refers to a DC supply relative to the drawn ground.
+   const supplies=new Map()
+   for(const t of text){
+    const m=t.s.match(/^([+−–-]?\d+(?:\.\d+)?)\s*V$/)
+    if(!m)continue
+    const value=Number(m[1].replace(/[−–]/g,'-'))
+    if(!Number.isFinite(value)||value===0)continue
+    const candidates=bars.filter(l=>horizontal(l)&&length(l)<18&&touched(center(l),true)&&at(center(l))>=0&&
+      Math.abs(center(l)[0]-t.x)<t.w/2+t.h*.5&&Math.abs(center(l)[1]-t.y)<t.h*1.8)
+    const bar=closest(candidates,l=>dist(center(l),point(t)))
+    if(!bar)continue
+    const net=groups.get(root(at(center(bar))))
+    if(!net||net==='GND')continue
+    if(supplies.has(net)&&supplies.get(net)!==value){warnings.push('供电标注冲突，请确认');continue}
+    supplies.set(net,value)
+    if(parts.some(p=>p.type==='battery'&&p.nets.includes(net)))continue
+    add('battery',{ref:'VRAIL'},box(bar),[center(bar),grounds[0]],['+','−'],String(Math.abs(value)))
+    const p=parts.at(-1)
+    p.nets=value>0?[net,'GND']:['GND',net]
+    if(value<0)p.ports.reverse()
+   }
+   for(const p of parts.filter(p=>p.type==='amp')){
+    const voltage=n=>n==='GND'?0:supplies.get(n)
+    const lo=voltage(p.nets[2]),hi=voltage(p.nets[3])
+    if(Number.isFinite(lo)&&Number.isFinite(hi)&&lo>hi)for(const a of [p.nets,p.ports])[a[2],a[3]]=[a[3],a[2]]
+    if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo===hi)p.unverified23=true
+   }
+  }
   for(const p of parts.filter(p=>p.type==='amp')){
    const [lo,hi]=p.nets.slice(2,4)
    const positive=n=>parts.some(a=>a.type==='battery'&&a.nets[0]===n&&a.nets[1]==='GND'&&Number(a.value)>0)
@@ -10577,6 +10747,8 @@ const Assembly18=(()=>{
     const pads={A:[3,2,11,4,1],B:[5,6,11,4,7],C:[10,9,11,4,8],D:[12,13,11,4,14]}
     return {count:14,pads:pads[ch],name:'OPA4354 · 独立 14 脚转接 '+ch+' · 核对空闲通道'}
    }
+   if(model==='OPA328')return {count:8,pads:[3,4,2,5,1],name:'OPA328 · SOT-23 直序转接 1–5'}
+   if(model==='OPA206')return {count:8,pads:[3,2,4,7,6],name:'OPA206 · SOIC-8 直序转接'}
    if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
@@ -10666,9 +10838,10 @@ const Assembly18=(()=>{
    if(!/^[a-zA-Z][\w-]{0,30}$/.test(p.id)||p.pins.length!==r.nets.length)throw Error('请核对位号及端点 '+r.ref)
    if(ids.has(p.id))throw Error('位号重复或保留 '+p.id)
    ids.add(p.id)
+   if(t==='battery'&&r.adjustableSignal)p.generator={...generatorDefault}
    if(spec){
     p.adapter18=spec
-    if(op)p.opamp={gain:1e5,gbw:1e6}
+    if(op)p.opamp={gain:1e5,gbw:r.model==='OPA206'?3.6e6:r.model==='OPA328'?40e6:1e6}
     units.push([p,r])
    }else if(['resistor','diode','capacitor','inductor','switch','led'].includes(t))passive.push([p,r])
    else if(['current','battery','ground'].includes(t))external.push([p,r])
@@ -13327,7 +13500,7 @@ const Signals=(()=>{
   $('#channels7').onchange=calc;pick.onchange=init;probe.onchange=calc;$('#settings6').onchange=calc;$('#calc6').onclick=calc
   init()
  }
- return {open,trace,bench,summary,excitation,timer:astable,pulseResponse,example,network,response,thermal,impedance,measured}
+ return {solve,open,trace,bench,summary,excitation,timer:astable,pulseResponse,example,network,response,thermal,impedance,measured}
 })()
 
 </script>

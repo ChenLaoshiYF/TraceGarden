@@ -506,5 +506,5 @@ const Signals=(()=>{
   $('#channels7').onchange=calc;pick.onchange=init;probe.onchange=calc;$('#settings6').onchange=calc;$('#calc6').onclick=calc
   init()
  }
- return {open,trace,bench,summary,excitation,timer:astable,pulseResponse,example,network,response,thermal,impedance,measured}
+ return {solve,open,trace,bench,summary,excitation,timer:astable,pulseResponse,example,network,response,thermal,impedance,measured}
 })()

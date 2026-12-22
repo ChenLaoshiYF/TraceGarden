@@ -113,6 +113,8 @@ const Vector18=(()=>{
    const value=text.find(w=>/^\d+(?:\.\d+)?\s*V$/.test(w.s)&&Math.abs(t.x-w.x)<t.h&&w.y>t.y&&w.y-t.y<t.h*2)
    labels.push({...t,ref:t.s,family:'D',raw:value?.s||''})
   }
+  // A family-labelled level translator can be built with separate single-channel devices.
+  const translator=text.some(t=>/^(?:U\d+\s+)?OPA[xX]206A?$/.test(t.s))&&text.some(t=>/^[-−]15\s*V$/i.test(t.s))
   const marks=labels.filter(l=>'RCU'.includes(l.family))
   const inferred=!marks.length
   if(inferred){
@@ -142,7 +144,9 @@ const Vector18=(()=>{
    if(!inside(bb)||bb.y<ymin||bb.y>ymax||bb.w>v.width*.95)continue
    if(isolated&&p.dashed)continue
    const ls=p.lines
-   if(p.curves.length>=3&&Math.abs(bb.w-bb.h)<1.5){
+   if(p.curves.length>=3&&(Math.abs(bb.w-bb.h)<1.5||
+      translator&&!p.fill&&p.curves.length===6&&Math.abs(bb.w-bb.h)<Math.max(bb.w,bb.h)*.13)){
+
     if(p.fill&&bb.w<8)dots.push(Object.assign(point(bb),{radius:Math.min(bb.w,bb.h)/2}))
     if(bb.w>6&&bb.w<48&&!p.fill)round.push(bb)
     continue
@@ -368,6 +372,10 @@ const Vector18=(()=>{
      continue
     }
    }
+   if(translator){
+    const contact=ports.map(p=>closest(lines.filter(vertical).flat().filter(q=>dist(p,q)<Math.max(2,b.w*.14)),q=>dist(p,q)))
+    if(contact.every(Boolean))ports=contact
+   }
    if(!ports.every(p=>touched(p,true))){
     ports=[[b.l,b.y],[b.r,b.y]]
     if(!ports.every(p=>touched(p,false)))continue
@@ -397,6 +405,7 @@ const Vector18=(()=>{
    }
    const voltageTag=tag||{ref:'Vin'}
    add('input',voltageTag,b,ports,['+','−'],'',voltageTag.ref)
+   if(translator)parts.at(-1).adjustableSignal=true
   }
   for(const b of tri){
    // Some exporters repeat the outline in three individual strokes.
@@ -415,7 +424,7 @@ const Vector18=(()=>{
    if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
-   if(dacShapes.length||t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
+   if(translator||dacShapes.length||t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
     for(const p of inputs){
      const q=closest(lines.filter(horizontal).flat().filter(z=>Math.abs(z[0]-base)<1),z=>dist(z,p))
      if(q&&dist(p,q)<b.h*.1)p[1]=q[1]
@@ -455,7 +464,15 @@ const Vector18=(()=>{
     warnings.push('四路比较器采用通道 1，需核对空闲通道、上拉与外接负载。')
     continue
    }
-   add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',t?.raw||'')
+   let model=t?.raw||''
+   if(translator){
+    const name=closest(text.filter(w=>/^(?:U\d+\s+)?OPA[xX](?:206A?|328)$/.test(w.s)),w=>dist(point(w),point(b)))
+    if(name&&dist(point(name),point(b))<b.w*2.2){
+     model=/328$/.test(name.s)?'OPA328':'OPA206'
+     warnings.push((t?.ref||'运放')+' 采用 '+model+' 单通道封装，原文为系列标注。')
+    }
+   }
+   add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',model)
   }
   for(const l of lines.filter(vertical)){
    const b=center(l),d=length(l)
@@ -649,6 +666,35 @@ const Vector18=(()=>{
    add('battery',t,box(tap),[center(tap),grounds[0]],['+','−'],num(t.raw))
    parts.at(-1).nets=[net,'GND']
    used.add(t)
+  }
+  if(translator&&g.length){
+   // A signed voltage next to a terminal bar refers to a DC supply relative to the drawn ground.
+   const supplies=new Map()
+   for(const t of text){
+    const m=t.s.match(/^([+−–-]?\d+(?:\.\d+)?)\s*V$/)
+    if(!m)continue
+    const value=Number(m[1].replace(/[−–]/g,'-'))
+    if(!Number.isFinite(value)||value===0)continue
+    const candidates=bars.filter(l=>horizontal(l)&&length(l)<18&&touched(center(l),true)&&at(center(l))>=0&&
+      Math.abs(center(l)[0]-t.x)<t.w/2+t.h*.5&&Math.abs(center(l)[1]-t.y)<t.h*1.8)
+    const bar=closest(candidates,l=>dist(center(l),point(t)))
+    if(!bar)continue
+    const net=groups.get(root(at(center(bar))))
+    if(!net||net==='GND')continue
+    if(supplies.has(net)&&supplies.get(net)!==value){warnings.push('供电标注冲突，请确认');continue}
+    supplies.set(net,value)
+    if(parts.some(p=>p.type==='battery'&&p.nets.includes(net)))continue
+    add('battery',{ref:'VRAIL'},box(bar),[center(bar),grounds[0]],['+','−'],String(Math.abs(value)))
+    const p=parts.at(-1)
+    p.nets=value>0?[net,'GND']:['GND',net]
+    if(value<0)p.ports.reverse()
+   }
+   for(const p of parts.filter(p=>p.type==='amp')){
+    const voltage=n=>n==='GND'?0:supplies.get(n)
+    const lo=voltage(p.nets[2]),hi=voltage(p.nets[3])
+    if(Number.isFinite(lo)&&Number.isFinite(hi)&&lo>hi)for(const a of [p.nets,p.ports])[a[2],a[3]]=[a[3],a[2]]
+    if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo===hi)p.unverified23=true
+   }
   }
   for(const p of parts.filter(p=>p.type==='amp')){
    const [lo,hi]=p.nets.slice(2,4)

@@ -35,7 +35,8 @@ const Parallel=(()=>{
  }
  async function run(q,configs,ticks,read,stop=()=>false,hz=1e6){
   if(!(hz>=1&&hz<=20000000))throw Error("无效时钟")
-  const state=Mixed.transient(q,hz)
+  const analog=q.parts.some(p=>p.opamp||p.generator||p.pulse)?Mixed.analog(q,hz):null
+  const state=analog?{graph:conductive(q),active:false}:Mixed.transient(q,hz)
   if(!Number.isInteger(ticks)||ticks<8||ticks>32768||!configs.length||new Set(configs.map(c=>c.id)).size!==configs.length)throw Error('请选择控制器及 8–32768 个时钟周期')
   const base=Rack.solve(state.graph,[],true),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
   const devices=configs.map(c=>{
@@ -78,9 +79,9 @@ const Parallel=(()=>{
     if(state!==2)drivers.push({id:d.id,pin:x.pin,ref:d.g,volts:state?d.v:0,ohms:state===3?10000:33})
    }
    const code=key.join('')
-   if(state.active||!cache.has(code)){
-    const result=drivers.length||state.active?Rack.solve(state.graph,drivers,true):base
-    state.advance(result)
+   if(analog||state.active||!cache.has(code)){
+    const result=analog?analog.step(drivers):drivers.length||state.active?Rack.solve(state.graph,drivers,true):base
+    if(!analog)state.advance(result)
     if(result.outputs.some(s=>s.conflict))warnings.add('检测到输出争用')
     if(cache.size>=128)cache.delete(cache.keys().next().value)
     cache.set(code,{result,row:read(result)})
@@ -115,7 +116,7 @@ const Parallel=(()=>{
  function attach(devices,settings){
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
-  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
+  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分，单极点运放与函数源可同步运行。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
    list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
    '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))

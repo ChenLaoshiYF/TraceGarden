@@ -124,5 +124,128 @@ const Mixed=(()=>{
   }}
   return {cpu,ports}
  }
- return {mcs51,transient,pic16}
+ // Common-reference modified nodal analysis for MCU and single-pole op-amp circuits.
+ function analog(q,hz){
+  const graph=conductive(q),topology=Engine.analyze(graph),net=k=>topology.pinNet[k]
+  const controller=graph.parts.find(Controllers.test)
+  const pin=controller?.pins.findIndex(s=>/^(GND|VSS)$/.test(s))
+  const ground=graph.parts.find(p=>p.type==='ground')
+  const ref=ground?net(ground.id+':0'):controller&&pin>=0?net(controller.id+':'+pin):null
+  if(!ref)throw Error('混合模拟电路需要公共参考节点')
+  const branches=[],sources=[]
+  for(const p of graph.parts){
+   if(['ground','junction','note'].includes(p.type)||Controllers.test(p))continue
+   const ns=p.pins.map((_,i)=>net(p.id+':'+i))
+   if(p.opamp){
+    sources.push({p,n:[ns[4],ref],control:ns.slice(0,2),rails:ns.slice(2,4),last:0})
+   }else if(p.type==='battery'){
+    sources.push({p,n:ns})
+   }else if(['resistor','capacitor','inductor','current'].includes(p.type)){
+    if(p.type!=='current'&&!(p.value>0))throw Error(p.id+' 无效参数')
+    branches.push({p,n:ns,last:0})
+   }else throw Error(p.id+' 暂无联合模拟模型')
+  }
+  const dt=1/hz
+  function sourceVoltage(p,time){
+   if(p.generator)return Signals.excitation(p.generator,time)
+   const shape=p.pulse
+   if(!shape)return p.value
+   const elapsed=time-shape.delay+Math.max(dt,shape.period)*1e-12
+   if(elapsed<0||shape.cycles&&elapsed>=shape.period*shape.cycles)return shape.low
+   const t=elapsed%shape.period
+   if(t<shape.rise)return shape.low+(shape.high-shape.low)*t/shape.rise
+   if(t<shape.rise+shape.width)return shape.high
+   if(t<shape.rise+shape.width+shape.fall)return shape.high+(shape.low-shape.high)*(t-shape.rise-shape.width)/shape.fall
+   return shape.low
+  }
+  let tick=0
+  function step(drivers){
+   const active=new Set(branches.concat(sources).flatMap(b=>[...b.n,...(b.control||[]),...(b.rails||[])]))
+   for(const d of drivers){active.add(net(d.id+':'+d.pin));active.add(net(d.id+':'+d.ref))}
+   active.delete(ref)
+   const nodes=[...active],n=nodes.length,m=n+sources.length
+   if(m>96)throw Error('联合模拟矩阵超过 96 个未知量')
+   const index=new Map(nodes.map((k,i)=>[k,i]))
+   const idx=k=>k===ref?-1:index.get(k)
+   const modes=new Map()
+   let solution,at
+   for(let iteration=0;iteration<18;iteration++){
+    const a=Array.from({length:m},()=>new Float64Array(m+1))
+    const stamp=(i,j,x)=>{if(i>=0&&j>=0)a[i][j]+=x}
+    const rhs=(i,x)=>{if(i>=0)a[i][m]+=x}
+    function conduct(pair,g,h=0){
+     const [i,j]=pair.map(idx)
+     stamp(i,i,g);stamp(j,j,g);stamp(i,j,-g);stamp(j,i,-g)
+     rhs(i,-h);rhs(j,h)
+    }
+    for(const b of branches){
+     const {p,n,last}=b
+     if(p.type==='resistor')conduct(n,1/p.value)
+     else if(p.type==='capacitor')conduct(n,p.value/dt,-p.value/dt*last)
+     else if(p.type==='inductor')conduct(n,dt/p.value,last)
+     else conduct(n,0,p.value)
+    }
+    for(const d of drivers){
+     const pair=[net(d.id+':'+d.pin),net(d.id+':'+d.ref)]
+     conduct(pair,1/d.ohms,-d.volts/d.ohms)
+    }
+    for(const [k,b] of sources.entries()){
+     const [i,j]=b.n.map(idx),r=n+k
+     stamp(i,r,1);stamp(j,r,-1)
+     stamp(r,i,1);stamp(r,j,-1)
+     if(!b.p.opamp){rhs(r,sourceVoltage(b.p,tick*dt));continue}
+     const mode=modes.get(k)
+     if(mode!==undefined){
+      stamp(r,idx(b.rails[mode]),-1)
+      continue
+     }
+     const op=b.p.opamp,mem=op.gain/(2*Math.PI*op.gbw*dt)
+     stamp(r,i,mem);stamp(r,j,-mem)
+     stamp(r,idx(b.control[0]),-op.gain);stamp(r,idx(b.control[1]),op.gain)
+     rhs(r,mem*b.last)
+    }
+    solution=Signals.solve(a)
+    at=k=>k===ref?0:index.has(k)?solution[index.get(k)]:null
+    let changed=false
+    for(const [k,b] of sources.entries()){
+     if(!b.p.opamp)continue
+     const lo=at(b.rails[0]),hi=at(b.rails[1])
+     if(!(hi>lo))throw Error(b.p.id+' 请核对运放供电')
+     const op=b.p.opamp,mem=op.gain/(2*Math.PI*op.gbw*dt)
+     const demand=(op.gain*(at(b.control[0])-at(b.control[1]))+mem*b.last)/(1+mem)
+     const mode=demand<lo-1e-8?0:demand>hi+1e-8?1:undefined
+     if(mode!==modes.get(k)){modes.set(k,mode);changed=true}
+    }
+    if(!changed)break
+    if(iteration===17)throw Error('运放限幅迭代未收敛，请检查反馈或缩短步长')
+   }
+   const diff=(a,b)=>{
+    const x=at(net(a)),y=at(net(b))
+    return x===null||y===null?null:x-y
+   }
+   const readings={}
+   for(const b of branches){
+    const v=at(b.n[0])-at(b.n[1]),p=b.p
+    let current
+    if(p.type==='resistor')current=v/p.value
+    else if(p.type==='current')current=p.value
+    else if(p.type==='capacitor'){current=p.value/dt*(v-b.last);b.last=v}
+    else{current=b.last+dt/p.value*v;b.last=current}
+    readings[p.id]={current,voltage:v,power:v*current}
+   }
+   for(const [k,b] of sources.entries()){
+    const v=at(b.n[0])-at(b.n[1]),current=solution[n+k]
+    if(b.p.opamp)b.last=v
+    readings[b.p.id]={current,voltage:v,power:v*current}
+   }
+   tick++
+   const outputs=drivers.map(d=>{
+    const a=d.id+':'+d.pin,b=d.id+':'+d.ref,voltage=diff(a,b)
+    return {...d,a,b,voltage,current:(d.volts-voltage)/d.ohms,conflict:drivers.some(t=>t!==d&&t.volts!==d.volts&&net(t.id+':'+t.pin)===net(a)&&net(t.id+':'+t.ref)===net(b))}
+   })
+   return {diff,outputs,result:{...topology,ok:true,readings,nets:topology.nets.map(n=>({...n,voltage:at(n.id)}))}}
+  }
+  return {step}
+ }
+ return {mcs51,transient,pic16,analog}
 })()
