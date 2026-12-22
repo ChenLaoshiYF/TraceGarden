@@ -138,6 +138,10 @@ function conductive(q){
   }
  };
  for(const p of q.parts){
+  if(p.type==='ground'&&p.reference21&&Object.hasOwn(positions,p.reference21)){
+   join('ref:'+p.id,p.reference21)
+   join('ref:'+p.id,p.id+':0')
+  }
   if(p.buses&&p.connectorIds)for(const [i,b] of p.buses.entries())for(const t of b){
    const j=p.connectorIds.indexOf(t);if(j>=0)join(p.id+':bus'+i,p.id+':'+j)
   }

@@ -307,7 +307,13 @@ function renderScene(v,clean=false){
   .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
  labelPlan=v==='sch'?planLabels(project.parts,lines,pins):new Map()
- return html+lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')+project.parts.map(p=>paintPart(p,v,clean)).join('')+(clean?'':Review.render(v))
+ return html+lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')+project.parts.map(p=>{
+  if(v==='bb'&&p.type==='ground'&&p.reference21&&pins[p.reference21]){
+   const a=pins[p.reference21]
+   return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'
+  }
+  return paintPart(p,v,clean)
+ }).join('')+(clean?'':Review.render(v))
 }
 function draw(){
  Studio.ticks()

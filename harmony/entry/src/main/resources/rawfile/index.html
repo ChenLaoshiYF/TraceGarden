@@ -4499,6 +4499,10 @@ function conductive(q){
   }
  };
  for(const p of q.parts){
+  if(p.type==='ground'&&p.reference21&&Object.hasOwn(positions,p.reference21)){
+   join('ref:'+p.id,p.reference21)
+   join('ref:'+p.id,p.id+':0')
+  }
   if(p.buses&&p.connectorIds)for(const [i,b] of p.buses.entries())for(const t of b){
    const j=p.connectorIds.indexOf(t);if(j>=0)join(p.id+':bus'+i,p.id+':'+j)
   }
@@ -5374,7 +5378,13 @@ function renderScene(v,clean=false){
   .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
  labelPlan=v==='sch'?planLabels(project.parts,lines,pins):new Map()
- return html+lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')+project.parts.map(p=>paintPart(p,v,clean)).join('')+(clean?'':Review.render(v))
+ return html+lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')+project.parts.map(p=>{
+  if(v==='bb'&&p.type==='ground'&&p.reference21&&pins[p.reference21]){
+   const a=pins[p.reference21]
+   return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'
+  }
+  return paintPart(p,v,clean)
+ }).join('')+(clean?'':Review.render(v))
 }
 function draw(){
  Studio.ticks()
@@ -5763,7 +5773,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.20.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.21.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
@@ -8243,6 +8253,11 @@ const Assembly18=(()=>{
   if(r.dual19&&dualModels.includes(model))return {count:8,pads:[1,2,3,4,5,6,7,8],name:'SOIC-8 → DIP · A+B',units:r.dual19}
   if(r.type==='amp'){
    if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:dualModels.includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
+   if(model==='OPA4354'){
+    const ch=/[0-9]([ABCD])$/i.exec(r.ref)?.[1].toUpperCase()||'A'
+    const pads={A:[3,2,11,4,1],B:[5,6,11,4,7],C:[10,9,11,4,8],D:[12,13,11,4,14]}
+    return {count:14,pads:pads[ch],name:'OPA4354 · 独立 14 脚转接 '+ch+' · 核对空闲通道'}
+   }
    if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
@@ -8411,8 +8426,9 @@ const Assembly18=(()=>{
   }
   external.forEach(([p],i)=>p.bb=pos(190+i%5*213,30-Math.floor(i/5)*130))
   if(nets.has('GND')&&!q.parts.some(p=>p.type==='ground')){
-   q.parts.push({...template('ground'),id:'GND18',bb:pos(80,310),sch:pos(70,530),pcb:pos(70,430)})
-   nets.get('GND').push('GND18:0')
+   q.parts.push({...template('ground'),id:'GND18',reference21:nets.get('GND')[0],bb:pos(80,310),sch:pos(70,530),pcb:pos(70,430)})
+   const g=q.parts.at(-1),anchor=pinPositions(q,'bb')[g.reference21]
+   g.bb=pos(anchor.x,anchor.y)
   }
   const ps=pinPositions(q,'bb')
   const bare=Benches.plan(q)
@@ -8444,7 +8460,16 @@ const Assembly18=(()=>{
     if(outer.length){
      const pick=tree.find(k=>capacity.get(k)>0)
      if(!pick)throw Error(n+' 没有可用外接孔')
-     wire(pick.id,outer[0],n,false)
+     if(n==='GND'){
+      // Seat returns independently where the shared strip has capacity.
+      while(outer.length){
+       const target=tree.find(k=>capacity.get(k)>0)
+       if(!target)break
+       wire(target.id,outer.shift(),n,false)
+       capacity.set(target,capacity.get(target)-1)
+      }
+      if(outer.length)wire(ids.find(id=>!Benches.contact(board,ps[id])),outer[0],n,false)
+     }else wire(pick.id,outer[0],n,false)
     }
    }
    for(let i=1;i<outer.length;i++)wire(outer[i-1],outer[i],n,false)
@@ -8494,6 +8519,20 @@ const Joint20=[[[-1.400814,-4.906702,0.713114,-5.529552,0.652774,3.131823,3.9672
 // Multi-view detection with a separate extended locator. Never infer the
 // polarity of an ambiguous hand-drawn BJT or the pin order of an unknown IC.
 const Hand18=(()=>{
+function tiles(im){
+ const found=[],{w,h,g}=im,W=Math.round(w*.56),H=Math.round(h*.56)
+ for(const x of [0,w-W])for(const y of [0,h-H]){
+  const data=new Uint8Array(W*H)
+  for(let j=0;j<H;j++)data.set(g.subarray((y+j)*w+x,(y+j)*w+x+W),j*W)
+  for(const b of locatePaper({w:W,h:H,g:data},Joint20,-.9)){
+   if(b.x<4||b.y<4||b.x+b.w>=W-4||b.y+b.h>=H-4)continue
+   b.x+=x;b.y+=y
+   const p=Paper.predict(Paper.sample(im,b))
+   found.push({...b,type:b.category,votes:1,margin:b.score,agreement:p.type===b.category})
+  }
+ }
+ return found
+}
  function find(im,all=false){
   const {w,h,g}=im,clusters=[]
   for(const transpose of [false,true])for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
@@ -8545,9 +8584,17 @@ const Hand18=(()=>{
     continue
    }
    const pred=Paper.predict(Paper.sample(im,b))
-   if(pred.type===b.category||b.score>.3||all&&b.score>-.65)extra.push({...b,type:b.category,votes:1,margin:b.score})
+   if(pred.type===b.category||b.score>.3||all&&b.score>-.15)extra.push({...b,type:b.category,votes:1,margin:b.score})
   }
-  return [...base,...extra.sort((a,b)=>b.score-a.score)].slice(0,60)
+  const items=[...base,...extra.sort((a,b)=>b.score-a.score)].slice(0,60)
+  if(Math.min(w,h)>=320)for(const t of tiles(im).sort((a,b)=>b.score-a.score)){
+   if(t.score<0&&(!t.agreement||t.score<-.65))continue
+   if(items.some(p=>Math.hypot((t.x+t.w/2-p.x-p.w/2)/t.w,(t.y+t.h/2-p.y-p.h/2)/t.h)<.45))continue
+   const strong=t.agreement&&t.score>=.25
+   if(strong||all)items.push({...t,tiled:true,votes:strong?6:1,margin:0})
+   if(items.length>=96)break
+  }
+  return items
  }
  // Find separated contact runs around the symbol. Keep coordinates in the
  // same image as the masks so that a redraw never shifts the contacts.
@@ -8710,6 +8757,7 @@ function review18(source,data,opt={}){
   list.replaceChildren();overlay(-1)
   rows.forEach((r,i)=>{
    const div=document.createElement('div');div.className='fitrow17'
+   if(r.tiled){const tag=document.createElement('small');tag.textContent='分块识别';div.append(tag)}
    if(r.weak19){const badge=document.createElement('small');badge.textContent='低置信 · 请核实';div.append(badge)}
    const sel=document.createElement('select')
    const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',current:'恒流源 A',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
@@ -9001,6 +9049,27 @@ const PrintScan=(()=>{
  async function analyze(file,num=1){
   const page=await extract(file,num),a=Vector18.analyze(page.vector)
   const fallback={...page,a}
+  const missing=a.parts.filter(p=>p.type==='resistor'&&!p.value&&/^R\d+$/.test(p.ref))
+  if(missing.length&&page.pages>1){
+   const sources=new Map()
+   for(let k=1;k<=Math.min(6,page.pages);k++){
+    if(k===num)continue
+    let pageData
+    try{pageData=await extract(file,k)}catch{continue}
+    const text=pageData.vector.words.map(t=>t.s).join(' ')+' '+pageData.text
+    for(const m of text.matchAll(/(R\d+)(?:,(?:min|max))?\s*=\s*(\d+(?:\.\d+)?)\s*([kM]?)\s*[ΩΩ]/g)){
+     const value=Number(m[2])*({'':1,k:1000,M:1e6}[m[3]])
+     if(!sources.has(m[1]))sources.set(m[1],new Map())
+     sources.get(m[1]).set(value,k)
+    }
+   }
+   for(const p of missing){
+    const values=sources.get(p.ref)
+    if(!values)continue
+    const choices=[...values].map(([v,k])=>v+' Ω（第 '+k+' 页）').join('、')
+    a.warnings.push(p.ref+' 跨页赋值 '+choices+'。请核对增益档位与图号后填写。')
+   }
+  }
   if(page.c===page.full||a.parts.length)return fallback
   const seed=Raster20.identify(page.c)
   if(!seed?.rs.length)return fallback

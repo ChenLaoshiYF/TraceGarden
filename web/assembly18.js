@@ -25,6 +25,11 @@ const Assembly18=(()=>{
   if(r.dual19&&dualModels.includes(model))return {count:8,pads:[1,2,3,4,5,6,7,8],name:'SOIC-8 → DIP · A+B',units:r.dual19}
   if(r.type==='amp'){
    if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:dualModels.includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
+   if(model==='OPA4354'){
+    const ch=/[0-9]([ABCD])$/i.exec(r.ref)?.[1].toUpperCase()||'A'
+    const pads={A:[3,2,11,4,1],B:[5,6,11,4,7],C:[10,9,11,4,8],D:[12,13,11,4,14]}
+    return {count:14,pads:pads[ch],name:'OPA4354 · 独立 14 脚转接 '+ch+' · 核对空闲通道'}
+   }
    if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
@@ -193,8 +198,9 @@ const Assembly18=(()=>{
   }
   external.forEach(([p],i)=>p.bb=pos(190+i%5*213,30-Math.floor(i/5)*130))
   if(nets.has('GND')&&!q.parts.some(p=>p.type==='ground')){
-   q.parts.push({...template('ground'),id:'GND18',bb:pos(80,310),sch:pos(70,530),pcb:pos(70,430)})
-   nets.get('GND').push('GND18:0')
+   q.parts.push({...template('ground'),id:'GND18',reference21:nets.get('GND')[0],bb:pos(80,310),sch:pos(70,530),pcb:pos(70,430)})
+   const g=q.parts.at(-1),anchor=pinPositions(q,'bb')[g.reference21]
+   g.bb=pos(anchor.x,anchor.y)
   }
   const ps=pinPositions(q,'bb')
   const bare=Benches.plan(q)
@@ -226,7 +232,16 @@ const Assembly18=(()=>{
     if(outer.length){
      const pick=tree.find(k=>capacity.get(k)>0)
      if(!pick)throw Error(n+' 没有可用外接孔')
-     wire(pick.id,outer[0],n,false)
+     if(n==='GND'){
+      // Seat returns independently where the shared strip has capacity.
+      while(outer.length){
+       const target=tree.find(k=>capacity.get(k)>0)
+       if(!target)break
+       wire(target.id,outer.shift(),n,false)
+       capacity.set(target,capacity.get(target)-1)
+      }
+      if(outer.length)wire(ids.find(id=>!Benches.contact(board,ps[id])),outer[0],n,false)
+     }else wire(pick.id,outer[0],n,false)
     }
    }
    for(let i=1;i<outer.length;i++)wire(outer[i-1],outer[i],n,false)

@@ -2,7 +2,7 @@ const fs=require('fs'),{chromium}=require('playwright'),path=require('path')
 ;(async()=>{const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
  try{ const p=await b.newPage()
  await p.goto(require('url').pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
- if(process.argv.includes('--tiles'))await p.addScriptTag({path:path.join(__dirname,'tiles20.js')})
+
  const result=[]
  // Groups of pins that share visible strokes. Index = 2*resistor + side in the annotation manifest.
  // Rails repeated by name and paths through other components are excluded.
@@ -13,7 +13,7 @@ const fs=require('fs'),{chromium}=require('playwright'),path=require('path')
  const c=document.createElement('canvas'),r=Math.min(1,1500/Math.max(bmp.width,bmp.height))
  c.width=Math.floor(bmp.width*r);c.height=Math.floor(bmp.height*r)
  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height)
- const im=Paper.grayscale(c),boxes=extended===3?mergeTiles(im):extended===2?Hand18.find(im,true):extended?Hand18.find(im).filter(b=>Paper.kinds.includes(b.type)):compact?PrintScan.scan(im).filter(b=>b.type==='resistor'):printed?Paper.printed(im):Paper.suggest(im)
+ const im=Paper.grayscale(c),boxes=extended>=2?Hand18.find(im,true):extended?Hand18.find(im).filter(b=>Paper.kinds.includes(b.type)):compact?PrintScan.scan(im).filter(b=>b.type==='resistor'):printed?Paper.printed(im):Paper.suggest(im)
  const guesses=boxes.map(v=>v.type||Paper.predict(Paper.sample(im,v)).type)
  let hit=0,correct=0,detected=0
  const used=new Set(),matched=[]

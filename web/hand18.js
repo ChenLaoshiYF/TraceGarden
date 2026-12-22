@@ -1,6 +1,20 @@
 // Multi-view detection with a separate extended locator. Never infer the
 // polarity of an ambiguous hand-drawn BJT or the pin order of an unknown IC.
 const Hand18=(()=>{
+function tiles(im){
+ const found=[],{w,h,g}=im,W=Math.round(w*.56),H=Math.round(h*.56)
+ for(const x of [0,w-W])for(const y of [0,h-H]){
+  const data=new Uint8Array(W*H)
+  for(let j=0;j<H;j++)data.set(g.subarray((y+j)*w+x,(y+j)*w+x+W),j*W)
+  for(const b of locatePaper({w:W,h:H,g:data},Joint20,-.9)){
+   if(b.x<4||b.y<4||b.x+b.w>=W-4||b.y+b.h>=H-4)continue
+   b.x+=x;b.y+=y
+   const p=Paper.predict(Paper.sample(im,b))
+   found.push({...b,type:b.category,votes:1,margin:b.score,agreement:p.type===b.category})
+  }
+ }
+ return found
+}
  function find(im,all=false){
   const {w,h,g}=im,clusters=[]
   for(const transpose of [false,true])for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
@@ -52,9 +66,17 @@ const Hand18=(()=>{
     continue
    }
    const pred=Paper.predict(Paper.sample(im,b))
-   if(pred.type===b.category||b.score>.3||all&&b.score>-.65)extra.push({...b,type:b.category,votes:1,margin:b.score})
+   if(pred.type===b.category||b.score>.3||all&&b.score>-.15)extra.push({...b,type:b.category,votes:1,margin:b.score})
   }
-  return [...base,...extra.sort((a,b)=>b.score-a.score)].slice(0,60)
+  const items=[...base,...extra.sort((a,b)=>b.score-a.score)].slice(0,60)
+  if(Math.min(w,h)>=320)for(const t of tiles(im).sort((a,b)=>b.score-a.score)){
+   if(t.score<0&&(!t.agreement||t.score<-.65))continue
+   if(items.some(p=>Math.hypot((t.x+t.w/2-p.x-p.w/2)/t.w,(t.y+t.h/2-p.y-p.h/2)/t.h)<.45))continue
+   const strong=t.agreement&&t.score>=.25
+   if(strong||all)items.push({...t,tiled:true,votes:strong?6:1,margin:0})
+   if(items.length>=96)break
+  }
+  return items
  }
  // Find separated contact runs around the symbol. Keep coordinates in the
  // same image as the masks so that a redraw never shifts the contacts.

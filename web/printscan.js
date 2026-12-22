@@ -40,6 +40,27 @@ const PrintScan=(()=>{
  async function analyze(file,num=1){
   const page=await extract(file,num),a=Vector18.analyze(page.vector)
   const fallback={...page,a}
+  const missing=a.parts.filter(p=>p.type==='resistor'&&!p.value&&/^R\d+$/.test(p.ref))
+  if(missing.length&&page.pages>1){
+   const sources=new Map()
+   for(let k=1;k<=Math.min(6,page.pages);k++){
+    if(k===num)continue
+    let pageData
+    try{pageData=await extract(file,k)}catch{continue}
+    const text=pageData.vector.words.map(t=>t.s).join(' ')+' '+pageData.text
+    for(const m of text.matchAll(/(R\d+)(?:,(?:min|max))?\s*=\s*(\d+(?:\.\d+)?)\s*([kM]?)\s*[ΩΩ]/g)){
+     const value=Number(m[2])*({'':1,k:1000,M:1e6}[m[3]])
+     if(!sources.has(m[1]))sources.set(m[1],new Map())
+     sources.get(m[1]).set(value,k)
+    }
+   }
+   for(const p of missing){
+    const values=sources.get(p.ref)
+    if(!values)continue
+    const choices=[...values].map(([v,k])=>v+' Ω（第 '+k+' 页）').join('、')
+    a.warnings.push(p.ref+' 跨页赋值 '+choices+'。请核对增益档位与图号后填写。')
+   }
+  }
   if(page.c===page.full||a.parts.length)return fallback
   const seed=Raster20.identify(page.c)
   if(!seed?.rs.length)return fallback

@@ -101,6 +101,7 @@ function review18(source,data,opt={}){
   list.replaceChildren();overlay(-1)
   rows.forEach((r,i)=>{
    const div=document.createElement('div');div.className='fitrow17'
+   if(r.tiled){const tag=document.createElement('small');tag.textContent='分块识别';div.append(tag)}
    if(r.weak19){const badge=document.createElement('small');badge.textContent='低置信 · 请核实';div.append(badge)}
    const sel=document.createElement('select')
    const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',current:'恒流源 A',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
