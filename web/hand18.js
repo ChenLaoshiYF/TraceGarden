@@ -1,12 +1,13 @@
 // Multi-view detection with a separate extended locator. Never infer the
 // polarity of an ambiguous hand-drawn BJT or the pin order of an unknown IC.
 const Hand18=(()=>{
- function find(im){
+ function find(im,all=false){
   const {w,h,g}=im,clusters=[]
-  for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
-   const data=mx||my?new Uint8Array(w*h):g
-   if(data!==g)for(let y=0;y<h;y++)for(let x=0;x<w;x++)data[y*w+x]=g[(my?h-y-1:y)*w+(mx?w-x-1:x)]
-   for(const r of locatePaper({w,h,g:data},ExtendedNet,-1.2)){
+  for(const transpose of [false,true])for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
+   const data=mx||my||transpose?new Uint8Array(w*h):g
+   if(data!==g)for(let y=0;y<h;y++)for(let x=0;x<w;x++)data[transpose?x*h+y:y*w+x]=g[(my?h-y-1:y)*w+(mx?w-x-1:x)]
+   for(const r of locatePaper({w:transpose?h:w,h:transpose?w:h,g:data},ExtendedNet,-1.35)){
+    if(transpose)[r.x,r.y,r.w,r.h]=[r.y,r.x,r.h,r.w]
     if(mx)r.x=w-r.x-r.w
     if(my)r.y=h-r.y-r.h
     const u=r.x+r.w/2,v=r.y+r.h/2
@@ -23,7 +24,7 @@ const Hand18=(()=>{
   for(const {boxes} of clusters){
    const mean=k=>Math.round(boxes.reduce((n,b)=>n+b[k],0)/boxes.length)
    const x=mean('x'),y=mean('y'),b={x,y,w:Math.min(w-x,mean('w')),h:Math.min(h-y,mean('h'))}
-   if(boxes.length<2&&boxes[0].score<.6)continue
+   if(boxes.length<3&&Math.max(...boxes.map(t=>t.score))<.4)continue
    const pred=Paper.predict(Paper.sample(im,b))
    if(pred.type==='other')continue
    const overlap=result.findIndex(a=>{
@@ -42,7 +43,7 @@ const Hand18=(()=>{
    }
    result.push({...b,type:pred.type,axis:b.w>b.h?'x':'y',votes:boxes.length,margin:pred.margin})
   }
-  return result.sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
+  return result.filter(t=>(t.votes>=3||t.margin>1.6)&&(all||t.votes>=6||t.margin>2)).sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
  }
  // Find separated contact runs around the symbol. Keep coordinates in the
  // same image as the masks so that a redraw never shifts the contacts.
@@ -67,7 +68,7 @@ const Hand18=(()=>{
   return pts
  }
  function read(im){
-  const parts=find(im),count={}
+  const parts=find(im,true),count={}
   for(const b of parts){
    const t=b.type,k=({chip:'U',bjt:'Q',amp:'U',ground:'G'})[t]||meta[t]?.[1]||'X'
    b.ref=k+(count[k]=(count[k]||0)+1);b.model=''
@@ -87,7 +88,8 @@ const Hand18=(()=>{
    b.nets=b.pins.map((_,j)=>table[i][j]||'')
    b.x+=b.w/2;b.y+=b.h/2
   })
-  return {parts,warnings:['手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
+  const weak=parts.filter(b=>b.votes<6&&b.margin<=2)
+  return {parts:parts.filter(b=>!weak.includes(b)),weak,warnings:['手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
  }
  function open(c,opt={}){
   const data=read(Paper.grayscale(c))

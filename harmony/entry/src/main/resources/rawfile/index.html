@@ -602,7 +602,13 @@ footer button{color:#cbd4df}
 #rows18{overflow:auto}
 #rows18 .fitrow17{padding:8px 4px}
 #rows18 .fitrow17:focus-within,#rows18 .fitrow17:hover{background:#00857820}
-#rows18 .model18{width:110px}
+#rows18 .model18{width:94px}
+#rows18 .fitrow17{gap:5px}
+#rows18 .fitrow17 label{white-space:nowrap}
+#rows18 .fitrow17 input:not(.model18){width:50px}
+#rows18 .fitrow17 select{width:96px}
+.package19{font-size:12px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:5px}
+.package19 input{vertical-align:middle;accent-color:#007c79}
 #findings18{max-height:8vh;overflow:auto;color:var(--text);padding:5px 2px}
 @media(max-width:760px){.compare18{grid-template-columns:1fr;grid-template-rows:40% 1fr}}
 
@@ -4214,6 +4220,7 @@ function photopart15(p,live,top=false){
 }
 function bodyArt(p,live=false){
  if(p.adapter18)return Assembly18.art(p)
+ if(p.smallCap19)return path('M-8 0H8','#b5b9be',3)+rect(-12,-6,24,12,5,'#89512a')+rect(-10,-5,20,9,4,'#bd783a')+path('M-7 -3H7','#e2ac71',1)
  if(!p.mcu14&&available15('cells')){
   const image=photopart15(p,live)
   if(image)return image
@@ -4311,6 +4318,7 @@ function symbolArt(p){
 }
 function localPins(p,v){
  if(p.adapter18&&v!=='sch')return Assembly18.pins(p,v)
+ if(v==='bb'&&p.smallCap19)return [{x:-8,y:0},{x:8,y:0}]
  if(v==='bb'&&p.span17)return [-1,1].map(s=>({x:s*p.span17*8,y:0}))
  if(p.mcu14&&v!=='sch')return Controllers.pins(p,v)
  const actual=window.Formats?.pins(p,v);if(actual)return actual;
@@ -4525,6 +4533,7 @@ function validate(q){
   if(p.names13!==undefined&&(!Array.isArray(p.names13)||p.names13.length!==p.pins.length||!p.names13.every(s=>typeof s==='string'&&s.length<=40)))fail('跨页网名')
   if(['sourceFont13','font13'].some(k=>p[k]!==undefined&&(p.type!=='note'||!Lettering.valid(p[k]))))fail('注释字体')
   if(p.adapter18!==undefined&&!Assembly18.valid(p))fail('转接脚序')
+  if(p.smallCap19!==undefined&&(p.smallCap19!==true||p.type!=='capacitor'||p.pins.length!==2||p.span17!==undefined))fail('电容脚距设置无效')
   if(p.span17!==undefined&&!LeadFit.valid(p))fail('引线跨距超出封装限制')
   if(p.datum12!==undefined)Datum.validate(p)
   if(p.room11!==undefined)Room.verifyPart(p)
@@ -4856,8 +4865,8 @@ const Benches=(()=>{
   if(q.breadboard)for(const p of q.parts){
    if(accessory(p)||p.type==="junction")continue
    const {x,y,r}=p.bb,rot=r%180!==0
-   const size=p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
-   const height=p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
+   const size=p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
+   const height=p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
    const L=rot?height:size,H=rot?size:height
    for(let u=-L;u<=L;u+=1){
     if(u%8)continue
@@ -5754,7 +5763,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.18.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.19.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
@@ -7490,12 +7499,13 @@ const LeadFit=(()=>{
   const [body,max,reserve]=packages[p.type],length=p.lead17??max
   if(!Number.isFinite(length)||length>max||length<=reserve)return false
   const span=p.span17*2.54
-  return p.span17<=2?p.type==='resistor'&&length>=reserve+body+span:span>=body+3&&span<=body+2*(length-reserve)
+  if(p.type==='resistor'&&p.span17<=3)return length>=reserve+body+span
+  return span>=body+3&&span<=body+2*(length-reserve)
  }
  function art(p){
   const d=p.span17*8,diode=p.type==='diode'
   const lead=path('M-'+d+' 0H'+d,'#636970',3.7)+path('M-'+d+' -.6H'+d,'#e5e9e9',1.7)
-  if(p.span17<=2)return lead+dot(-d,0,7.7,'#695640')+dot(-d,0,6.9,'url(#ceramic)')+dot(-d,0,5,bands(p.value)[0]||'#885b25')+dot(-d,0,3.6,'url(#ceramic)')+path('M-'+d+' 0Q0 -5 '+d+' 0','#9da3a6',2.7)
+  if(!diode&&p.span17<=3)return lead+dot(-d,0,7.7,'#695640')+dot(-d,0,6.9,'url(#ceramic)')+dot(-d,0,5,bands(p.value)[0]||'#885b25')+dot(-d,0,3.6,'url(#ceramic)')+path('M-'+d+' 0Q0 -5 '+d+' 0','#9da3a6',2.7)
   if(diode)return lead+rect(-12,-5.8,24,11.6,2,'#ac431f')+rect(6,-5.8,4,11.6,1,'#302625')+rect(-11,-4,22,2,1,'#ffffff80')
   return lead+rect(-20,-7.5,40,15,5,'url(#ceramic)')+bands(p.value).map((v,i)=>rect(-14+i*6.8,-7.5,3.2,15,.5,v)).join('')+rect(-17,-5,34,2,1,'#ffffff66')
  }
@@ -7753,7 +7763,7 @@ const Vector18=(()=>{
   const words=v.words,notes=words.find(w=>/Design Notes|^Notes$/i.test(w.s)&&w.y>315)
   const desc=words.find(w=>/Design Description|^Description$/i.test(w.s)&&w.y>140)
   const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
-  const inside=o=>o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
+  const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
   for(const t of text.filter(t=>t.s==='V')){
    const f=text.find(a=>/^(CC|EE|dd|ss|ref|pu|s|cm)$/i.test(a.s)&&a.x>t.x&&a.x-t.x<t.h*1.6&&Math.abs(a.y-t.y)<t.h*.6)
@@ -7762,9 +7772,10 @@ const Vector18=(()=>{
    t.s+=f.s+(val?' '+val.s:'')
   }
   for(const t of text){
-   const a=t.s.match(/^([RCULDQT]\d+[a-zA-Z]?|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
+   if(/^BATT\s+[-+.0-9]/i.test(t.s))t.s=t.s.replace(/^BATT/i,"Vbatt")
+   const a=t.s.match(/^((?:SD|[RCULDQT])\d+[a-zA-Z]?|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
    if(!a||t.s.length>35)continue
-   const ref=a[1],family=ref[0]
+   const ref=a[1],family=ref.startsWith('SD')?'D':ref[0]
    let raw=a[2].trim()
    if(!raw&&family!=='V'){
     const b=closest(text.filter(z=>z!==t&&Math.abs(z.y-t.y)<t.h*1.4&&Math.abs(z.x-t.x)<t.h*6&&
@@ -7788,6 +7799,21 @@ const Vector18=(()=>{
     continue
    }
    if(!ls.length||p.curves.length)continue
+   if(ls.length===4&&near(ls[0][0],ls[3][1],.35)&&Math.min(bb.w,bb.h)<1&&ls.every(l=>vertical(l)||horizontal(l))){
+    if(!p.fill&&bb.w>2)lines.push([[bb.l,bb.y],[bb.r,bb.y]])
+    continue
+   }
+   if(ls.length===4&&near(ls[0][0],ls[3][1],.3)&&Math.min(bb.w,bb.h)>2&&ls.every(l=>vertical(l)||horizontal(l))){
+    const sensor=text.find(t=>/^(NTC|PTC)$/i.test(t.s)&&dist(point(t),point(bb))<Math.max(bb.w,bb.h)*1.85)
+    if(sensor&&Math.max(bb.w,bb.h)>Math.min(bb.w,bb.h)*1.8){
+     if(!parts.some(p=>near(point(p),point(bb)))){
+      const ports=bb.h>bb.w?[[bb.x,bb.t],[bb.x,bb.b]]:[[bb.l,bb.y],[bb.r,bb.y]]
+      parts.push({...bb,ref:'RT'+(1+parts.length),type:'resistor',model:sensor.s,value:'',ports,pins:['1','2']})
+      warnings.push(sensor.s+' 请填写工作温度下的实测阻值')
+     }
+     continue
+    }
+   }
    if(ls.length===3&&near(ls[0][0],ls[2][1],.35)&&bb.w>3&&bb.h>3){
     const side=ls.find(l=>vertical(l)||horizontal(l))
     if(side&&ls.filter(l=>!vertical(l)&&!horizontal(l)).length===2){
@@ -7833,7 +7859,7 @@ const Vector18=(()=>{
    if(chain.length<6||chain.length>24)continue
    const b=box(chain.flat()),hor=b.w>b.h
    if(Math.max(b.w,b.h)<2*Math.min(b.w,b.h)||Math.min(b.w,b.h)<1.5)continue
-   const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)
+   const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)||bind('R',b,Math.max(30,b.w,b.h)*1.15)
    const ports=hor?[[b.l,b.y],[b.r,b.y]]:[[b.x,b.t],[b.x,b.b]]
    add('resistor',t,b,ports,['1','2'],num(t?.raw))
   }
@@ -7844,12 +7870,32 @@ const Vector18=(()=>{
   const grounds=[],taps=[],excluded=new Set()
   for(const a of bars){
    const x=center(a),n=length(a),hor=horizontal(a)
-   if(!touched(x,hor))continue
+   if(!touched(x,hor)||excluded.has(a))continue
+   // Double-cell batteries: two long plates, intervening short plates,
+   // and an actual lead after the last plate. Ignore decorative paths.
+   if(hor&&n>=4&&n<26){
+    const mate=bars.find(l=>l!==a&&horizontal(l)&&Math.abs(center(l)[0]-x[0])<.34&&
+     Math.abs(length(l)/n-1)<.065&&Math.abs(dist(center(l),x)/n-.48)<.11&&!excluded.has(l))
+    if(mate){
+     const delta=center(mate)[1]-x[1],end=[x[0],x[1]+1.5*delta]
+     const short=bars.some(l=>horizontal(l)&&Math.abs(length(l)/n-.61)<.15&&dist(center(l),[x[0],x[1]+delta/2])<.68)
+     if(short&&touched(end,true)&&!lines.some(l=>vertical(l)&&on(x,l,.18)&&on(end,l,.18))){
+      const bb=box([...a,...mate]),tag=bind('V',bb,n*3.7)
+      const name=closest(text.filter(t=>/^V(?:cm|i[0-9]*|in|ac)$/i.test(t.s)),t=>dist(point(t),point(bb)))
+      if(tag||name&&dist(point(name),point(bb))<n*2.65){
+       if(tag)add('battery',tag,bb,[x,end],['+','−'],num(tag.raw))
+       else add('input',{ref:name.s},bb,[x,end],['+','−'],'',name.s)
+       excluded.add(a);excluded.add(mate)
+       continue
+      }
+     }
+    }
+   }
    for(const b of bars){
-    if(b===a||horizontal(b)!==hor)continue
+    if(b===a||excluded.has(a)||horizontal(b)!==hor)continue
     const y=center(b),d=dist(x,y)/n
     if(d<.14||d>.85||Math.abs(x[hor?0:1]-y[hor?0:1])>Math.max(.28,n*.083))continue
-    if(hor&&(Math.abs(length(b)/n-.5)<.06||Math.abs(length(b)/n-2/3)<.04&&bars.some(k=>horizontal(k)&&Math.abs(center(k)[0]-x[0])<.3&&Math.abs(Math.abs(center(k)[1]-x[1])-n*.5)<.6&&Math.abs(length(k)/n-1/3)<.05))&&Math.abs(d-.25)<.08){
+    if(hor&&(Math.abs(length(b)/n-.5)<.095||Math.abs(length(b)/n-2/3)<.04&&bars.some(k=>horizontal(k)&&Math.abs(center(k)[0]-x[0])<.3&&Math.abs(Math.abs(center(k)[1]-x[1])-n*.5)<.6&&Math.abs(length(k)/n-1/3)<.05))&&Math.abs(d-.25)<.08){
      grounds.push(x);excluded.add(a);excluded.add(b)
     }
     if(Math.abs(length(b)/n-1)>.06||excluded.has(b)||excluded.has(a))continue
@@ -7858,9 +7904,10 @@ const Vector18=(()=>{
      const t=bind('C',bb,n*2.7)
      if(!t)continue
      add('capacitor',t,bb,ports,['1','2'],num(t.raw))
-    }else if(d<.49&&hor){
+    }else if(d<.535&&hor){
      const end=[x[0],x[1]+Math.sign(y[1]-x[1])*n*.68]
      if(!touched(end,true))continue
+     if(parts.some(t=>['input','battery'].includes(t.type)&&dist(point(t),point(bb))<n*.65))continue
      const tag=bind('V',bb,n*3.7)
      if(!tag){
       const name=closest(text.filter(t=>/^V[a-zA-Z0-9_]+$/.test(t.s)),t=>dist(point(t),point(bb)))
@@ -7892,11 +7939,12 @@ const Vector18=(()=>{
      if(!near(p,q))lines.push([p,q])
     }
    }
-   add('diode',t,b,[a,k],['A','K'],'0.7',t.raw)
-   warnings.push(t.ref+' 正向压降暂取 0.7 V')
+   add('diode',t,b,[a,k],['A','K'],t.ref.startsWith('SD')?'0.3':'0.7',t.raw)
+   warnings.push(t.ref+' 正向压降暂取 '+parts.at(-1).value+' V')
    const i=tri.findIndex(t=>near(point(t),point(b)))
    if(i>=0)tri.splice(i,1)
   }
+  const ammeters=[]
   for(const b of round){
    let ports=[[b.x,b.t],[b.x,b.b]]
    if(!ports.every(p=>touched(p,true))){
@@ -7904,17 +7952,30 @@ const Vector18=(()=>{
     if(!ports.every(p=>touched(p,false)))continue
    }
    const name=closest(text.filter(t=>/^[VI][a-z0-9_]*$/i.test(t.s)),z=>dist(point(z),point(b)))
+   const dc=closest(text.filter(t=>/^I[a-zA-Z_0-9]*\s+\d/i.test(t.s)),t=>dist(point(t),point(b)))
    const tag=name&&dist(point(name),point(b))<b.w*2?{ref:name.s}:null
-   if(name&&/^[VA]$/.test(name.s)&&dist(point(name),point(b))<b.w*.4){
-    warnings.push('检测到表计 '+name.s+'，请单独核对测量端子')
+   const meter=text.find(t=>/^[VA]$/.test(t.s)&&dist(point(t),point(b))<b.w*.33)
+   if(meter){
+    if(meter.s==='A')ammeters.push(ports)
+    warnings.push(meter.s==='A'?'串联电流表按理想短接处理，需另接仪表':'检测到电压表，需另接测量端子')
     continue
    }
    const arrow=junctions.find(t=>near(point(t),point(b),b.w*.23)&&t.w<b.w*.7&&t.h<b.h*.7&&t.tip)
+   if(!arrow&&tag&&/^I$/i.test(tag.ref)&&text.some(t=>/^V$/.test(t.s)&&dist(point(t),point(b))<b.w*1.7))tag.ref='Vin'
+   if(dc&&dist(point(dc),point(b))<b.w*2.25){
+    const [ref,...v]=dc.s.split(/\s+/)
+    if(num(v.join(''))){
+     if(arrow&&dist(ports[0],arrow.tip)<dist(ports[1],arrow.tip))ports.reverse()
+     add('current',{ref},b,ports,['+','−'],num(v.join('')))
+     continue
+    }
+   }
    if(arrow){
     if(dist(ports[0],arrow.tip)<dist(ports[1],arrow.tip))ports.reverse()
     if(!tag||!/^I/i.test(tag.ref)){add('input',{ref:'Iin'},b,ports,['+','−'],'','电流输入');continue}
    }
-   add('input',tag,b,ports,['+','−'],'',tag?.ref||'输入')
+   const voltageTag=tag||{ref:'Vin'}
+   add('input',voltageTag,b,ports,['+','−'],'',voltageTag.ref)
   }
   for(const b of tri){
    let t=bind('U',b,b.h*2.7)
@@ -7925,22 +7986,30 @@ const Vector18=(()=>{
    const base=b.ls.find(vertical)[0][0],tip=base===b.l?b.r:b.l
    const signs=text.filter(t=>/^[-+−]$/.test(t.s)&&Math.abs(t.x-base)<b.w*.26&&Math.abs(t.y-b.y)<b.h*.49)
    const minus=signs.find(t=>t.s!=='+'),plus=signs.find(t=>t.s==='+')
-   if(!minus&&!plus)warnings.push((t?.ref||'运放')+' 缺输入极性')
+   if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
    if(!positiveTop)inputs.reverse()
    const offset=base+(tip-base)/3
    const stubs=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-offset)<b.w*.23&&
     l.some(p=>Math.abs(p[1]-b.t)<.5)&&lines.some(u=>vertical(u)&&Math.abs(u[0][0]-l[0][0])<.25&&u.some(p=>Math.abs(p[1]-b.b)<.5)))
-   const rail=stubs.length?stubs[0][0][0]:offset
+   const powerEnds=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-offset)<b.w*.23).flat()
+   const pick=y=>closest(powerEnds.filter(z=>Math.abs(z[1]-y)<b.h*.125),z=>Math.abs(z[1]-y)+Math.abs(z[0]-offset)*.15)
+   const top=pick(b.t),bottom=pick(b.b)
+   const rail=stubs.length?stubs[0][0][0]:top&&bottom&&Math.abs(top[0]-bottom[0])<.4?top[0]:offset
    const power=text.find(t=>t.s==='+'&&Math.abs(t.x-rail)<b.w*.112&&Math.abs(t.y-b.y)<b.h*.47)
-   const feeds=[[rail,b.b],[rail,b.t]]
+   const feeds=[bottom&&Math.abs(bottom[0]-rail)<.45?bottom:[rail,b.b],top&&Math.abs(top[0]-rail)<.45?top:[rail,b.t]]
    if(!power||power.y>b.y)feeds.reverse()
    if(!power&&grounds.some(g=>Math.abs(g[0]-rail)<b.w*.55&&Math.abs(g[1]-b.y)<b.h*1.33)){
     const gr=closest(grounds,g=>dist(g,[rail,b.y]))
     if(gr[1]>b.y&&feeds[0][1]<b.y)feeds.reverse()
    }
    if(!power)warnings.push((t?.ref||'运放')+' 请核查供电极性')
+   if(/^TLV40[2345]1/i.test(t?.raw||'')&&touched([base,b.y],false)){
+    add('ic',t,b,[[base,b.y],...feeds,[tip,b.y]],['IN','V-','V+','OUT'],'',t.raw)
+    warnings.push(t.ref+' 内置基准，DSBGA 需专用转接')
+    continue
+   }
    add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',t?.raw||'')
   }
   for(const l of lines.filter(vertical)){
@@ -7980,18 +8049,36 @@ const Vector18=(()=>{
   for(let i=0;i<wires.length;i++)for(let j=0;j<i;j++){
    const a=wires[i],b=wires[j]
    if(a.some(p=>on(p,b))||b.some(p=>on(p,a)))link(i,j)
+   else if(horizontal(a)===horizontal(b)&&Math.min(length(a),length(b))>4){
+    const axis=horizontal(a)?1:0
+    if(Math.abs(a[0][axis]-b[0][axis])>.12)continue
+    for(const p of a)for(const q of b)if(near(p,q,1.48)){
+     const m=mid(p,q)
+     if(!parts.some(r=>m[0]>=r.l&&m[0]<=r.r&&m[1]>=r.t&&m[1]<=r.b)){
+      link(i,j)
+      warnings.push('同轴短缝已补连，请核对坐标 '+Math.round(m[0])+','+Math.round(m[1]))
+     }
+    }
+   }
   }
-  const at=p=>wires.findIndex(l=>on(p,l,1.4))
+  const at=p=>{
+   const exact=wires.findIndex(l=>on(p,l,.32))
+   return exact<0?wires.findIndex(l=>on(p,l,1.4)):exact
+  }
+  for(const pair of ammeters){
+   const [a,b]=pair.map(at)
+   if(a>=0&&b>=0)link(a,b)
+  }
   for(const p of dots){
    const n=at(p)
    if(n>=0)wires.forEach((l,i)=>{if(on(p,l))link(n,i)})
   }
   const tagNet=new Map()
   for(const a of bars){
-   if(!horizontal(a)||excluded.has(a)||!touched(center(a),true))continue
+   if(excluded.has(a)||!touched(center(a),horizontal(a))||vertical(a)&&length(a)>7)continue
    const n=length(a),p=center(a)
    const t=closest(text.filter(t=>/^V(?:[+-]|cc|ee|dd|ss|ref|s|pu|cm|bias)$/i.test(t.s)),t=>dist(point(t),p))
-   if(!t||dist(p,point(t))>n*2.7)continue
+   if(!t||dist(p,point(t))>n*2.7||!horizontal(a)&&Math.abs(t.y-p[1])>t.h*.7)continue
    const key=t.s.toUpperCase(),id=at(p)
    if(id<0)continue
    if(tagNet.has(key))link(id,tagNet.get(key))
@@ -8006,6 +8093,16 @@ const Vector18=(()=>{
    const id=at(p)
    if(id<0)continue
    if(tagNet.has(key))link(id,tagNet.get(key))
+   tagNet.set(key,id)
+  }
+  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
+   const key=t.ref.toUpperCase()
+   const p=closest(wires.filter(vertical).flat().filter(z=>Math.abs(z[0]-t.x)<t.h*.75&&dist(z,point(t))<t.h*1.85),z=>dist(z,point(t)))
+   if(!p)continue
+   const id=at(p)
+   if(id<0)continue
+   const other=tagNet.get(key)
+   if(other!==undefined)link(id,other)
    tagNet.set(key,id)
   }
   const g=grounds.map(at).filter(i=>i>=0)
@@ -8026,10 +8123,11 @@ const Vector18=(()=>{
   // Only synthesize that source at a matching terminal bar and real ground.
   for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
    const bar=closest(bars.filter(l=>horizontal(l)&&!excluded.has(l)&&touched(center(l),true)&&at(center(l))>=0),l=>dist(center(l),point(t)))
-   if(!bar||!g.length||dist(center(bar),point(t))>Math.max(12,t.h*2.5))continue
-   const id=root(at(center(bar))),net=groups.get(id)
+   const tap=bar&&dist(center(bar),point(t))<=Math.max(12,t.h*2.5)?bar:wires.find(l=>vertical(l)&&l.some(z=>Math.abs(z[0]-t.x)<t.h*.75&&dist(z,point(t))<t.h*1.65))
+   if(!tap||!g.length)continue
+   const id=root(at(center(tap))),net=groups.get(id)
    if(!net||net==='GND'||parts.some(p=>p.type==='battery'&&p.nets.includes(net)))continue
-   add('battery',t,box(bar),[center(bar),grounds[0]],['+','−'],num(t.raw))
+   add('battery',t,box(tap),[center(tap),grounds[0]],['+','−'],num(t.raw))
    parts.at(-1).nets=[net,'GND']
    used.add(t)
   }
@@ -8041,6 +8139,10 @@ const Vector18=(()=>{
    }
   }
   for(const t of labels)if(!used.has(t)&&'RCUQTLD'.includes(t.family))warnings.push(t.ref+' 未配对')
+  for(const p of parts.filter(p=>p.type==='amp')){
+   if(/^(INA|AD8[24])/i.test(p.model))warnings.push(p.ref+' 仪表放大器需另核增益和参考脚')
+   if(/^LMV981/i.test(p.model))warnings.push(p.ref+' 缺少 SD 关断脚，勿直接装配')
+  }
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
@@ -8049,29 +8151,57 @@ const Vector18=(()=>{
  return {capture,analyze}
 })()
 
-
 </script>
 <script>
 // Multi-pin breakout and strip-aware routing. Unknown packages are functional adapters.
 const Assembly18=(()=>{
+ const dualModels=['TLV9062','TLV9002','OPA2991','TLV9102']
+ const normalized=r=>String(r.model||'').toUpperCase().replace(/\s/g,'')
+ function pack(rows){
+  const used=new Set(),result=[]
+  for(const a of rows){
+   if(used.has(a))continue
+   const model=normalized(a)
+   if(a.type!=='amp'||!dualModels.includes(model)){result.push(a);continue}
+   const b=rows.find(t=>t!==a&&t.type==='amp'&&!used.has(t)&&normalized(t)===model&&
+    t.nets[2]===a.nets[2]&&t.nets[3]===a.nets[3]&&t.nets[4]!==a.nets[4])
+   if(!b){result.push(a);continue}
+   if(a.nets.length!==5||b.nets.length!==5||a.ref===b.ref||!a.ref||!b.ref)throw Error('请检查双运放位号和端点')
+   used.add(a);used.add(b)
+   const [u,v]=/B$/i.test(a.ref)||/A$/i.test(b.ref)?[b,a]:[a,b]
+   result.push({...u,type:'ic',model,ref:u.ref+'_'+v.ref,dual19:[u.ref,v.ref],
+    pins:['OUT A','IN− A','IN+ A','VS−','IN+ B','IN− B','OUT B','VS+'],
+    nets:[u.nets[4],u.nets[1],u.nets[0],u.nets[2],v.nets[0],v.nets[1],v.nets[4],u.nets[3]]})
+  }
+  return result
+ }
  function adapter(r){
   const model=r.model.toUpperCase().replace(/\s/g,'')
+  if(r.dual19&&dualModels.includes(model))return {count:8,pads:[1,2,3,4,5,6,7,8],name:'SOIC-8 → DIP · A+B',units:r.dual19}
   if(r.type==='amp'){
-   if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:['TLV9062','TLV9002'].includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
+   if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:dualModels.includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
    if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=/^INA381A\d$/.test(model)?{count:10,name:'INA381 · 10 引脚直序转接',lookup:{INP:1,VS:2,ALERT:3,RESET:4,GND:5,CMPREF:7,CMPIN:8,OUT:9,INN:10}}:
+  const ic=/^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
+   /^INA185A[1-4]$/.test(model)?{count:8,name:'INA185 · DRL 直序转接 1–6',lookup:{OUT:1,GND:2,'IN+':3,'IN-':4,REF:5,VS:6}}:
+   /^INA190A[1-5]$/.test(model)?{count:8,name:'INA190 · DDF 直序转接',lookup:{VS:1,ENABLE:2,REF:3,GND:4,OUT:5,'IN+':7,'IN-':8}}:
+   /^INA381A\d$/.test(model)?{count:10,name:'INA381 · 10 引脚直序转接',lookup:{INP:1,VS:2,ALERT:3,RESET:4,GND:5,CMPREF:7,CMPIN:8,OUT:9,INN:10}}:
    /^INA214[ABC]?$/.test(model)?{count:8,name:'INA214 · DCK 直序转接 1–6',lookup:{REF:1,GND:2,'V+':3,'IN+':4,'IN-':5,OUT:6}}:null
   if(ic){
-   const pads=r.pins.map(t=>ic.lookup[t.toUpperCase().replace('−','-')])
-   if(pads.every(Boolean)&&new Set(pads).size===pads.length)return {count:ic.count,pads,name:ic.name}
+   const pads=r.pins.map(t=>{
+    const name=t.toUpperCase().replace(/[−–]/g,'-').replace(/\s/g,'').replace(/^\//,'')
+    const alias=model.startsWith('INA381')?{'IN+':'INP','IN-':'INN','V+':'VS'}:{INP:'IN+',INN:'IN-',VS:'V+'}
+    return ic.lookup[name]||ic.lookup[name==='VCC'?'VS':alias[name]||name]
+   })
+   if(pads.every(Number.isInteger)&&new Set(pads).size===pads.length)return {count:ic.count,pads,name:ic.name+(pads.length<Object.keys(ic.lookup).length?' · 缺脚待核':'')}
   }
   return {count:Math.max(8,Math.ceil(r.pins.length/2)*2),pads:r.pins.map((_,i)=>i+1),name:'功能转接 · 待核脚序'}
  }
  function valid(p){
   const {count,pads}=p.adapter18||{}
+  if(p.adapter18?.units&&(!Array.isArray(p.adapter18.units)||p.adapter18.units.length!==2||p.type!=='custom'||p.pins.length!==8||count!==8||pads?.join?.(',')!=='1,2,3,4,5,6,7,8'))return false
   return ['custom','npn','pnp'].includes(p.type)&&Number.isInteger(count)&&count>=8&&count<=32&&count%2===0&&
    Array.isArray(pads)&&pads.length===p.pins.length&&new Set(pads).size===pads.length&&pads.every(x=>Number.isInteger(x)&&x>0&&x<=count)
  }
@@ -8085,11 +8215,18 @@ const Assembly18=(()=>{
   for(let i=0;i<p.adapter18.count/2;i++)for(const sign of [-1,1])s+=rect(-w+5+i*16,sign===1?17:-24,6,7,1,'url(#steel)')
   return s+dot(-w+7,11,2.5,'#cfb387')+label(0,2,p.name.slice(0,11),8,'#e0e1d7')
  }
- function build(rows){
+ function build(rows,combine=false,compactCaps=false){
+  if(new Set(rows.map(r=>r.ref)).size!==rows.length)throw Error('位号重复，请修改')
+  if(combine){
+   if(rows.some(r=>r.type==='amp'&&r.nets[2]===r.nets[3]))throw Error('双运放供电短接')
+   rows=pack(rows)
+  }
   let best,error
-  for(const penalty of [0,130,430,1200,2400,-1]){
+  const trials=[0,130,430,1200,2400,-1]
+  if(rows.length<=24)trials.push(-2,-3,-4)
+  for(const penalty of trials){
    try{
-    const x=place(rows,penalty)
+    const x=place(rows,penalty,compactCaps)
     if(!best||x.jumpers<best.jumpers)best=x
     if(x.jumpers===0)break
    }catch(e){error=e}
@@ -8097,7 +8234,7 @@ const Assembly18=(()=>{
   if(!best)throw error
   return best
  }
- function place(rows,penalty){
+ function place(rows,penalty,compactCaps){
   if(!rows.length||rows.length>60)throw Error('单板排布需要 1–60 个器件')
   const q=blank('识图 · 多引脚复核'),nets=new Map(),inside=new Map(),taken=new Set(),blocked=new Set()
   q.breadboard=true;q.benches14=[{kind:'plain',x:0,y:0,cuts:[]}]
@@ -8139,7 +8276,10 @@ const Assembly18=(()=>{
    taken.add(h.group)
    blocked.add(h.name)
   }
-  if(penalty<0)passive.reverse()
+  if(penalty===-1)passive.reverse()
+  if(penalty===-2)passive.sort((a,b)=>Number(b[0].type==='capacitor')-Number(a[0].type==='capacitor'))
+  if(penalty===-3)units.reverse()
+  if(penalty===-4)passive.sort((a,b)=>nets.get(b[1].nets[0]).length-nets.get(a[1].nets[0]).length)
   const width=units.reduce((m,[p])=>m+p.adapter18.count/2+5,0)
   if(width>64)throw Error('转接板超出可用列数')
   let col=32-Math.floor(width/2)
@@ -8169,7 +8309,8 @@ const Assembly18=(()=>{
    const [p,r]=passive.shift(),[a,b]=r.nets
    if(a===b)throw Error(p.id+' 两端意外同网')
    let best,score=Infinity
-   const spans=['capacitor','led'].includes(p.type)?[2]:p.type==='switch'?[4]:p.type==='inductor'?[6]:[6,5,4,7,8,9,10,11,12,1,2,3,13,14]
+   const smallCap=compactCaps&&p.type==='capacitor'&&p.value<=1e-7
+   const spans=smallCap?[1]:['capacitor','led'].includes(p.type)?[2]:p.type==='switch'?[4]:p.type==='inductor'?[6]:[6,5,4,7,8,9,10,11,12,1,2,3,13,14]
    for(const d of spans){
     if(LeadFit.packages[p.type]&&!LeadFit.valid({...p,span17:d}))continue
     for(let i=1;i<=63-d;i++)for(const y of [1,8,3,6,2,7]){
@@ -8177,7 +8318,7 @@ const Assembly18=(()=>{
      if(penalty>2000&&(y===6||y===2&&p.type!=='capacitor'||y===7&&p.type!=='capacitor'))continue
      if(penalty>1000&&p.type==='capacitor'&&(y===1||y===8))continue
      if(blocked.has(l.name)||blocked.has(u.name))continue
-     if(p.type==='capacitor'&&[y-1,y+1].some(v=>[i,i+1,i+2].some(x=>blocked.has(hole(x,v).name))))continue
+     if(p.type==='capacitor'&&[y-1,y+1].some(v=>(d===1?[i,i+1]:[i,i+1,i+2]).some(x=>blocked.has(hole(x,v).name))))continue
      for(const flip of [false,true]){
       const h=flip?u:l,k=flip?l:u
       if(penalty>1000&&y===3)continue
@@ -8193,6 +8334,7 @@ const Assembly18=(()=>{
    if(!best)throw Error(p.id+' 没有足够插孔')
    const {i,y,d,h,k,flip}=best
    p.bb=pos((h.x+k.x)/2,h.y,flip?180:0)
+   if(smallCap)p.smallCap19=true
    if(LeadFit.packages[p.type])p.span17=d
    occupy(a,h,p.id+':0');occupy(b,k,p.id+':1')
    for(let j=i;j<=i+d;j++){
@@ -8273,7 +8415,7 @@ const Assembly18=(()=>{
   }
   return {q,jumpers}
  }
- return {build,adapter,valid,pins,art}
+ return {build,adapter,valid,pins,art,pack}
 })()
 
 </script>
@@ -8281,12 +8423,13 @@ const Assembly18=(()=>{
 // Multi-view detection with a separate extended locator. Never infer the
 // polarity of an ambiguous hand-drawn BJT or the pin order of an unknown IC.
 const Hand18=(()=>{
- function find(im){
+ function find(im,all=false){
   const {w,h,g}=im,clusters=[]
-  for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
-   const data=mx||my?new Uint8Array(w*h):g
-   if(data!==g)for(let y=0;y<h;y++)for(let x=0;x<w;x++)data[y*w+x]=g[(my?h-y-1:y)*w+(mx?w-x-1:x)]
-   for(const r of locatePaper({w,h,g:data},ExtendedNet,-1.2)){
+  for(const transpose of [false,true])for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
+   const data=mx||my||transpose?new Uint8Array(w*h):g
+   if(data!==g)for(let y=0;y<h;y++)for(let x=0;x<w;x++)data[transpose?x*h+y:y*w+x]=g[(my?h-y-1:y)*w+(mx?w-x-1:x)]
+   for(const r of locatePaper({w:transpose?h:w,h:transpose?w:h,g:data},ExtendedNet,-1.35)){
+    if(transpose)[r.x,r.y,r.w,r.h]=[r.y,r.x,r.h,r.w]
     if(mx)r.x=w-r.x-r.w
     if(my)r.y=h-r.y-r.h
     const u=r.x+r.w/2,v=r.y+r.h/2
@@ -8303,7 +8446,7 @@ const Hand18=(()=>{
   for(const {boxes} of clusters){
    const mean=k=>Math.round(boxes.reduce((n,b)=>n+b[k],0)/boxes.length)
    const x=mean('x'),y=mean('y'),b={x,y,w:Math.min(w-x,mean('w')),h:Math.min(h-y,mean('h'))}
-   if(boxes.length<2&&boxes[0].score<.6)continue
+   if(boxes.length<3&&Math.max(...boxes.map(t=>t.score))<.4)continue
    const pred=Paper.predict(Paper.sample(im,b))
    if(pred.type==='other')continue
    const overlap=result.findIndex(a=>{
@@ -8322,7 +8465,7 @@ const Hand18=(()=>{
    }
    result.push({...b,type:pred.type,axis:b.w>b.h?'x':'y',votes:boxes.length,margin:pred.margin})
   }
-  return result.sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
+  return result.filter(t=>(t.votes>=3||t.margin>1.6)&&(all||t.votes>=6||t.margin>2)).sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
  }
  // Find separated contact runs around the symbol. Keep coordinates in the
  // same image as the masks so that a redraw never shifts the contacts.
@@ -8347,7 +8490,7 @@ const Hand18=(()=>{
   return pts
  }
  function read(im){
-  const parts=find(im),count={}
+  const parts=find(im,true),count={}
   for(const b of parts){
    const t=b.type,k=({chip:'U',bjt:'Q',amp:'U',ground:'G'})[t]||meta[t]?.[1]||'X'
    b.ref=k+(count[k]=(count[k]||0)+1);b.model=''
@@ -8367,7 +8510,8 @@ const Hand18=(()=>{
    b.nets=b.pins.map((_,j)=>table[i][j]||'')
    b.x+=b.w/2;b.y+=b.h/2
   })
-  return {parts,warnings:['手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
+  const weak=parts.filter(b=>b.votes<6&&b.margin<=2)
+  return {parts:parts.filter(b=>!weak.includes(b)),weak,warnings:['手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
  }
  function open(c,opt={}){
   const data=read(Paper.grayscale(c))
@@ -8381,7 +8525,8 @@ const Hand18=(()=>{
 function review18(source,data,opt={}){
  const rows=data.parts
  modal('原图对照　/　多引脚网络与排板',`<div id="panel10" class="instrument"><div id="tool11">
- <div class="buttons13"><button id="alt18">返回图像识别</button><button id="prev18">上一页</button><span id="page18"></span><button id="next18">下一页</button><button id="frame18">整页 / 电路</button><button id="more18">补器件</button><button id="audit18">检查网络</button></div>
+ <div class="buttons13"><button id="alt18">返回图像识别</button><button id="prev18">上一页</button><span id="page18"></span><button id="next18">下一页</button><button id="frame18">整页 / 电路</button><button id="weak19" hidden></button><button id="more18">补器件</button><button id="region19" hidden>框选电路</button><button id="audit18">检查网络</button></div>
+ <div class="package19"><label><input type="checkbox" id="pair19"> 同型号共电源双运放合片</label>　<label><input type="checkbox" id="cap19"> ≤100 nF 采用 2.54 mm 脚距陶瓷电容</label></div>
  <div class="compare18"><canvas id="source18"></canvas><div id="rows18"></div></div>
  <div id="findings18" role="status"></div>
  <small>端点同名即连接。输入源默认 0，数值用 SI 基本单位。运放使用通用单极点模型。功能转接仅表示逻辑端点，实物需核脚序、供电、空闲通道及外接负载。</small>
@@ -8394,13 +8539,50 @@ function review18(source,data,opt={}){
   const all=rows.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y))
   x0=crop&&all.length?Math.max(0,Math.floor(Math.min(...all.map(r=>r.x-r.w/2))*scale)-80):0
   y0=crop&&all.length?Math.max(0,Math.floor(Math.min(...all.map(r=>r.y-r.h/2))*scale)-90):0
-  canvas.width=crop&&all.length?Math.max(1,Math.min(source.width,Math.ceil(Math.max(...all.map(r=>r.x+r.w/2))*scale)+115)-x0):source.width
+  canvas.width=crop&&all.length?Math.max(1,Math.min(source.width,Math.ceil(Math.max(...all.map(r=>r.x+r.w/2))*scale)+169)-x0):source.width
   canvas.height=crop&&all.length?Math.max(1,Math.min(source.height,Math.ceil(Math.max(...all.map(r=>r.y+r.h/2))*scale)+90)-y0):source.height
   overlay(-1)
  }
  $('#frame18').onclick=()=>{crop=!crop;frame()}
  frame()
  $('#alt18').onclick=opt.back
+ if(opt.vector){
+  const button=$('#region19')
+  let active=false,start=null
+  button.hidden=false
+  button.onclick=()=>{
+   active=!active;start=null;crop=!active;frame()
+   button.textContent=active?'取消框选':'框选电路'
+   canvas.style.cursor=active?'crosshair':''
+   canvas.style.touchAction=active?'none':'auto'
+   if(active)notice.textContent='在左侧原图拖框，松开后重新识别所选区域'
+   else audit()
+  }
+  const coord=e=>{
+   const b=canvas.getBoundingClientRect(),z=Math.min(b.width/canvas.width,b.height/canvas.height)
+   return [(e.clientX-b.left-b.width/2)/z+canvas.width/2,(e.clientY-b.top-b.height/2)/z+canvas.height/2]
+  }
+  canvas.onpointerdown=e=>{
+   if(!active)return
+   start=coord(e);canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove=e=>{
+   if(!start)return
+   overlay(-1);const [x,y]=coord(e)
+   ctx.strokeStyle='#b74812';ctx.lineWidth=4;ctx.strokeRect(...start,x-start[0],y-start[1])
+  }
+  canvas.onpointercancel=()=>{start=null;overlay(-1)}
+  canvas.onpointerup=e=>{
+   if(!start)return
+   const [a,b]=start,[x,y]=coord(e);start=null;overlay(-1)
+   const inBox=(u,v)=>u*scale>=Math.min(a,x)&&u*scale<=Math.max(a,x)&&v*scale>=Math.min(b,y)&&v*scale<=Math.max(b,y)
+   const v=opt.vector
+   const res=Vector18.analyze({...v,region19:true,words:v.words.filter(t=>inBox(t.x,t.y)),paths:v.paths.filter(t=>[...t.lines,...t.curves].flat().every(p=>inBox(...p)))})
+   if(!res.parts.length){notice.textContent='未找到可读器件，请扩大选区或改用图像识别';return}
+   if(!confirm('选区识别出 '+res.parts.length+' 个候选，替换当前复核表？'))return
+   review18(source,res,opt)
+  }
+ }
  $('#prev18').hidden=!(opt.num>1);$('#next18').hidden=!(opt.num<opt.pages)
  $('#prev18').onclick=()=>opt.go(opt.num-1);$('#next18').onclick=()=>opt.go(opt.num+1)
  $('#page18').textContent=opt.pages?opt.num+' / '+opt.pages:'手绘复核'
@@ -8417,6 +8599,15 @@ function review18(source,data,opt={}){
  }
  function audit(){
   const alerts=data.warnings.slice(),groups=new Map()
+  for(const r of rows)delete r.channel19
+  if($('#pair19').checked){
+   try{
+    const combined=Assembly18.pack(rows).filter(r=>r.dual19)
+    for(const t of combined)t.dual19.forEach((ref,index)=>{rows.find(r=>r.ref===ref).channel19=index?'B':'A'})
+    alerts.unshift(combined.length?combined.map(t=>t.dual19[0]+' → A，'+t.dual19[1]+' → B · 4 脚负电源，8 脚正电源').join(' / '):'未找到可合片的双运放')
+   }catch(e){alerts.unshift(e.message)}
+  }
+  for(const el of list.children)el.updateMap?.()
   for(const r of rows){
    if(r.type==='amp'&&(r.nets[2]===r.nets[3]||r.nets[0]===r.nets[1]))alerts.push(r.ref+' 供电或输入短接')
    if(!r.nets.length||r.nets.some(n=>!n))alerts.push(r.ref+' 缺端点')
@@ -8434,8 +8625,9 @@ function review18(source,data,opt={}){
   list.replaceChildren();overlay(-1)
   rows.forEach((r,i)=>{
    const div=document.createElement('div');div.className='fitrow17'
+   if(r.weak19){const badge=document.createElement('small');badge.textContent='低置信 · 请核实';div.append(badge)}
    const sel=document.createElement('select')
-   const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
+   const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',current:'恒流源 A',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
    for(const [type,name] of Object.entries(kinds))sel.add(new Option(name,type,false,type===r.type))
    let updatePins=()=>{}
    const field=(title,value,fn,wide=false)=>{
@@ -8458,10 +8650,10 @@ function review18(source,data,opt={}){
    if(['amp','ic','npn','pnp'].includes(r.type)){
     const small=document.createElement('small')
     updatePins=()=>{
-    const pinout=Assembly18.adapter(r)
+    const pinout=r.channel19==='B'?{name:'SOIC-8 → DIP · B',pads:[5,6,4,8,7]}:Assembly18.adapter(r)
     small.textContent=pinout.name+' · '+pinout.pads.map((n,k)=>r.pins[k]+' → '+n).join('  ')
     }
-    updatePins();div.append(small)
+    div.updateMap=updatePins;updatePins();div.append(small)
    }
    const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{rows.splice(i,1);render()};div.append(del)
    if(r.type==='ic'){
@@ -8477,17 +8669,26 @@ function review18(source,data,opt={}){
   })
   audit()
  }
+ if(data.weak?.length){
+  const weak=$('#weak19')
+  weak.hidden=false;weak.textContent='补看低置信候选 '+data.weak.length
+  weak.onclick=()=>{
+   for(const r of data.weak){r.weak19=true;rows.push(r)}
+   weak.hidden=true;render();list.scrollTop=list.scrollHeight
+  }
+ }
  $('#more18').onclick=()=>{
   if(rows.length>=60)return
   rows.push({type:'resistor',ref:'RX'+(rows.length+1),value:'',model:'',x:50+rows.length*5,y:100,w:12,h:4,pins:['1','2'],nets:['','']})
   render();list.scrollTop=list.scrollHeight
  }
+ $('#pair19').onchange=audit
  $('#audit18').onclick=audit
  $('#make18').onclick=()=>{
   try{
    if(rows.some(r=>r.type==='amp'&&r.nets[2]===r.nets[3]))throw Error('运放正负电源同网，请先改正')
    if(rows.some(r=>r.type==='bjt'))throw Error('请先确认三极管极性')
-   const {q,jumpers}=Assembly18.build(rows)
+   const {q,jumpers}=Assembly18.build(rows,$('#pair19').checked,$('#cap19').checked)
    replace(q);changeView('bb');$('#modal').close()
    show('待核对工程 · 板内跳线 '+jumpers+' 根 · 检查器查看引脚')
   }catch(e){notice.textContent=e.message}
@@ -9991,6 +10192,15 @@ const Signals=(()=>{
    rails.set(a===ref?b:a,a===ref?-p.value:p.value)
   }
   for(const p of parts)if(p!==src){
+   if(p.adapter18?.units?.length===2&&p.type==='custom'&&p.pins.length===8){
+    const lo=rails.get(node(p,3)),hi=rails.get(node(p,7))
+    if(!(hi>lo))fail(p.id+' 请核对双运放 4、8 脚电源。')
+    for(const [plus,minus,out] of [[2,1,0],[4,5,6]]){
+     const unit={...p,opamp:{gain:1e5,gbw:1e6}}
+     aux.push({p:unit,i:idx(node(p,out)),j:idx(ref),a:idx(node(p,plus)),b:idx(node(p,minus)),last:0,lo,hi})
+    }
+    continue
+   }
    if(p.opamp||p.type==='vcvs'||p.type==='battery'){
     const pins=p.pins.map((_,i)=>node(p,i)),op=p.opamp
     if(op&&!(rails.get(pins[3])>rails.get(pins[2])))fail(p.id+' 的 VS+ 和 VS− 应连接到已知的直流电源轨或参考端。')

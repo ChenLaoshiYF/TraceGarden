@@ -172,6 +172,7 @@ function validate(q){
   if(p.names13!==undefined&&(!Array.isArray(p.names13)||p.names13.length!==p.pins.length||!p.names13.every(s=>typeof s==='string'&&s.length<=40)))fail('跨页网名')
   if(['sourceFont13','font13'].some(k=>p[k]!==undefined&&(p.type!=='note'||!Lettering.valid(p[k]))))fail('注释字体')
   if(p.adapter18!==undefined&&!Assembly18.valid(p))fail('转接脚序')
+  if(p.smallCap19!==undefined&&(p.smallCap19!==true||p.type!=='capacitor'||p.pins.length!==2||p.span17!==undefined))fail('电容脚距设置无效')
   if(p.span17!==undefined&&!LeadFit.valid(p))fail('引线跨距超出封装限制')
   if(p.datum12!==undefined)Datum.validate(p)
   if(p.room11!==undefined)Room.verifyPart(p)

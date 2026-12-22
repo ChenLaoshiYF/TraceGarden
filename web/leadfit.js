@@ -6,12 +6,13 @@ const LeadFit=(()=>{
   const [body,max,reserve]=packages[p.type],length=p.lead17??max
   if(!Number.isFinite(length)||length>max||length<=reserve)return false
   const span=p.span17*2.54
-  return p.span17<=2?p.type==='resistor'&&length>=reserve+body+span:span>=body+3&&span<=body+2*(length-reserve)
+  if(p.type==='resistor'&&p.span17<=3)return length>=reserve+body+span
+  return span>=body+3&&span<=body+2*(length-reserve)
  }
  function art(p){
   const d=p.span17*8,diode=p.type==='diode'
   const lead=path('M-'+d+' 0H'+d,'#636970',3.7)+path('M-'+d+' -.6H'+d,'#e5e9e9',1.7)
-  if(p.span17<=2)return lead+dot(-d,0,7.7,'#695640')+dot(-d,0,6.9,'url(#ceramic)')+dot(-d,0,5,bands(p.value)[0]||'#885b25')+dot(-d,0,3.6,'url(#ceramic)')+path('M-'+d+' 0Q0 -5 '+d+' 0','#9da3a6',2.7)
+  if(!diode&&p.span17<=3)return lead+dot(-d,0,7.7,'#695640')+dot(-d,0,6.9,'url(#ceramic)')+dot(-d,0,5,bands(p.value)[0]||'#885b25')+dot(-d,0,3.6,'url(#ceramic)')+path('M-'+d+' 0Q0 -5 '+d+' 0','#9da3a6',2.7)
   if(diode)return lead+rect(-12,-5.8,24,11.6,2,'#ac431f')+rect(6,-5.8,4,11.6,1,'#302625')+rect(-11,-4,22,2,1,'#ffffff80')
   return lead+rect(-20,-7.5,40,15,5,'url(#ceramic)')+bands(p.value).map((v,i)=>rect(-14+i*6.8,-7.5,3.2,15,.5,v)).join('')+rect(-17,-5,34,2,1,'#ffffff66')
  }

@@ -109,8 +109,8 @@ const Benches=(()=>{
   if(q.breadboard)for(const p of q.parts){
    if(accessory(p)||p.type==="junction")continue
    const {x,y,r}=p.bb,rot=r%180!==0
-   const size=p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
-   const height=p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
+   const size=p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
+   const height=p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
    const L=rot?height:size,H=rot?size:height
    for(let u=-L;u<=L;u+=1){
     if(u%8)continue

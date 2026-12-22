@@ -1,23 +1,52 @@
 // Multi-pin breakout and strip-aware routing. Unknown packages are functional adapters.
 const Assembly18=(()=>{
+ const dualModels=['TLV9062','TLV9002','OPA2991','TLV9102']
+ const normalized=r=>String(r.model||'').toUpperCase().replace(/\s/g,'')
+ function pack(rows){
+  const used=new Set(),result=[]
+  for(const a of rows){
+   if(used.has(a))continue
+   const model=normalized(a)
+   if(a.type!=='amp'||!dualModels.includes(model)){result.push(a);continue}
+   const b=rows.find(t=>t!==a&&t.type==='amp'&&!used.has(t)&&normalized(t)===model&&
+    t.nets[2]===a.nets[2]&&t.nets[3]===a.nets[3]&&t.nets[4]!==a.nets[4])
+   if(!b){result.push(a);continue}
+   if(a.nets.length!==5||b.nets.length!==5||a.ref===b.ref||!a.ref||!b.ref)throw Error('请检查双运放位号和端点')
+   used.add(a);used.add(b)
+   const [u,v]=/B$/i.test(a.ref)||/A$/i.test(b.ref)?[b,a]:[a,b]
+   result.push({...u,type:'ic',model,ref:u.ref+'_'+v.ref,dual19:[u.ref,v.ref],
+    pins:['OUT A','IN− A','IN+ A','VS−','IN+ B','IN− B','OUT B','VS+'],
+    nets:[u.nets[4],u.nets[1],u.nets[0],u.nets[2],v.nets[0],v.nets[1],v.nets[4],u.nets[3]]})
+  }
+  return result
+ }
  function adapter(r){
   const model=r.model.toUpperCase().replace(/\s/g,'')
+  if(r.dual19&&dualModels.includes(model))return {count:8,pads:[1,2,3,4,5,6,7,8],name:'SOIC-8 → DIP · A+B',units:r.dual19}
   if(r.type==='amp'){
-   if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:['TLV9062','TLV9002'].includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
+   if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:dualModels.includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
    if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=/^INA381A\d$/.test(model)?{count:10,name:'INA381 · 10 引脚直序转接',lookup:{INP:1,VS:2,ALERT:3,RESET:4,GND:5,CMPREF:7,CMPIN:8,OUT:9,INN:10}}:
+  const ic=/^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
+   /^INA185A[1-4]$/.test(model)?{count:8,name:'INA185 · DRL 直序转接 1–6',lookup:{OUT:1,GND:2,'IN+':3,'IN-':4,REF:5,VS:6}}:
+   /^INA190A[1-5]$/.test(model)?{count:8,name:'INA190 · DDF 直序转接',lookup:{VS:1,ENABLE:2,REF:3,GND:4,OUT:5,'IN+':7,'IN-':8}}:
+   /^INA381A\d$/.test(model)?{count:10,name:'INA381 · 10 引脚直序转接',lookup:{INP:1,VS:2,ALERT:3,RESET:4,GND:5,CMPREF:7,CMPIN:8,OUT:9,INN:10}}:
    /^INA214[ABC]?$/.test(model)?{count:8,name:'INA214 · DCK 直序转接 1–6',lookup:{REF:1,GND:2,'V+':3,'IN+':4,'IN-':5,OUT:6}}:null
   if(ic){
-   const pads=r.pins.map(t=>ic.lookup[t.toUpperCase().replace('−','-')])
-   if(pads.every(Boolean)&&new Set(pads).size===pads.length)return {count:ic.count,pads,name:ic.name}
+   const pads=r.pins.map(t=>{
+    const name=t.toUpperCase().replace(/[−–]/g,'-').replace(/\s/g,'').replace(/^\//,'')
+    const alias=model.startsWith('INA381')?{'IN+':'INP','IN-':'INN','V+':'VS'}:{INP:'IN+',INN:'IN-',VS:'V+'}
+    return ic.lookup[name]||ic.lookup[name==='VCC'?'VS':alias[name]||name]
+   })
+   if(pads.every(Number.isInteger)&&new Set(pads).size===pads.length)return {count:ic.count,pads,name:ic.name+(pads.length<Object.keys(ic.lookup).length?' · 缺脚待核':'')}
   }
   return {count:Math.max(8,Math.ceil(r.pins.length/2)*2),pads:r.pins.map((_,i)=>i+1),name:'功能转接 · 待核脚序'}
  }
  function valid(p){
   const {count,pads}=p.adapter18||{}
+  if(p.adapter18?.units&&(!Array.isArray(p.adapter18.units)||p.adapter18.units.length!==2||p.type!=='custom'||p.pins.length!==8||count!==8||pads?.join?.(',')!=='1,2,3,4,5,6,7,8'))return false
   return ['custom','npn','pnp'].includes(p.type)&&Number.isInteger(count)&&count>=8&&count<=32&&count%2===0&&
    Array.isArray(pads)&&pads.length===p.pins.length&&new Set(pads).size===pads.length&&pads.every(x=>Number.isInteger(x)&&x>0&&x<=count)
  }
@@ -31,11 +60,18 @@ const Assembly18=(()=>{
   for(let i=0;i<p.adapter18.count/2;i++)for(const sign of [-1,1])s+=rect(-w+5+i*16,sign===1?17:-24,6,7,1,'url(#steel)')
   return s+dot(-w+7,11,2.5,'#cfb387')+label(0,2,p.name.slice(0,11),8,'#e0e1d7')
  }
- function build(rows){
+ function build(rows,combine=false,compactCaps=false){
+  if(new Set(rows.map(r=>r.ref)).size!==rows.length)throw Error('位号重复，请修改')
+  if(combine){
+   if(rows.some(r=>r.type==='amp'&&r.nets[2]===r.nets[3]))throw Error('双运放供电短接')
+   rows=pack(rows)
+  }
   let best,error
-  for(const penalty of [0,130,430,1200,2400,-1]){
+  const trials=[0,130,430,1200,2400,-1]
+  if(rows.length<=24)trials.push(-2,-3,-4)
+  for(const penalty of trials){
    try{
-    const x=place(rows,penalty)
+    const x=place(rows,penalty,compactCaps)
     if(!best||x.jumpers<best.jumpers)best=x
     if(x.jumpers===0)break
    }catch(e){error=e}
@@ -43,7 +79,7 @@ const Assembly18=(()=>{
   if(!best)throw error
   return best
  }
- function place(rows,penalty){
+ function place(rows,penalty,compactCaps){
   if(!rows.length||rows.length>60)throw Error('单板排布需要 1–60 个器件')
   const q=blank('识图 · 多引脚复核'),nets=new Map(),inside=new Map(),taken=new Set(),blocked=new Set()
   q.breadboard=true;q.benches14=[{kind:'plain',x:0,y:0,cuts:[]}]
@@ -85,7 +121,10 @@ const Assembly18=(()=>{
    taken.add(h.group)
    blocked.add(h.name)
   }
-  if(penalty<0)passive.reverse()
+  if(penalty===-1)passive.reverse()
+  if(penalty===-2)passive.sort((a,b)=>Number(b[0].type==='capacitor')-Number(a[0].type==='capacitor'))
+  if(penalty===-3)units.reverse()
+  if(penalty===-4)passive.sort((a,b)=>nets.get(b[1].nets[0]).length-nets.get(a[1].nets[0]).length)
   const width=units.reduce((m,[p])=>m+p.adapter18.count/2+5,0)
   if(width>64)throw Error('转接板超出可用列数')
   let col=32-Math.floor(width/2)
@@ -115,7 +154,8 @@ const Assembly18=(()=>{
    const [p,r]=passive.shift(),[a,b]=r.nets
    if(a===b)throw Error(p.id+' 两端意外同网')
    let best,score=Infinity
-   const spans=['capacitor','led'].includes(p.type)?[2]:p.type==='switch'?[4]:p.type==='inductor'?[6]:[6,5,4,7,8,9,10,11,12,1,2,3,13,14]
+   const smallCap=compactCaps&&p.type==='capacitor'&&p.value<=1e-7
+   const spans=smallCap?[1]:['capacitor','led'].includes(p.type)?[2]:p.type==='switch'?[4]:p.type==='inductor'?[6]:[6,5,4,7,8,9,10,11,12,1,2,3,13,14]
    for(const d of spans){
     if(LeadFit.packages[p.type]&&!LeadFit.valid({...p,span17:d}))continue
     for(let i=1;i<=63-d;i++)for(const y of [1,8,3,6,2,7]){
@@ -123,7 +163,7 @@ const Assembly18=(()=>{
      if(penalty>2000&&(y===6||y===2&&p.type!=='capacitor'||y===7&&p.type!=='capacitor'))continue
      if(penalty>1000&&p.type==='capacitor'&&(y===1||y===8))continue
      if(blocked.has(l.name)||blocked.has(u.name))continue
-     if(p.type==='capacitor'&&[y-1,y+1].some(v=>[i,i+1,i+2].some(x=>blocked.has(hole(x,v).name))))continue
+     if(p.type==='capacitor'&&[y-1,y+1].some(v=>(d===1?[i,i+1]:[i,i+1,i+2]).some(x=>blocked.has(hole(x,v).name))))continue
      for(const flip of [false,true]){
       const h=flip?u:l,k=flip?l:u
       if(penalty>1000&&y===3)continue
@@ -139,6 +179,7 @@ const Assembly18=(()=>{
    if(!best)throw Error(p.id+' 没有足够插孔')
    const {i,y,d,h,k,flip}=best
    p.bb=pos((h.x+k.x)/2,h.y,flip?180:0)
+   if(smallCap)p.smallCap19=true
    if(LeadFit.packages[p.type])p.span17=d
    occupy(a,h,p.id+':0');occupy(b,k,p.id+':1')
    for(let j=i;j<=i+d;j++){
@@ -219,5 +260,5 @@ const Assembly18=(()=>{
   }
   return {q,jumpers}
  }
- return {build,adapter,valid,pins,art}
+ return {build,adapter,valid,pins,art,pack}
 })()

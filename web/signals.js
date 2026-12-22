@@ -109,6 +109,15 @@ const Signals=(()=>{
    rails.set(a===ref?b:a,a===ref?-p.value:p.value)
   }
   for(const p of parts)if(p!==src){
+   if(p.adapter18?.units?.length===2&&p.type==='custom'&&p.pins.length===8){
+    const lo=rails.get(node(p,3)),hi=rails.get(node(p,7))
+    if(!(hi>lo))fail(p.id+' 请核对双运放 4、8 脚电源。')
+    for(const [plus,minus,out] of [[2,1,0],[4,5,6]]){
+     const unit={...p,opamp:{gain:1e5,gbw:1e6}}
+     aux.push({p:unit,i:idx(node(p,out)),j:idx(ref),a:idx(node(p,plus)),b:idx(node(p,minus)),last:0,lo,hi})
+    }
+    continue
+   }
    if(p.opamp||p.type==='vcvs'||p.type==='battery'){
     const pins=p.pins.map((_,i)=>node(p,i)),op=p.opamp
     if(op&&!(rails.get(pins[3])>rails.get(pins[2])))fail(p.id+' 的 VS+ 和 VS− 应连接到已知的直流电源轨或参考端。')

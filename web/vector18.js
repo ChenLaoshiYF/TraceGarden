@@ -65,7 +65,7 @@ const Vector18=(()=>{
   const words=v.words,notes=words.find(w=>/Design Notes|^Notes$/i.test(w.s)&&w.y>315)
   const desc=words.find(w=>/Design Description|^Description$/i.test(w.s)&&w.y>140)
   const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
-  const inside=o=>o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
+  const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
   for(const t of text.filter(t=>t.s==='V')){
    const f=text.find(a=>/^(CC|EE|dd|ss|ref|pu|s|cm)$/i.test(a.s)&&a.x>t.x&&a.x-t.x<t.h*1.6&&Math.abs(a.y-t.y)<t.h*.6)
@@ -74,9 +74,10 @@ const Vector18=(()=>{
    t.s+=f.s+(val?' '+val.s:'')
   }
   for(const t of text){
-   const a=t.s.match(/^([RCULDQT]\d+[a-zA-Z]?|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
+   if(/^BATT\s+[-+.0-9]/i.test(t.s))t.s=t.s.replace(/^BATT/i,"Vbatt")
+   const a=t.s.match(/^((?:SD|[RCULDQT])\d+[a-zA-Z]?|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
    if(!a||t.s.length>35)continue
-   const ref=a[1],family=ref[0]
+   const ref=a[1],family=ref.startsWith('SD')?'D':ref[0]
    let raw=a[2].trim()
    if(!raw&&family!=='V'){
     const b=closest(text.filter(z=>z!==t&&Math.abs(z.y-t.y)<t.h*1.4&&Math.abs(z.x-t.x)<t.h*6&&
@@ -100,6 +101,21 @@ const Vector18=(()=>{
     continue
    }
    if(!ls.length||p.curves.length)continue
+   if(ls.length===4&&near(ls[0][0],ls[3][1],.35)&&Math.min(bb.w,bb.h)<1&&ls.every(l=>vertical(l)||horizontal(l))){
+    if(!p.fill&&bb.w>2)lines.push([[bb.l,bb.y],[bb.r,bb.y]])
+    continue
+   }
+   if(ls.length===4&&near(ls[0][0],ls[3][1],.3)&&Math.min(bb.w,bb.h)>2&&ls.every(l=>vertical(l)||horizontal(l))){
+    const sensor=text.find(t=>/^(NTC|PTC)$/i.test(t.s)&&dist(point(t),point(bb))<Math.max(bb.w,bb.h)*1.85)
+    if(sensor&&Math.max(bb.w,bb.h)>Math.min(bb.w,bb.h)*1.8){
+     if(!parts.some(p=>near(point(p),point(bb)))){
+      const ports=bb.h>bb.w?[[bb.x,bb.t],[bb.x,bb.b]]:[[bb.l,bb.y],[bb.r,bb.y]]
+      parts.push({...bb,ref:'RT'+(1+parts.length),type:'resistor',model:sensor.s,value:'',ports,pins:['1','2']})
+      warnings.push(sensor.s+' 请填写工作温度下的实测阻值')
+     }
+     continue
+    }
+   }
    if(ls.length===3&&near(ls[0][0],ls[2][1],.35)&&bb.w>3&&bb.h>3){
     const side=ls.find(l=>vertical(l)||horizontal(l))
     if(side&&ls.filter(l=>!vertical(l)&&!horizontal(l)).length===2){
@@ -145,7 +161,7 @@ const Vector18=(()=>{
    if(chain.length<6||chain.length>24)continue
    const b=box(chain.flat()),hor=b.w>b.h
    if(Math.max(b.w,b.h)<2*Math.min(b.w,b.h)||Math.min(b.w,b.h)<1.5)continue
-   const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)
+   const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)||bind('R',b,Math.max(30,b.w,b.h)*1.15)
    const ports=hor?[[b.l,b.y],[b.r,b.y]]:[[b.x,b.t],[b.x,b.b]]
    add('resistor',t,b,ports,['1','2'],num(t?.raw))
   }
@@ -156,12 +172,32 @@ const Vector18=(()=>{
   const grounds=[],taps=[],excluded=new Set()
   for(const a of bars){
    const x=center(a),n=length(a),hor=horizontal(a)
-   if(!touched(x,hor))continue
+   if(!touched(x,hor)||excluded.has(a))continue
+   // Double-cell batteries: two long plates, intervening short plates,
+   // and an actual lead after the last plate. Ignore decorative paths.
+   if(hor&&n>=4&&n<26){
+    const mate=bars.find(l=>l!==a&&horizontal(l)&&Math.abs(center(l)[0]-x[0])<.34&&
+     Math.abs(length(l)/n-1)<.065&&Math.abs(dist(center(l),x)/n-.48)<.11&&!excluded.has(l))
+    if(mate){
+     const delta=center(mate)[1]-x[1],end=[x[0],x[1]+1.5*delta]
+     const short=bars.some(l=>horizontal(l)&&Math.abs(length(l)/n-.61)<.15&&dist(center(l),[x[0],x[1]+delta/2])<.68)
+     if(short&&touched(end,true)&&!lines.some(l=>vertical(l)&&on(x,l,.18)&&on(end,l,.18))){
+      const bb=box([...a,...mate]),tag=bind('V',bb,n*3.7)
+      const name=closest(text.filter(t=>/^V(?:cm|i[0-9]*|in|ac)$/i.test(t.s)),t=>dist(point(t),point(bb)))
+      if(tag||name&&dist(point(name),point(bb))<n*2.65){
+       if(tag)add('battery',tag,bb,[x,end],['+','−'],num(tag.raw))
+       else add('input',{ref:name.s},bb,[x,end],['+','−'],'',name.s)
+       excluded.add(a);excluded.add(mate)
+       continue
+      }
+     }
+    }
+   }
    for(const b of bars){
-    if(b===a||horizontal(b)!==hor)continue
+    if(b===a||excluded.has(a)||horizontal(b)!==hor)continue
     const y=center(b),d=dist(x,y)/n
     if(d<.14||d>.85||Math.abs(x[hor?0:1]-y[hor?0:1])>Math.max(.28,n*.083))continue
-    if(hor&&(Math.abs(length(b)/n-.5)<.06||Math.abs(length(b)/n-2/3)<.04&&bars.some(k=>horizontal(k)&&Math.abs(center(k)[0]-x[0])<.3&&Math.abs(Math.abs(center(k)[1]-x[1])-n*.5)<.6&&Math.abs(length(k)/n-1/3)<.05))&&Math.abs(d-.25)<.08){
+    if(hor&&(Math.abs(length(b)/n-.5)<.095||Math.abs(length(b)/n-2/3)<.04&&bars.some(k=>horizontal(k)&&Math.abs(center(k)[0]-x[0])<.3&&Math.abs(Math.abs(center(k)[1]-x[1])-n*.5)<.6&&Math.abs(length(k)/n-1/3)<.05))&&Math.abs(d-.25)<.08){
      grounds.push(x);excluded.add(a);excluded.add(b)
     }
     if(Math.abs(length(b)/n-1)>.06||excluded.has(b)||excluded.has(a))continue
@@ -170,9 +206,10 @@ const Vector18=(()=>{
      const t=bind('C',bb,n*2.7)
      if(!t)continue
      add('capacitor',t,bb,ports,['1','2'],num(t.raw))
-    }else if(d<.49&&hor){
+    }else if(d<.535&&hor){
      const end=[x[0],x[1]+Math.sign(y[1]-x[1])*n*.68]
      if(!touched(end,true))continue
+     if(parts.some(t=>['input','battery'].includes(t.type)&&dist(point(t),point(bb))<n*.65))continue
      const tag=bind('V',bb,n*3.7)
      if(!tag){
       const name=closest(text.filter(t=>/^V[a-zA-Z0-9_]+$/.test(t.s)),t=>dist(point(t),point(bb)))
@@ -204,11 +241,12 @@ const Vector18=(()=>{
      if(!near(p,q))lines.push([p,q])
     }
    }
-   add('diode',t,b,[a,k],['A','K'],'0.7',t.raw)
-   warnings.push(t.ref+' 正向压降暂取 0.7 V')
+   add('diode',t,b,[a,k],['A','K'],t.ref.startsWith('SD')?'0.3':'0.7',t.raw)
+   warnings.push(t.ref+' 正向压降暂取 '+parts.at(-1).value+' V')
    const i=tri.findIndex(t=>near(point(t),point(b)))
    if(i>=0)tri.splice(i,1)
   }
+  const ammeters=[]
   for(const b of round){
    let ports=[[b.x,b.t],[b.x,b.b]]
    if(!ports.every(p=>touched(p,true))){
@@ -216,17 +254,30 @@ const Vector18=(()=>{
     if(!ports.every(p=>touched(p,false)))continue
    }
    const name=closest(text.filter(t=>/^[VI][a-z0-9_]*$/i.test(t.s)),z=>dist(point(z),point(b)))
+   const dc=closest(text.filter(t=>/^I[a-zA-Z_0-9]*\s+\d/i.test(t.s)),t=>dist(point(t),point(b)))
    const tag=name&&dist(point(name),point(b))<b.w*2?{ref:name.s}:null
-   if(name&&/^[VA]$/.test(name.s)&&dist(point(name),point(b))<b.w*.4){
-    warnings.push('检测到表计 '+name.s+'，请单独核对测量端子')
+   const meter=text.find(t=>/^[VA]$/.test(t.s)&&dist(point(t),point(b))<b.w*.33)
+   if(meter){
+    if(meter.s==='A')ammeters.push(ports)
+    warnings.push(meter.s==='A'?'串联电流表按理想短接处理，需另接仪表':'检测到电压表，需另接测量端子')
     continue
    }
    const arrow=junctions.find(t=>near(point(t),point(b),b.w*.23)&&t.w<b.w*.7&&t.h<b.h*.7&&t.tip)
+   if(!arrow&&tag&&/^I$/i.test(tag.ref)&&text.some(t=>/^V$/.test(t.s)&&dist(point(t),point(b))<b.w*1.7))tag.ref='Vin'
+   if(dc&&dist(point(dc),point(b))<b.w*2.25){
+    const [ref,...v]=dc.s.split(/\s+/)
+    if(num(v.join(''))){
+     if(arrow&&dist(ports[0],arrow.tip)<dist(ports[1],arrow.tip))ports.reverse()
+     add('current',{ref},b,ports,['+','−'],num(v.join('')))
+     continue
+    }
+   }
    if(arrow){
     if(dist(ports[0],arrow.tip)<dist(ports[1],arrow.tip))ports.reverse()
     if(!tag||!/^I/i.test(tag.ref)){add('input',{ref:'Iin'},b,ports,['+','−'],'','电流输入');continue}
    }
-   add('input',tag,b,ports,['+','−'],'',tag?.ref||'输入')
+   const voltageTag=tag||{ref:'Vin'}
+   add('input',voltageTag,b,ports,['+','−'],'',voltageTag.ref)
   }
   for(const b of tri){
    let t=bind('U',b,b.h*2.7)
@@ -237,22 +288,30 @@ const Vector18=(()=>{
    const base=b.ls.find(vertical)[0][0],tip=base===b.l?b.r:b.l
    const signs=text.filter(t=>/^[-+−]$/.test(t.s)&&Math.abs(t.x-base)<b.w*.26&&Math.abs(t.y-b.y)<b.h*.49)
    const minus=signs.find(t=>t.s!=='+'),plus=signs.find(t=>t.s==='+')
-   if(!minus&&!plus)warnings.push((t?.ref||'运放')+' 缺输入极性')
+   if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
    if(!positiveTop)inputs.reverse()
    const offset=base+(tip-base)/3
    const stubs=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-offset)<b.w*.23&&
     l.some(p=>Math.abs(p[1]-b.t)<.5)&&lines.some(u=>vertical(u)&&Math.abs(u[0][0]-l[0][0])<.25&&u.some(p=>Math.abs(p[1]-b.b)<.5)))
-   const rail=stubs.length?stubs[0][0][0]:offset
+   const powerEnds=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-offset)<b.w*.23).flat()
+   const pick=y=>closest(powerEnds.filter(z=>Math.abs(z[1]-y)<b.h*.125),z=>Math.abs(z[1]-y)+Math.abs(z[0]-offset)*.15)
+   const top=pick(b.t),bottom=pick(b.b)
+   const rail=stubs.length?stubs[0][0][0]:top&&bottom&&Math.abs(top[0]-bottom[0])<.4?top[0]:offset
    const power=text.find(t=>t.s==='+'&&Math.abs(t.x-rail)<b.w*.112&&Math.abs(t.y-b.y)<b.h*.47)
-   const feeds=[[rail,b.b],[rail,b.t]]
+   const feeds=[bottom&&Math.abs(bottom[0]-rail)<.45?bottom:[rail,b.b],top&&Math.abs(top[0]-rail)<.45?top:[rail,b.t]]
    if(!power||power.y>b.y)feeds.reverse()
    if(!power&&grounds.some(g=>Math.abs(g[0]-rail)<b.w*.55&&Math.abs(g[1]-b.y)<b.h*1.33)){
     const gr=closest(grounds,g=>dist(g,[rail,b.y]))
     if(gr[1]>b.y&&feeds[0][1]<b.y)feeds.reverse()
    }
    if(!power)warnings.push((t?.ref||'运放')+' 请核查供电极性')
+   if(/^TLV40[2345]1/i.test(t?.raw||'')&&touched([base,b.y],false)){
+    add('ic',t,b,[[base,b.y],...feeds,[tip,b.y]],['IN','V-','V+','OUT'],'',t.raw)
+    warnings.push(t.ref+' 内置基准，DSBGA 需专用转接')
+    continue
+   }
    add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',t?.raw||'')
   }
   for(const l of lines.filter(vertical)){
@@ -292,18 +351,36 @@ const Vector18=(()=>{
   for(let i=0;i<wires.length;i++)for(let j=0;j<i;j++){
    const a=wires[i],b=wires[j]
    if(a.some(p=>on(p,b))||b.some(p=>on(p,a)))link(i,j)
+   else if(horizontal(a)===horizontal(b)&&Math.min(length(a),length(b))>4){
+    const axis=horizontal(a)?1:0
+    if(Math.abs(a[0][axis]-b[0][axis])>.12)continue
+    for(const p of a)for(const q of b)if(near(p,q,1.48)){
+     const m=mid(p,q)
+     if(!parts.some(r=>m[0]>=r.l&&m[0]<=r.r&&m[1]>=r.t&&m[1]<=r.b)){
+      link(i,j)
+      warnings.push('同轴短缝已补连，请核对坐标 '+Math.round(m[0])+','+Math.round(m[1]))
+     }
+    }
+   }
   }
-  const at=p=>wires.findIndex(l=>on(p,l,1.4))
+  const at=p=>{
+   const exact=wires.findIndex(l=>on(p,l,.32))
+   return exact<0?wires.findIndex(l=>on(p,l,1.4)):exact
+  }
+  for(const pair of ammeters){
+   const [a,b]=pair.map(at)
+   if(a>=0&&b>=0)link(a,b)
+  }
   for(const p of dots){
    const n=at(p)
    if(n>=0)wires.forEach((l,i)=>{if(on(p,l))link(n,i)})
   }
   const tagNet=new Map()
   for(const a of bars){
-   if(!horizontal(a)||excluded.has(a)||!touched(center(a),true))continue
+   if(excluded.has(a)||!touched(center(a),horizontal(a))||vertical(a)&&length(a)>7)continue
    const n=length(a),p=center(a)
    const t=closest(text.filter(t=>/^V(?:[+-]|cc|ee|dd|ss|ref|s|pu|cm|bias)$/i.test(t.s)),t=>dist(point(t),p))
-   if(!t||dist(p,point(t))>n*2.7)continue
+   if(!t||dist(p,point(t))>n*2.7||!horizontal(a)&&Math.abs(t.y-p[1])>t.h*.7)continue
    const key=t.s.toUpperCase(),id=at(p)
    if(id<0)continue
    if(tagNet.has(key))link(id,tagNet.get(key))
@@ -318,6 +395,16 @@ const Vector18=(()=>{
    const id=at(p)
    if(id<0)continue
    if(tagNet.has(key))link(id,tagNet.get(key))
+   tagNet.set(key,id)
+  }
+  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
+   const key=t.ref.toUpperCase()
+   const p=closest(wires.filter(vertical).flat().filter(z=>Math.abs(z[0]-t.x)<t.h*.75&&dist(z,point(t))<t.h*1.85),z=>dist(z,point(t)))
+   if(!p)continue
+   const id=at(p)
+   if(id<0)continue
+   const other=tagNet.get(key)
+   if(other!==undefined)link(id,other)
    tagNet.set(key,id)
   }
   const g=grounds.map(at).filter(i=>i>=0)
@@ -338,10 +425,11 @@ const Vector18=(()=>{
   // Only synthesize that source at a matching terminal bar and real ground.
   for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
    const bar=closest(bars.filter(l=>horizontal(l)&&!excluded.has(l)&&touched(center(l),true)&&at(center(l))>=0),l=>dist(center(l),point(t)))
-   if(!bar||!g.length||dist(center(bar),point(t))>Math.max(12,t.h*2.5))continue
-   const id=root(at(center(bar))),net=groups.get(id)
+   const tap=bar&&dist(center(bar),point(t))<=Math.max(12,t.h*2.5)?bar:wires.find(l=>vertical(l)&&l.some(z=>Math.abs(z[0]-t.x)<t.h*.75&&dist(z,point(t))<t.h*1.65))
+   if(!tap||!g.length)continue
+   const id=root(at(center(tap))),net=groups.get(id)
    if(!net||net==='GND'||parts.some(p=>p.type==='battery'&&p.nets.includes(net)))continue
-   add('battery',t,box(bar),[center(bar),grounds[0]],['+','−'],num(t.raw))
+   add('battery',t,box(tap),[center(tap),grounds[0]],['+','−'],num(t.raw))
    parts.at(-1).nets=[net,'GND']
    used.add(t)
   }
@@ -353,6 +441,10 @@ const Vector18=(()=>{
    }
   }
   for(const t of labels)if(!used.has(t)&&'RCUQTLD'.includes(t.family))warnings.push(t.ref+' 未配对')
+  for(const p of parts.filter(p=>p.type==='amp')){
+   if(/^(INA|AD8[24])/i.test(p.model))warnings.push(p.ref+' 仪表放大器需另核增益和参考脚')
+   if(/^LMV981/i.test(p.model))warnings.push(p.ref+' 缺少 SD 关断脚，勿直接装配')
+  }
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
@@ -360,4 +452,3 @@ const Vector18=(()=>{
  }
  return {capture,analyze}
 })()
-

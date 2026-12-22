@@ -1,7 +1,8 @@
 function review18(source,data,opt={}){
  const rows=data.parts
  modal('原图对照　/　多引脚网络与排板',`<div id="panel10" class="instrument"><div id="tool11">
- <div class="buttons13"><button id="alt18">返回图像识别</button><button id="prev18">上一页</button><span id="page18"></span><button id="next18">下一页</button><button id="frame18">整页 / 电路</button><button id="more18">补器件</button><button id="audit18">检查网络</button></div>
+ <div class="buttons13"><button id="alt18">返回图像识别</button><button id="prev18">上一页</button><span id="page18"></span><button id="next18">下一页</button><button id="frame18">整页 / 电路</button><button id="weak19" hidden></button><button id="more18">补器件</button><button id="region19" hidden>框选电路</button><button id="audit18">检查网络</button></div>
+ <div class="package19"><label><input type="checkbox" id="pair19"> 同型号共电源双运放合片</label>　<label><input type="checkbox" id="cap19"> ≤100 nF 采用 2.54 mm 脚距陶瓷电容</label></div>
  <div class="compare18"><canvas id="source18"></canvas><div id="rows18"></div></div>
  <div id="findings18" role="status"></div>
  <small>端点同名即连接。输入源默认 0，数值用 SI 基本单位。运放使用通用单极点模型。功能转接仅表示逻辑端点，实物需核脚序、供电、空闲通道及外接负载。</small>
@@ -14,13 +15,50 @@ function review18(source,data,opt={}){
   const all=rows.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y))
   x0=crop&&all.length?Math.max(0,Math.floor(Math.min(...all.map(r=>r.x-r.w/2))*scale)-80):0
   y0=crop&&all.length?Math.max(0,Math.floor(Math.min(...all.map(r=>r.y-r.h/2))*scale)-90):0
-  canvas.width=crop&&all.length?Math.max(1,Math.min(source.width,Math.ceil(Math.max(...all.map(r=>r.x+r.w/2))*scale)+115)-x0):source.width
+  canvas.width=crop&&all.length?Math.max(1,Math.min(source.width,Math.ceil(Math.max(...all.map(r=>r.x+r.w/2))*scale)+169)-x0):source.width
   canvas.height=crop&&all.length?Math.max(1,Math.min(source.height,Math.ceil(Math.max(...all.map(r=>r.y+r.h/2))*scale)+90)-y0):source.height
   overlay(-1)
  }
  $('#frame18').onclick=()=>{crop=!crop;frame()}
  frame()
  $('#alt18').onclick=opt.back
+ if(opt.vector){
+  const button=$('#region19')
+  let active=false,start=null
+  button.hidden=false
+  button.onclick=()=>{
+   active=!active;start=null;crop=!active;frame()
+   button.textContent=active?'取消框选':'框选电路'
+   canvas.style.cursor=active?'crosshair':''
+   canvas.style.touchAction=active?'none':'auto'
+   if(active)notice.textContent='在左侧原图拖框，松开后重新识别所选区域'
+   else audit()
+  }
+  const coord=e=>{
+   const b=canvas.getBoundingClientRect(),z=Math.min(b.width/canvas.width,b.height/canvas.height)
+   return [(e.clientX-b.left-b.width/2)/z+canvas.width/2,(e.clientY-b.top-b.height/2)/z+canvas.height/2]
+  }
+  canvas.onpointerdown=e=>{
+   if(!active)return
+   start=coord(e);canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove=e=>{
+   if(!start)return
+   overlay(-1);const [x,y]=coord(e)
+   ctx.strokeStyle='#b74812';ctx.lineWidth=4;ctx.strokeRect(...start,x-start[0],y-start[1])
+  }
+  canvas.onpointercancel=()=>{start=null;overlay(-1)}
+  canvas.onpointerup=e=>{
+   if(!start)return
+   const [a,b]=start,[x,y]=coord(e);start=null;overlay(-1)
+   const inBox=(u,v)=>u*scale>=Math.min(a,x)&&u*scale<=Math.max(a,x)&&v*scale>=Math.min(b,y)&&v*scale<=Math.max(b,y)
+   const v=opt.vector
+   const res=Vector18.analyze({...v,region19:true,words:v.words.filter(t=>inBox(t.x,t.y)),paths:v.paths.filter(t=>[...t.lines,...t.curves].flat().every(p=>inBox(...p)))})
+   if(!res.parts.length){notice.textContent='未找到可读器件，请扩大选区或改用图像识别';return}
+   if(!confirm('选区识别出 '+res.parts.length+' 个候选，替换当前复核表？'))return
+   review18(source,res,opt)
+  }
+ }
  $('#prev18').hidden=!(opt.num>1);$('#next18').hidden=!(opt.num<opt.pages)
  $('#prev18').onclick=()=>opt.go(opt.num-1);$('#next18').onclick=()=>opt.go(opt.num+1)
  $('#page18').textContent=opt.pages?opt.num+' / '+opt.pages:'手绘复核'
@@ -37,6 +75,15 @@ function review18(source,data,opt={}){
  }
  function audit(){
   const alerts=data.warnings.slice(),groups=new Map()
+  for(const r of rows)delete r.channel19
+  if($('#pair19').checked){
+   try{
+    const combined=Assembly18.pack(rows).filter(r=>r.dual19)
+    for(const t of combined)t.dual19.forEach((ref,index)=>{rows.find(r=>r.ref===ref).channel19=index?'B':'A'})
+    alerts.unshift(combined.length?combined.map(t=>t.dual19[0]+' → A，'+t.dual19[1]+' → B · 4 脚负电源，8 脚正电源').join(' / '):'未找到可合片的双运放')
+   }catch(e){alerts.unshift(e.message)}
+  }
+  for(const el of list.children)el.updateMap?.()
   for(const r of rows){
    if(r.type==='amp'&&(r.nets[2]===r.nets[3]||r.nets[0]===r.nets[1]))alerts.push(r.ref+' 供电或输入短接')
    if(!r.nets.length||r.nets.some(n=>!n))alerts.push(r.ref+' 缺端点')
@@ -54,8 +101,9 @@ function review18(source,data,opt={}){
   list.replaceChildren();overlay(-1)
   rows.forEach((r,i)=>{
    const div=document.createElement('div');div.className='fitrow17'
+   if(r.weak19){const badge=document.createElement('small');badge.textContent='低置信 · 请核实';div.append(badge)}
    const sel=document.createElement('select')
-   const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
+   const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',current:'恒流源 A',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
    for(const [type,name] of Object.entries(kinds))sel.add(new Option(name,type,false,type===r.type))
    let updatePins=()=>{}
    const field=(title,value,fn,wide=false)=>{
@@ -78,10 +126,10 @@ function review18(source,data,opt={}){
    if(['amp','ic','npn','pnp'].includes(r.type)){
     const small=document.createElement('small')
     updatePins=()=>{
-    const pinout=Assembly18.adapter(r)
+    const pinout=r.channel19==='B'?{name:'SOIC-8 → DIP · B',pads:[5,6,4,8,7]}:Assembly18.adapter(r)
     small.textContent=pinout.name+' · '+pinout.pads.map((n,k)=>r.pins[k]+' → '+n).join('  ')
     }
-    updatePins();div.append(small)
+    div.updateMap=updatePins;updatePins();div.append(small)
    }
    const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{rows.splice(i,1);render()};div.append(del)
    if(r.type==='ic'){
@@ -97,17 +145,26 @@ function review18(source,data,opt={}){
   })
   audit()
  }
+ if(data.weak?.length){
+  const weak=$('#weak19')
+  weak.hidden=false;weak.textContent='补看低置信候选 '+data.weak.length
+  weak.onclick=()=>{
+   for(const r of data.weak){r.weak19=true;rows.push(r)}
+   weak.hidden=true;render();list.scrollTop=list.scrollHeight
+  }
+ }
  $('#more18').onclick=()=>{
   if(rows.length>=60)return
   rows.push({type:'resistor',ref:'RX'+(rows.length+1),value:'',model:'',x:50+rows.length*5,y:100,w:12,h:4,pins:['1','2'],nets:['','']})
   render();list.scrollTop=list.scrollHeight
  }
+ $('#pair19').onchange=audit
  $('#audit18').onclick=audit
  $('#make18').onclick=()=>{
   try{
    if(rows.some(r=>r.type==='amp'&&r.nets[2]===r.nets[3]))throw Error('运放正负电源同网，请先改正')
    if(rows.some(r=>r.type==='bjt'))throw Error('请先确认三极管极性')
-   const {q,jumpers}=Assembly18.build(rows)
+   const {q,jumpers}=Assembly18.build(rows,$('#pair19').checked,$('#cap19').checked)
    replace(q);changeView('bb');$('#modal').close()
    show('待核对工程 · 板内跳线 '+jumpers+' 根 · 检查器查看引脚')
   }catch(e){notice.textContent=e.message}
