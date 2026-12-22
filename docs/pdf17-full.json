@@ -1,0 +1,1398 @@
+{
+  "method": "0.17.0 / PrintScan.extract first page, PrintScan.read, LeadFit.build without manual edits. Candidate counts are not ground truth. 76 files, 73 with candidates, zero layouts.",
+  "results": [
+    {
+      "f": "sboa261.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa262.pdf",
+      "symbols": 9,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa263.pdf",
+      "symbols": 10,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa264.pdf",
+      "symbols": 6,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa265.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "pnp",
+        "npn",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa266.pdf",
+      "symbols": 7,
+      "counts": [
+        "resistor",
+        "resistor",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa267.pdf",
+      "symbols": 8,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa268.pdf",
+      "symbols": 4,
+      "counts": [
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa269.pdf",
+      "symbols": 3,
+      "counts": [
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa270.pdf",
+      "symbols": 15,
+      "counts": [
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa271.pdf",
+      "symbols": 9,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa272.pdf",
+      "symbols": 15,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa274.pdf",
+      "symbols": 13,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa275.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa276.pdf",
+      "symbols": 14,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa277.pdf",
+      "symbols": 4,
+      "counts": [
+        "pnp",
+        "npn",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa279.pdf",
+      "symbols": 8,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa280.pdf",
+      "symbols": 0,
+      "counts": [],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa281.pdf",
+      "symbols": 11,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa282.pdf",
+      "symbols": 15,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa283.pdf",
+      "symbols": 20,
+      "counts": [
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa284.pdf",
+      "symbols": 14,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa285.pdf",
+      "symbols": 6,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa286.pdf",
+      "symbols": 14,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa287.pdf",
+      "symbols": 16,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa290.pdf",
+      "symbols": 7,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa291.pdf",
+      "symbols": 8,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa292.pdf",
+      "symbols": 14,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa293.pdf",
+      "symbols": 13,
+      "counts": [
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa294.pdf",
+      "symbols": 19,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa295.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa296.pdf",
+      "symbols": 15,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa297.pdf",
+      "symbols": 8,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "pnp",
+        "npn"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa298.pdf",
+      "symbols": 23,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa299.pdf",
+      "symbols": 4,
+      "counts": [
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa300.pdf",
+      "symbols": 17,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa303.pdf",
+      "symbols": 21,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa304.pdf",
+      "symbols": 8,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa305.pdf",
+      "symbols": 17,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa306.pdf",
+      "symbols": 8,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa307.pdf",
+      "symbols": 4,
+      "counts": [
+        "pnp",
+        "npn",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa308.pdf",
+      "symbols": 35,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa309.pdf",
+      "symbols": 24,
+      "counts": [
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa310.pdf",
+      "symbols": 8,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa311.pdf",
+      "symbols": 16,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa312.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa313.pdf",
+      "symbols": 8,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa314.pdf",
+      "symbols": 19,
+      "counts": [
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa315.pdf",
+      "symbols": 19,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa316.pdf",
+      "symbols": 21,
+      "counts": [
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa317.pdf",
+      "symbols": 2,
+      "counts": [
+        "resistor",
+        "resistor"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa319.pdf",
+      "symbols": 0,
+      "counts": [],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa320.pdf",
+      "symbols": 3,
+      "counts": [
+        "pnp",
+        "npn",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa322.pdf",
+      "symbols": 15,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa323.pdf",
+      "symbols": 13,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa324.pdf",
+      "symbols": 10,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa325.pdf",
+      "symbols": 21,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa326.pdf",
+      "symbols": 14,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa327.pdf",
+      "symbols": 12,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa329.pdf",
+      "symbols": 19,
+      "counts": [
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa331.pdf",
+      "symbols": 4,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa332.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa334.pdf",
+      "symbols": 12,
+      "counts": [
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa335.pdf",
+      "symbols": 9,
+      "counts": [
+        "npn",
+        "pnp",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa336.pdf",
+      "symbols": 5,
+      "counts": [
+        "resistor",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa337.pdf",
+      "symbols": 0,
+      "counts": [],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa338.pdf",
+      "symbols": 20,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa340.pdf",
+      "symbols": 22,
+      "counts": [
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa341.pdf",
+      "symbols": 19,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "pnp",
+        "npn",
+        "pnp",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa342.pdf",
+      "symbols": 12,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa343.pdf",
+      "symbols": 10,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa344.pdf",
+      "symbols": 8,
+      "counts": [
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa345.pdf",
+      "symbols": 9,
+      "counts": [
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode"
+      ],
+      "error": "请复核元件、数值及各引脚网络。"
+    },
+    {
+      "f": "sboa346.pdf",
+      "symbols": 20,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "pnp",
+        "pnp",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode",
+        "diode"
+      ],
+      "error": "紧凑排板支持 1–17 个器件。"
+    },
+    {
+      "f": "sboa347.pdf",
+      "symbols": 14,
+      "counts": [
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "resistor",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "npn",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    },
+    {
+      "f": "sboa349.pdf",
+      "symbols": 4,
+      "counts": [
+        "resistor",
+        "resistor",
+        "diode",
+        "diode"
+      ],
+      "error": "请输入数字，可用 k、M、m、µ、n 等前缀。"
+    }
+  ]
+}
