@@ -34,7 +34,8 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=model==='SN6505B'?{count:8,name:'SN6505B · 6 脚直序转接',lookup:{D1:1,VCC:2,D2:3,GND:4,EN:5,CLK:6}}:
+  const ic=model==='DAC121S101QML-SP'?{count:10,name:'DAC121S101QML-SP · 10 脚直序转接',lookup:{VA:1,VOUT:4,SYNC:7,SCLK:8,DIN:9,GND:10}}:
+   model==='SN6505B'?{count:8,name:'SN6505B · 6 脚直序转接',lookup:{D1:1,VCC:2,D2:3,GND:4,EN:5,CLK:6}}:
    model==='TPS7A3901'?{count:12,name:'TPS7A3901 · 11 为散热焊盘',lookup:{INP:1,EN:2,'NR/SS':3,GND:4,INN:5,OUTN:6,FBN:7,BUF:8,FBP:9,OUTP:10,PAD:11}}:
    /^DAC80501Z?DQF[TR]?$/.test(model)?{count:8,name:'DAC80501 · WSON-8 DQF',lookup:{VDD:1,VOUT:2,AGND:3,SPI2C:4,'SCLK/SCL':5,'SYNC/A0':6,'SDIN/SDA':7,VREFIO:8}}:
    /^XTR200DQC[RT]?$/.test(model)?{count:12,name:'XTR200 DQC · 定制转接 11 为散热焊盘',lookup:{INPUT:1,MODE:2,EF:3,OD:4,VSP:5,OUT:6,IS:7,VG:8,GND:9,SET:10,PAD:11}}:

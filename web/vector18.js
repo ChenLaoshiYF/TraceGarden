@@ -94,6 +94,14 @@ const Vector18=(()=>{
    if(family==='V'&&!num(raw))continue
    labels.push({...t,ref,family,raw})
   }
+  // Split functional subscripts (C LOAD, R ISO) are graphical runs, not values.
+  for(const t of text.filter(t=>/^[RC]$/.test(t.s))){
+   const sub=text.find(s=>/^(LOAD|ISO|LINE[+−-])$/i.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*2.3&&s.y>t.y&&s.y-t.y<t.h*.65)
+   if(!sub)continue
+   const val=closest(text.filter(s=>s.y>t.y&&s.y-t.y<t.h*1.85&&Math.abs(s.x-t.x)<t.h*1.4&&num(s.s)&&
+     (t.s==='C'?/F$/.test(s.s):!/[FVA]$/.test(s.s))),s=>dist(point(t),point(s)))
+   labels.push({...t,ref:t.s+sub.s.toUpperCase().replace('−','-'),family:t.s,raw:val?.s||''})
+  }
   const marks=labels.filter(l=>'RCU'.includes(l.family))
   const inferred=!marks.length
   if(inferred){
@@ -117,17 +125,21 @@ const Vector18=(()=>{
   }
   if(!marks.length)return {parts,warnings:['未找到带位号的矢量电路'],labels}
   const ymin=Math.min(...labels.map(a=>a.y))-125,ymax=inferred?high:Math.max(...labels.map(a=>a.y))+125
-  const lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
+  const dacShapes=[],lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
   for(const p of v.paths){
    const bb=box([...p.lines,...p.curves].flat())
    if(!inside(bb)||bb.y<ymin||bb.y>ymax||bb.w>v.width*.95)continue
    const ls=p.lines
    if(p.curves.length>=3&&Math.abs(bb.w-bb.h)<1.5){
-    if(p.fill&&bb.w<8)dots.push(point(bb))
+    if(p.fill&&bb.w<8)dots.push(Object.assign(point(bb),{radius:Math.min(bb.w,bb.h)/2}))
     if(bb.w>6&&bb.w<48&&!p.fill)round.push(bb)
     continue
    }
    if(!ls.length||p.curves.length)continue
+   if(ls.length===5&&near(ls[0][0],ls[4][1],.35)&&bb.h>15&&ls.filter(vertical).length===1&&ls.filter(horizontal).length===2&&
+      text.some(w=>w.s==='DAC'&&w.x>bb.l&&w.x<bb.r&&w.y>bb.t&&w.y<bb.b)){
+    dacShapes.push(bb);continue
+   }
    if(ls.length===4&&near(ls[0][0],ls[3][1],.35)&&Math.min(bb.w,bb.h)<1&&ls.every(l=>vertical(l)||horizontal(l))){
     if(!p.fill&&bb.w>2)lines.push([[bb.l,bb.y],[bb.r,bb.y]])
     continue
@@ -183,6 +195,16 @@ const Vector18=(()=>{
    while(parts.some(p=>p.ref===ref))ref=base+'_'+(++i)
    parts.push({...bb,ref,type,value,model,ports,pins})
   }
+  for(const b of dacShapes){
+   const model=closest(text.filter(w=>/^DAC121S101QML-SP$/i.test(w.s)&&w.x>b.l&&w.x<b.r+b.w*.3&&Math.abs(w.y-b.b)<b.h*.55),w=>dist(point(b),point(w)))
+   if(!model)continue
+   const pin=(axis,edge)=>closest(lines.filter(l=>vertical(l)===(axis===1)&&length(l)>3).flat().filter(p=>Math.abs(p[axis]-edge)<1.6&&
+    (axis===1?p[0]>b.l&&p[0]<b.r:Math.abs(p[1]-b.y)<1.5)),p=>dist(point(b),p))
+   const ports=[pin(1,b.t),pin(0,b.r),pin(1,b.b)]
+   if(!ports.every(Boolean))continue
+   add('ic',{ref:'UDAC'},b,ports,['VA','VOUT','GND'],'',model.s)
+   warnings.push('DAC 仅画出模拟端，需补齐 SYNC、SCLK、DIN 和电源去耦。')
+  }
   // A component outline does not carry current. Find isolated zigzag chains.
   const pending=new Set(diags)
   for(const first of pending){
@@ -194,6 +216,18 @@ const Vector18=(()=>{
    const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)||bind('R',b,Math.max(30,b.w,b.h)*1.15)
    const ports=hor?[[b.l,b.y],[b.r,b.y]]:[[b.x,b.t],[b.x,b.b]]
    add('resistor',t,b,ports,['1','2'],num(t?.raw))
+  }
+  if(dacShapes.length){
+   // Some schematics print the designator and resistance on opposite sides.
+   const tags=labels.filter(t=>t.family==='R'),assigned=new Set()
+   for(const r of parts.filter(p=>p.type==='resistor')){
+    const cost=t=>Math.hypot((r.w>r.h?2:1)*(t.x-r.x),(r.w>r.h?1:2)*(t.y-r.y))
+    const tag=closest(tags.filter(t=>!assigned.has(t)),cost)
+    if(!tag||cost(tag)>tag.h*3.6)continue
+    assigned.add(tag);used.add(tag);r.ref=tag.ref
+    const other=text.filter(t=>/^\d+(?:\.\d+)?[kM]Ω?$/.test(t.s)&&Math.abs(t.x-r.x)<tag.h*.8&&(t.y-r.y)*(tag.y-r.y)<0&&Math.abs(t.y-r.y)<tag.h*2.5)
+    r.value=num(tag.raw)||(other.length===1?num(other[0].s):'')
+   }
   }
   const on=(p,l,d=1.05)=>horizontal(l)?Math.abs(p[1]-l[0][1])<d&&Math.abs(p[0]-center(l)[0])<=length(l)/2+d:
     Math.abs(p[0]-l[0][0])<d&&Math.abs(p[1]-center(l)[1])<=length(l)/2+d
@@ -369,7 +403,7 @@ const Vector18=(()=>{
    if(!minus&&!plus&&!/^TLV40[2345]1/i.test(t?.raw||''))warnings.push((t?.ref||'运放')+' 缺输入极性')
    const positiveTop=minus?minus.y>b.y:plus?.y<b.y
    const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
-   if(t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
+   if(dacShapes.length||t?.raw==='TLV1704-SEP'||t?.raw==='OPA2192-Q1'){
     for(const p of inputs){
      const q=closest(lines.filter(horizontal).flat().filter(z=>Math.abs(z[0]-base)<1),z=>dist(z,p))
      if(q&&dist(p,q)<b.h*.1)p[1]=q[1]
@@ -385,7 +419,15 @@ const Vector18=(()=>{
    const rail=stubs.length?stubs[0][0][0]:top&&bottom&&Math.abs(top[0]-bottom[0])<.4?top[0]:offset
    const power=text.find(t=>t.s==='+'&&Math.abs(t.x-rail)<b.w*.112&&Math.abs(t.y-b.y)<b.h*.47)
    const feeds=[bottom&&Math.abs(bottom[0]-rail)<.45?bottom:[rail,b.b],top&&Math.abs(top[0]-rail)<.45?top:[rail,b.t]]
-   if(!power||power.y>b.y)feeds.reverse()
+   if(dacShapes.length){
+    const stubs=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-b.x)<b.w*.22&&length(l)>3&&length(l)<b.h*.45)
+    const lead=sign=>stubs.filter(l=>(center(l)[1]-b.y)*sign>0&&Math.abs(center(l)[1]-b.y)<b.h*.6)
+    const upper=lead(-1),lower=lead(1)
+    if(upper.length===1&&lower.length===1&&Math.abs(center(upper[0])[0]-center(lower[0])[0])<.4){
+     feeds[0]=lower[0].reduce((a,b)=>a[1]>b[1]?a:b)
+     feeds[1]=upper[0].reduce((a,b)=>a[1]<b[1]?a:b)
+    }
+   }else if(!power||power.y>b.y)feeds.reverse()
    if(!power&&grounds.some(g=>Math.abs(g[0]-rail)<b.w*.55&&Math.abs(g[1]-b.y)<b.h*1.33)){
     const gr=closest(grounds,g=>dist(g,[rail,b.y]))
     if(gr[1]>b.y&&feeds[0][1]<b.y)feeds.reverse()
@@ -485,7 +527,7 @@ const Vector18=(()=>{
   }
   for(const p of dots){
    const n=at(p)
-   if(n>=0)wires.forEach((l,i)=>{if(on(p,l))link(n,i)})
+   if(n>=0)wires.forEach((l,i)=>{if(on(p,l)||l.some(q=>dist(q,p)<=p.radius+.32&&Math.abs(q[vertical(l)?0:1]-p[vertical(l)?0:1])<.32))link(n,i)})
   }
   const tagNet=new Map()
   for(const a of bars){
@@ -522,6 +564,11 @@ const Vector18=(()=>{
   for(const part of parts.filter(p=>p.type==='battery'&&p.ref==='VS')){
    const idx=at(part.ports[0])
    if(idx>=0&&tagNet.has('VS'))link(idx,tagNet.get('VS'))
+  }
+  if(dacShapes.length)for(const j of junctions){
+   if(!horizontal(j.side)||!j.tip||j.tip[1]<=j.side[0][1]||Math.abs(j.w-2*j.h)>.5||j.w>22)continue
+   const contact=center(j.side)
+   if(touched(contact,true)&&!touched(j.tip,true))grounds.push(contact)
   }
   const g=grounds.map(at).filter(i=>i>=0)
   for(const i of g)link(i,g[0])
@@ -567,7 +614,14 @@ const Vector18=(()=>{
   // Match isolated device labels only. A missing active part can leave a plausible passive network.
   const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705)[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
   for(const name of absent)warnings.push(name+' 型号有标注但无匹配器件，请补全芯片及脚序')
-  if(absent.size)for(const p of parts)p.unverified23=true
+  if(dacShapes.length){
+   for(const p of parts.filter(p=>p.type==='amp'&&!p.model)){
+    const model=text.find(w=>/^LMP7704-SP$/i.test(w.s)&&dist(point(p),point(w))<p.w*1.8)
+    if(model)p.model=model.s
+   }
+   warnings.push('请核对 DAC 参考源和运放通道，禁止按默认通道直接装配。')
+  }
+  if(absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
   if(inferred)for(const p of parts){
    p.unverified23=true
    if(p.model==='TPS7A3901'){
