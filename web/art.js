@@ -186,6 +186,7 @@ function photopart15(p,live,top=false){
  return ''
 }
 function bodyArt(p,live=false){
+ if(p.adapter18)return Assembly18.art(p)
  if(!p.mcu14&&available15('cells')){
   const image=photopart15(p,live)
   if(image)return image
@@ -282,6 +283,7 @@ function symbolArt(p){
  }
 }
 function localPins(p,v){
+ if(p.adapter18&&v!=='sch')return Assembly18.pins(p,v)
  if(v==='bb'&&p.span17)return [-1,1].map(s=>({x:s*p.span17*8,y:0}))
  if(p.mcu14&&v!=='sch')return Controllers.pins(p,v)
  const actual=window.Formats?.pins(p,v);if(actual)return actual;

@@ -1,0 +1,97 @@
+// Multi-view detection with a separate extended locator. Never infer the
+// polarity of an ambiguous hand-drawn BJT or the pin order of an unknown IC.
+const Hand18=(()=>{
+ function find(im){
+  const {w,h,g}=im,clusters=[]
+  for(const [mx,my] of [[false,false],[true,false],[false,true],[true,true]]){
+   const data=mx||my?new Uint8Array(w*h):g
+   if(data!==g)for(let y=0;y<h;y++)for(let x=0;x<w;x++)data[y*w+x]=g[(my?h-y-1:y)*w+(mx?w-x-1:x)]
+   for(const r of locatePaper({w,h,g:data},ExtendedNet,-1.2)){
+    if(mx)r.x=w-r.x-r.w
+    if(my)r.y=h-r.y-r.h
+    const u=r.x+r.w/2,v=r.y+r.h/2
+    const m=clusters.find(t=>Math.hypot((t.u-u)/r.w,(t.v-v)/r.h)<.5)
+    if(m)m.boxes.push(r)
+    else clusters.push({u,v,boxes:[r]})
+   }
+  }
+  const result=[]
+  for(const b of locatePaper(im)){
+   const candidate=Paper.predict(Paper.sample(im,b))
+   if(Paper.kinds.includes(candidate.type))result.push({...b,type:candidate.type,votes:1,margin:candidate.margin})
+  }
+  for(const {boxes} of clusters){
+   const mean=k=>Math.round(boxes.reduce((n,b)=>n+b[k],0)/boxes.length)
+   const x=mean('x'),y=mean('y'),b={x,y,w:Math.min(w-x,mean('w')),h:Math.min(h-y,mean('h'))}
+   if(boxes.length<2&&boxes[0].score<.6)continue
+   const pred=Paper.predict(Paper.sample(im,b))
+   if(pred.type==='other')continue
+   const overlap=result.findIndex(a=>{
+    const area=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))
+    return area>.4*Math.min(a.w*a.h,b.w*b.h)
+   })
+   if(overlap>=0){
+    const other=result[overlap]
+    if(other.type===pred.type&&boxes.length>=2){
+     for(const k of ['x','y','w','h'])other[k]=Math.round((other[k]+b[k])/2)
+     other.w=Math.min(other.w,im.w-other.x);other.h=Math.min(other.h,im.h-other.y)
+     other.votes+=boxes.length
+    }
+    if(boxes.length<3||other.margin>=pred.margin||other.type===pred.type)continue
+    result.splice(overlap,1)
+   }
+   result.push({...b,type:pred.type,axis:b.w>b.h?'x':'y',votes:boxes.length,margin:pred.margin})
+  }
+  return result.sort((a,b)=>b.votes-a.votes||b.margin-a.margin).slice(0,36)
+ }
+ // Find separated contact runs around the symbol. Keep coordinates in the
+ // same image as the masks so that a redraw never shifts the contacts.
+ function contacts(im,b){
+  const pts=[]
+  for(const side of [0,1,2,3]){
+   const n=side%2?b.w:b.h
+   const at=(i,d)=>side===0?[b.x-d,b.y+i]:side===1?[b.x+i,b.y-d]:side===2?[b.x+b.w-1+d,b.y+i]:[b.x+i,b.y+b.h-1+d]
+   let start=-1,end=-1
+   for(let i=0;i<=n;i++){
+    let hits=0
+    for(let d=1;d<=6;d++){
+     const [x,y]=at(i,d)
+     if(x>=0&&x<im.w&&im.mask[y*im.w+x])hits++
+    }
+    if(hits>=3&&i<n){if(start<0)start=i;end=i}
+    else if(start>=0&&(i===n||i-end>2)){
+     pts.push(at(Math.round((start+end)/2),2));start=-1
+    }
+   }
+  }
+  return pts
+ }
+ function read(im){
+  const parts=find(im),count={}
+  for(const b of parts){
+   const t=b.type,k=({chip:'U',bjt:'Q',amp:'U',ground:'G'})[t]||meta[t]?.[1]||'X'
+   b.ref=k+(count[k]=(count[k]||0)+1);b.model=''
+   b.value=t==='diode'?'0.7':''
+   if(['chip','bjt','amp','ground'].includes(t)){
+    b.ports=contacts(im,b)
+    const n=({bjt:3,amp:5,ground:1})[t]||Math.max(2,Math.min(32,b.ports.length))
+    b.ports=b.ports.slice(0,n)
+    b.pins=Array.from({length:n},(_,i)=>'P'+(i+1))
+    if(t==='amp')b.pins=['IN+','IN−','VS−','VS+','OUT']
+    if(t==='chip')b.type='ic'
+    if(t==='bjt')b.value='100'
+   }else b.pins=meta[t]?.[3]?.slice()||['1','2']
+  }
+  const table=Paper.traces(im,parts)
+  parts.forEach((b,i)=>{
+   b.nets=b.pins.map((_,j)=>table[i][j]||'')
+   b.x+=b.w/2;b.y+=b.h/2
+  })
+  return {parts,warnings:['手绘候选需要复核。P1 起按左、上、右、下边缘顺序读取。端口序号不是电极功能，请对照原图把网络重排到对应功能并确认数值。']}
+ }
+ function open(c,opt={}){
+  const data=read(Paper.grayscale(c))
+  review18(c,data,{...opt,hand:true,back:()=>paperEditor(c)})
+ }
+ return {read,find,open}
+})()

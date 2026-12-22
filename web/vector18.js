@@ -1,0 +1,363 @@
+// Read PDF drawing operations in page coordinates, independent of screen DPI.
+const Vector18=(()=>{
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+ const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
+ function capture(page,content,ops,O){
+  const view=page.getViewport({scale:1}),stack=[],paths=[],words=[]
+  let m=view.transform
+  function transform(a){
+   const [x,y,u,v,p,q]=m
+   return [x*a[0]+u*a[1],y*a[0]+v*a[1],x*a[2]+u*a[3],y*a[2]+v*a[3],x*a[4]+u*a[5]+p,y*a[4]+v*a[5]+q]
+  }
+  for(const t of content.items){
+   if(!t.str?.trim())continue
+   const [x,y,,,a,b]=transform(t.transform),size=Math.hypot(x,y)||1
+   words.push({s:t.str.trim(),x:a+(x*t.width+y*t.height)*.5/size,y:b+(y*t.width-x*t.height)*.5/size,h:t.height||size,w:t.width})
+  }
+  for(let i=0;i<ops.fnArray.length;i++){
+   const code=ops.fnArray[i],args=ops.argsArray[i]
+   if(code===O.save||code===O.paintFormXObjectBegin){stack.push(m);if(code===O.paintFormXObjectBegin&&args[0])m=transform(args[0])}
+   else if(code===O.restore||code===O.paintFormXObjectEnd)m=stack.pop()||view.transform
+   else if(code===O.transform)m=transform(args)
+   else if(code===O.constructPath&&paths.length<12000){
+    const data=args[1]?.[0]
+    if(!data?.length||data.length>2400||args[0]===O.endPath)continue
+    let j=0,from,start
+    function point(){
+     const x=data[j++],y=data[j++]
+     return [m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]
+    }
+    const lines=[],curves=[]
+    while(j<data.length){
+     const k=data[j++]
+     if(k===0){from=start=point();continue}
+     if(!from||k>4)break
+     if(k===2){point();point()}
+     if(k===3)point()
+     const to=k===4?start:point()
+     if(dist(from,to)>.01)(k===2||k===3?curves:lines).push([from,to])
+     from=to
+    }
+    if(lines.length||curves.length)paths.push({lines,curves,fill:args[0]!==O.stroke&&args[0]!==O.closeStroke})
+   }
+  }
+  return {words,paths,width:view.width,height:view.height}
+ }
+ const point=t=>[t.x,t.y]
+ const near=(a,b,t=.85)=>dist(a,b)<t
+ const center=l=>mid(l[0],l[1])
+ const length=l=>dist(...l)
+ const horizontal=l=>Math.abs(l[0][1]-l[1][1])<.16
+ const vertical=l=>Math.abs(l[0][0]-l[1][0])<.16
+ const box=ps=>{
+  const xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1])
+  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys)
+  return {l,r,t,b,x:(l+r)/2,y:(t+b)/2,w:r-l,h:b-t}
+ }
+ const closest=(arr,cost)=>arr.reduce((best,x)=>!best||cost(x)<cost(best)?x:best,null)
+ function num(s){
+  const a=s?.replace(/[−–]/g,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(MEG|[TGMKkmuµμnpf]?)(?:Ω|[Oo]hm|[FVHA])?\s*$/)
+  if(!a)return ''
+  const n=Number(a[1])*({'':1,MEG:1e6,M:1e6,G:1e9,T:1e12,K:1e3,k:1e3,m:.001,u:1e-6,µ:1e-6,μ:1e-6,n:1e-9,p:1e-12,f:1e-15}[a[2]])
+  return String(+n.toPrecision(10))
+ }
+ function analyze(v){
+  const words=v.words,notes=words.find(w=>/Design Notes|^Notes$/i.test(w.s)&&w.y>315)
+  const desc=words.find(w=>/Design Description|^Description$/i.test(w.s)&&w.y>140)
+  const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
+  const inside=o=>o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
+  const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
+  for(const t of text.filter(t=>t.s==='V')){
+   const f=text.find(a=>/^(CC|EE|dd|ss|ref|pu|s|cm)$/i.test(a.s)&&a.x>t.x&&a.x-t.x<t.h*1.6&&Math.abs(a.y-t.y)<t.h*.6)
+   if(!f)continue
+   const val=text.find(a=>num(a.s)&&a.x>f.x&&a.x-f.x<t.h*2.1&&Math.abs(a.y-t.y)<t.h*.4)
+   t.s+=f.s+(val?' '+val.s:'')
+  }
+  for(const t of text){
+   const a=t.s.match(/^([RCULDQT]\d+[a-zA-Z]?|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
+   if(!a||t.s.length>35)continue
+   const ref=a[1],family=ref[0]
+   let raw=a[2].trim()
+   if(!raw&&family!=='V'){
+    const b=closest(text.filter(z=>z!==t&&Math.abs(z.y-t.y)<t.h*1.4&&Math.abs(z.x-t.x)<t.h*6&&
+      (family==='U'?/^[A-Z]+\d/.test(z.s):num(z.s)!=='')),z=>dist(point(z),point(t)))
+    if(b)raw=b.s
+   }
+   if(family==='V'&&!num(raw))continue
+   labels.push({...t,ref,family,raw})
+  }
+  const marks=labels.filter(l=>'RCU'.includes(l.family))
+  if(!marks.length)return {parts,warnings:['未找到带位号的矢量电路'],labels}
+  const ymin=Math.min(...labels.map(a=>a.y))-125,ymax=Math.max(...labels.map(a=>a.y))+125
+  const lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
+  for(const p of v.paths){
+   const bb=box([...p.lines,...p.curves].flat())
+   if(!inside(bb)||bb.y<ymin||bb.y>ymax||bb.w>v.width*.95)continue
+   const ls=p.lines
+   if(p.curves.length>=3&&Math.abs(bb.w-bb.h)<1.5){
+    if(p.fill&&bb.w<8)dots.push(point(bb))
+    if(bb.w>6&&bb.w<48&&!p.fill)round.push(bb)
+    continue
+   }
+   if(!ls.length||p.curves.length)continue
+   if(ls.length===3&&near(ls[0][0],ls[2][1],.35)&&bb.w>3&&bb.h>3){
+    const side=ls.find(l=>vertical(l)||horizontal(l))
+    if(side&&ls.filter(l=>!vertical(l)&&!horizontal(l)).length===2){
+     if(!junctions.some(a=>near(point(a),point(bb))))junctions.push({...bb,side,tip:ls.flat().find(z=>side.every(q=>!near(q,z)))})
+     if(bb.w<=10||bb.h<=10)continue
+    }
+   }
+   if(ls.length>=3&&near(ls[0][0],ls.at(-1)[1],.35)&&bb.w>10&&bb.h>10){
+    if(ls.length===3&&ls.some(vertical)&&ls.filter(l=>!vertical(l)&&!horizontal(l)).length===2){
+     if(!tri.some(a=>near(point(a),point(bb))))tri.push({...bb,ls})
+     continue
+    }
+    if(ls.length===4&&ls.every(l=>horizontal(l)||vertical(l))){
+     if(!rects.some(a=>near(point(a),point(bb))))rects.push(bb)
+     continue
+    }
+   }
+   if(p.fill||ls.length>30)continue
+   for(const l of ls){
+    if(length(l)<.35)continue
+    if(horizontal(l)||vertical(l))lines.push(l)
+    else if(length(l)<18)diags.push(l)
+   }
+  }
+  if(lines.length>1700||diags.length>1300||labels.length>120)return {parts,warnings:['图形数量超出单图限制'],labels}
+  const bind=(family,o,range,offset=0)=>{
+   const cost=t=>Math.hypot(Math.max(0,Math.abs(t.x-o.x)-t.w*.38),t.y-o.y-offset)
+   const t=closest(labels.filter(t=>t.family===family&&!used.has(t)),cost)
+   if(!t||cost(t)>range)return null
+   used.add(t);return t
+  }
+  const add=(type,tag,bb,ports,pins,value,model='')=>{
+   const base=tag?.ref||({amp:'U',ic:'U',resistor:'R',capacitor:'C',battery:'V',input:'IN',ground:'GND'}[type]||'X')
+   let ref=base,i=1
+   while(parts.some(p=>p.ref===ref))ref=base+'_'+(++i)
+   parts.push({...bb,ref,type,value,model,ports,pins})
+  }
+  // A component outline does not carry current. Find isolated zigzag chains.
+  const pending=new Set(diags)
+  for(const first of pending){
+   const chain=[first];pending.delete(first)
+   for(const l of chain)for(const b of pending)if(l.some(p=>b.some(q=>near(p,q,.24)))){chain.push(b);pending.delete(b)}
+   if(chain.length<6||chain.length>24)continue
+   const b=box(chain.flat()),hor=b.w>b.h
+   if(Math.max(b.w,b.h)<2*Math.min(b.w,b.h)||Math.min(b.w,b.h)<1.5)continue
+   const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)
+   const ports=hor?[[b.l,b.y],[b.r,b.y]]:[[b.x,b.t],[b.x,b.b]]
+   add('resistor',t,b,ports,['1','2'],num(t?.raw))
+  }
+  const on=(p,l,d=1.05)=>horizontal(l)?Math.abs(p[1]-l[0][1])<d&&Math.abs(p[0]-center(l)[0])<=length(l)/2+d:
+    Math.abs(p[0]-l[0][0])<d&&Math.abs(p[1]-center(l)[1])<=length(l)/2+d
+  const bars=lines.filter(l=>length(l)>2&&length(l)<48)
+  const touched=(p,vert)=>lines.some(l=>vertical(l)===vert&&l.some(a=>near(p,a,1.5)))
+  const grounds=[],taps=[],excluded=new Set()
+  for(const a of bars){
+   const x=center(a),n=length(a),hor=horizontal(a)
+   if(!touched(x,hor))continue
+   for(const b of bars){
+    if(b===a||horizontal(b)!==hor)continue
+    const y=center(b),d=dist(x,y)/n
+    if(d<.14||d>.85||Math.abs(x[hor?0:1]-y[hor?0:1])>Math.max(.28,n*.083))continue
+    if(hor&&(Math.abs(length(b)/n-.5)<.06||Math.abs(length(b)/n-2/3)<.04&&bars.some(k=>horizontal(k)&&Math.abs(center(k)[0]-x[0])<.3&&Math.abs(Math.abs(center(k)[1]-x[1])-n*.5)<.6&&Math.abs(length(k)/n-1/3)<.05))&&Math.abs(d-.25)<.08){
+     grounds.push(x);excluded.add(a);excluded.add(b)
+    }
+    if(Math.abs(length(b)/n-1)>.06||excluded.has(b)||excluded.has(a))continue
+    const bb=box([...a,...b]),ports=[x,y].sort((l,r)=>l[hor?1:0]-r[hor?1:0])
+    if(d>.27&&touched(y,hor)){
+     const t=bind('C',bb,n*2.7)
+     if(!t)continue
+     add('capacitor',t,bb,ports,['1','2'],num(t.raw))
+    }else if(d<.49&&hor){
+     const end=[x[0],x[1]+Math.sign(y[1]-x[1])*n*.68]
+     if(!touched(end,true))continue
+     const tag=bind('V',bb,n*3.7)
+     if(!tag){
+      const name=closest(text.filter(t=>/^V[a-zA-Z0-9_]+$/.test(t.s)),t=>dist(point(t),point(bb)))
+      const val=closest(text.filter(t=>num(t.s)),t=>dist(point(t),point(bb)))
+      if(val&&dist(point(val),point(bb))<n*2){
+       add('battery',null,bb,[x,end],['+','−'],num(val.s));excluded.add(a);excluded.add(b);continue
+      }
+      if(name&&dist(point(name),point(bb))<n*2.4){
+       add('input',{ref:name.s},bb,[x,end],['+','−'],'',name.s);excluded.add(a);excluded.add(b);continue
+      }
+     }
+     add('battery',tag,bb,[x,end],['+','−'],num(tag?.raw))
+    }else continue
+    excluded.add(a);excluded.add(b)
+   }
+  }
+  // A diode drawing can contain a continuous centre stroke. Split it at
+  // the symbol, otherwise its anode and cathode are merged by the tracer.
+  for(const b of junctions){
+   const hor=vertical(b.side),a=center(b.side),k=b.tip
+   if(!k||!bars.some(l=>vertical(l)===hor&&near(center(l),k,.45)&&Math.abs(length(l)-length(b.side))<1))continue
+   const t=bind('D',b,Math.max(b.w,b.h)*2.8)
+   if(!t)continue
+   for(const l of lines.slice()){
+    if(horizontal(l)!==hor||!on(a,l,.4)||!on(k,l,.4))continue
+    excluded.add(l)
+    for(const p of l){
+     const q=dist(a,p)<dist(k,p)?a:k
+     if(!near(p,q))lines.push([p,q])
+    }
+   }
+   add('diode',t,b,[a,k],['A','K'],'0.7',t.raw)
+   warnings.push(t.ref+' 正向压降暂取 0.7 V')
+   const i=tri.findIndex(t=>near(point(t),point(b)))
+   if(i>=0)tri.splice(i,1)
+  }
+  for(const b of round){
+   let ports=[[b.x,b.t],[b.x,b.b]]
+   if(!ports.every(p=>touched(p,true))){
+    ports=[[b.l,b.y],[b.r,b.y]]
+    if(!ports.every(p=>touched(p,false)))continue
+   }
+   const name=closest(text.filter(t=>/^[VI][a-z0-9_]*$/i.test(t.s)),z=>dist(point(z),point(b)))
+   const tag=name&&dist(point(name),point(b))<b.w*2?{ref:name.s}:null
+   if(name&&/^[VA]$/.test(name.s)&&dist(point(name),point(b))<b.w*.4){
+    warnings.push('检测到表计 '+name.s+'，请单独核对测量端子')
+    continue
+   }
+   const arrow=junctions.find(t=>near(point(t),point(b),b.w*.23)&&t.w<b.w*.7&&t.h<b.h*.7&&t.tip)
+   if(arrow){
+    if(dist(ports[0],arrow.tip)<dist(ports[1],arrow.tip))ports.reverse()
+    if(!tag||!/^I/i.test(tag.ref)){add('input',{ref:'Iin'},b,ports,['+','−'],'','电流输入');continue}
+   }
+   add('input',tag,b,ports,['+','−'],'',tag?.ref||'输入')
+  }
+  for(const b of tri){
+   let t=bind('U',b,b.h*2.7)
+   if(!t){
+    const m=closest(text.filter(s=>/^(?:TLV|OPA|LMV|THS)\d+/i.test(s.s)),s=>dist(point(s),point(b)))
+    if(m&&dist(point(m),point(b))<b.h*2.2)t={raw:m.s}
+   }
+   const base=b.ls.find(vertical)[0][0],tip=base===b.l?b.r:b.l
+   const signs=text.filter(t=>/^[-+−]$/.test(t.s)&&Math.abs(t.x-base)<b.w*.26&&Math.abs(t.y-b.y)<b.h*.49)
+   const minus=signs.find(t=>t.s!=='+'),plus=signs.find(t=>t.s==='+')
+   if(!minus&&!plus)warnings.push((t?.ref||'运放')+' 缺输入极性')
+   const positiveTop=minus?minus.y>b.y:plus?.y<b.y
+   const inputs=[b.y-b.h/3,b.y+b.h/3].map(y=>[base,y])
+   if(!positiveTop)inputs.reverse()
+   const offset=base+(tip-base)/3
+   const stubs=lines.filter(l=>vertical(l)&&Math.abs(center(l)[0]-offset)<b.w*.23&&
+    l.some(p=>Math.abs(p[1]-b.t)<.5)&&lines.some(u=>vertical(u)&&Math.abs(u[0][0]-l[0][0])<.25&&u.some(p=>Math.abs(p[1]-b.b)<.5)))
+   const rail=stubs.length?stubs[0][0][0]:offset
+   const power=text.find(t=>t.s==='+'&&Math.abs(t.x-rail)<b.w*.112&&Math.abs(t.y-b.y)<b.h*.47)
+   const feeds=[[rail,b.b],[rail,b.t]]
+   if(!power||power.y>b.y)feeds.reverse()
+   if(!power&&grounds.some(g=>Math.abs(g[0]-rail)<b.w*.55&&Math.abs(g[1]-b.y)<b.h*1.33)){
+    const gr=closest(grounds,g=>dist(g,[rail,b.y]))
+    if(gr[1]>b.y&&feeds[0][1]<b.y)feeds.reverse()
+   }
+   if(!power)warnings.push((t?.ref||'运放')+' 请核查供电极性')
+   add('amp',t,b,[...inputs,...feeds,[tip,b.y]],['IN+','IN−','VS−','VS+','OUT'],'',t?.raw||'')
+  }
+  for(const l of lines.filter(vertical)){
+   const b=center(l),d=length(l)
+   if(d<4||d>40)continue
+   const arms=diags.map(a=>Math.abs(a[0][0]-b[0])<.25?a:[a[1],a[0]]).filter(([p,q])=>
+    Math.abs(p[0]-b[0])<.25&&Math.abs(p[1]-b[1])<d*.4&&Math.abs(q[0]-b[0])>d*.55&&Math.abs(q[1]-b[1])>d*.44)
+   if(arms.length!==2||Math.abs(arms[0][1][0]-arms[1][1][0])>.3)continue
+   const tag=bind('T',box(arms.flat()),d*3.5)||bind('Q',box(arms.flat()),d*3.5)
+   if(!tag)continue
+   const arrow=v.paths.find(p=>p.fill&&p.lines.length===3&&arms.some(a=>dist(point(box(p.lines.flat())),center(a))<d*.36))
+   if(!arrow){used.delete(tag);continue}
+   const t=arrow.lines.map(l=>l[0]),e=dist(point(box(t)),center(arms[0]))<d*.36?0:1
+   const tip=closest(t,x=>-t.reduce((s,y)=>s+dist(x,y),0))
+   const tail=mid(...t.filter(x=>x!==tip))
+   const type=dist(tip,arms[e][1])<dist(tail,arms[e][1])?'npn':'pnp'
+   add(type,tag,box(arms.flat()),[arms[e][1],b,arms[1-e][1]],['E','B','C'],'100',tag.raw)
+  }
+  for(const b of rects){
+   const t=bind('U',b,Math.max(b.w,b.h)*1.55)
+   if(!t)continue
+   const ports=[],pins=[]
+   for(const l of lines)for(const p of l){
+    if(!((Math.min(Math.abs(p[0]-b.l),Math.abs(p[0]-b.r))<1.3&&p[1]>=b.t&&p[1]<=b.b&&horizontal(l))||
+       (Math.min(Math.abs(p[1]-b.t),Math.abs(p[1]-b.b))<1.3&&p[0]>=b.l&&p[0]<=b.r&&vertical(l))))continue
+    if(ports.some(q=>near(q,p,1)))continue
+    const name=closest(text.filter(t=>t.x>=b.l&&t.x<=b.r&&t.y>=b.t&&t.y<=b.b&&t.s.length<=16),t=>dist(p,point(t)))
+    ports.push(p);pins.push(name&&dist(p,point(name))<b.w*.36?name.s:'P'+ports.length)
+   }
+   if(ports.length>=3&&ports.length<=32)add('ic',t,b,ports,pins,'',t.raw)
+   else used.delete(t)
+  }
+  const wires=lines.filter(l=>!excluded.has(l))
+  const parent=wires.map((_,i)=>i)
+  function root(i){while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i]}return i}
+  function link(a,b){parent[root(a)]=root(b)}
+  for(let i=0;i<wires.length;i++)for(let j=0;j<i;j++){
+   const a=wires[i],b=wires[j]
+   if(a.some(p=>on(p,b))||b.some(p=>on(p,a)))link(i,j)
+  }
+  const at=p=>wires.findIndex(l=>on(p,l,1.4))
+  for(const p of dots){
+   const n=at(p)
+   if(n>=0)wires.forEach((l,i)=>{if(on(p,l))link(n,i)})
+  }
+  const tagNet=new Map()
+  for(const a of bars){
+   if(!horizontal(a)||excluded.has(a)||!touched(center(a),true))continue
+   const n=length(a),p=center(a)
+   const t=closest(text.filter(t=>/^V(?:[+-]|cc|ee|dd|ss|ref|s|pu|cm|bias)$/i.test(t.s)),t=>dist(point(t),p))
+   if(!t||dist(p,point(t))>n*2.7)continue
+   const key=t.s.toUpperCase(),id=at(p)
+   if(id<0)continue
+   if(tagNet.has(key))link(id,tagNet.get(key))
+   tagNet.set(key,id)
+  }
+  for(const t of text.filter(t=>/^V(?:[+-]|cc|ee|dd|ss|ref|s|pu|cm|bias)$/i.test(t.s))){
+   const key=t.s.toUpperCase()
+   const candidates=wires.filter(vertical).flat().filter(p=>dist(p,point(t))<Math.max(8,t.h*1.7)&&Math.abs(p[0]-t.x)<t.h*.8&&
+     wires.filter(l=>on(p,l,.3)).length===1)
+   const p=closest(candidates,a=>dist(a,point(t)))
+   if(!p)continue
+   const id=at(p)
+   if(id<0)continue
+   if(tagNet.has(key))link(id,tagNet.get(key))
+   tagNet.set(key,id)
+  }
+  const g=grounds.map(at).filter(i=>i>=0)
+  for(const i of g)link(i,g[0])
+  const groups=new Map()
+  if(g.length)groups.set(root(g[0]),'GND')
+  for(const [s,i] of tagNet)if(!groups.has(root(i)))groups.set(root(i),s)
+  for(const part of parts){
+   part.nets=part.ports.map(p=>{
+    const id=at(p)
+    if(id<0)return ''
+    const k=root(id)
+    if(!groups.has(k))groups.set(k,'N'+(groups.size+1))
+    return groups.get(k)
+   })
+  }
+  // A named supply can itself carry the voltage, without a battery.
+  // Only synthesize that source at a matching terminal bar and real ground.
+  for(const t of labels.filter(t=>!used.has(t)&&/^V(cc|dd|ee|ss|ref)$/i.test(t.ref))){
+   const bar=closest(bars.filter(l=>horizontal(l)&&!excluded.has(l)&&touched(center(l),true)&&at(center(l))>=0),l=>dist(center(l),point(t)))
+   if(!bar||!g.length||dist(center(bar),point(t))>Math.max(12,t.h*2.5))continue
+   const id=root(at(center(bar))),net=groups.get(id)
+   if(!net||net==='GND'||parts.some(p=>p.type==='battery'&&p.nets.includes(net)))continue
+   add('battery',t,box(bar),[center(bar),grounds[0]],['+','−'],num(t.raw))
+   parts.at(-1).nets=[net,'GND']
+   used.add(t)
+  }
+  for(const p of parts.filter(p=>p.type==='amp')){
+   const [lo,hi]=p.nets.slice(2,4)
+   const positive=n=>parts.some(a=>a.type==='battery'&&a.nets[0]===n&&a.nets[1]==='GND'&&Number(a.value)>0)
+   if(hi==='GND'&&positive(lo)){
+    for(const a of [p.nets,p.ports])[a[2],a[3]]=[a[3],a[2]]
+   }
+  }
+  for(const t of labels)if(!used.has(t)&&'RCUQTLD'.includes(t.family))warnings.push(t.ref+' 未配对')
+  for(const label of text){
+   if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
+  }
+  return {parts,warnings,labels,grounds}
+ }
+ return {capture,analyze}
+})()
+

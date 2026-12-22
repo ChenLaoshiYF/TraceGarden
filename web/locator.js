@@ -1,5 +1,5 @@
 // CPU inference for the locally trained CGHD centre and extent detector.
-function locatePaper(im){
+function locatePaper(im,weights18=LocatorNet,threshold18=-.92){
  const {w,h,g}=im,n=384,d=11
  const plane=new Float32Array(n*n),tmp=new Float32Array(n*n),input=new Float32Array(n*n)
  // Exact area scaling. Do not lose thin lines when the original is a phone photo.
@@ -20,8 +20,8 @@ function locatePaper(im){
   input[i*n+j]=Math.max(0,Math.min(1,(s/21-plane[i*n+j]-3)/65))
  }
  let src=input,size=n,k=1
- for(const [i,[weights,bias]] of LocatorNet.entries()){
-  const out=bias.length,m=size*size,next=new Float32Array(out*m),fc=i===LocatorNet.length-1
+ for(const [i,[weights,bias]] of weights18.entries()){
+  const out=bias.length,m=size*size,next=new Float32Array(out*m),fc=i===weights18.length-1
   for(let o=0;o<out;o++){
    const z=o*m
    next.fill(bias[o],z,z+m)
@@ -61,7 +61,7 @@ function locatePaper(im){
  }
  const m=size*size,candidates=[],selected=[]
  for(let j=0;j<m;j++){
-  if(src[j]<-.92)continue
+  if(src[j]<threshold18)continue
   const u=(j%size+.5+src[j+m])*w/size,v=(Math.floor(j/size)+.5+src[j+2*m])*h/size
   const a=1.5*Math.exp(src[j+3*m])*w/size,b=1.5*Math.exp(src[j+4*m])*h/size
   const x=Math.max(0,Math.round(u-a)),y=Math.max(0,Math.round(v-b))

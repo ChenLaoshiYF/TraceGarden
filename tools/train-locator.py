@@ -11,9 +11,11 @@ torch.set_num_threads(4)
 device='cuda' if torch.cuda.is_available() else 'cpu'
 torch.backends.cudnn.allow_tf32=True
 root=Path(sys.argv[1])
-out=Path(__file__).resolve().parents[1]/'web/locator-net.js'
+extended='--extended' in sys.argv
+out=Path(__file__).resolve().parents[1]/('web/extended-net.js' if extended else 'web/locator-net.js')
 keep={'resistor','capacitor.polarized','capacitor.unpolarized','switch','inductor',
       'voltage.battery','diode','diode.light_emitting'}
+if extended: keep.update({'operational_amplifier','transistor.bjt','integrated_circuit','gnd'})
 def load(ids):
     records=[]
     for i in ids:
@@ -37,8 +39,8 @@ def load(ids):
         print(i,len(records),flush=True)
     x,y=zip(*records)
     return torch.tensor(np.array(x),device=device)[:,None],torch.tensor(np.array(y),device=device)
-train,truth=load([3,7,8,10,14,15,18,20,12])
-val,expected=load([5])
+train,truth=load([3,7,8,10,14,15,18,20] if extended else [3,7,8,10,14,15,18,20,12])
+val,expected=load([12] if extended else [5])
 layers=[]
 ch=1
 for i,k in enumerate([6,12,20,24,24,24,24]):
@@ -47,7 +49,7 @@ for i,k in enumerate([6,12,20,24,24,24,24]):
     ch=k
 net=nn.Sequential(*layers,nn.Conv2d(ch,5,1)).to(device,memory_format=torch.channels_last)
 opt=torch.optim.AdamW(net.parameters(),lr=.003)
-epochs=65
+epochs=88 if extended else 65
 sched=torch.optim.lr_scheduler.CosineAnnealingLR(opt,epochs,eta_min=.00012)
 best=-1
 for epoch in range(epochs):
@@ -83,4 +85,4 @@ for epoch in range(epochs):
             if not isinstance(m,nn.Conv2d):continue
             if j+1<len(net):m=nn.utils.fuse_conv_bn_eval(m,net[j+1])
             payload.append([[round(float(t),6) for t in a.detach().cpu().flatten()] for a in (m.weight,m.bias)])
-        out.write_text('const LocatorNet='+json.dumps(payload,separators=(',',':'))+';\n',encoding='utf8')
+        out.write_text(('const ExtendedNet=' if extended else 'const LocatorNet=')+json.dumps(payload,separators=(',',':'))+';\n',encoding='utf8')

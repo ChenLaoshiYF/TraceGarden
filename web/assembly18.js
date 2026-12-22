@@ -1,0 +1,223 @@
+// Multi-pin breakout and strip-aware routing. Unknown packages are functional adapters.
+const Assembly18=(()=>{
+ function adapter(r){
+  const model=r.model.toUpperCase().replace(/\s/g,'')
+  if(r.type==='amp'){
+   if(['TLV9062','TLV9002','TSV912','MCP6292','OPA2991','TLV9102'].includes(model))return {count:8,pads:[3,2,4,8,1],name:['TLV9062','TLV9002'].includes(model)?'SOIC-8 → DIP · A':'双运放 A · 待核脚序'}
+   if(model==='TLV9001')return {count:8,pads:[3,4,2,5,1],name:'SOT-23 直序转接 1–5'}
+   if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
+   return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
+  }
+  const ic=/^INA381A\d$/.test(model)?{count:10,name:'INA381 · 10 引脚直序转接',lookup:{INP:1,VS:2,ALERT:3,RESET:4,GND:5,CMPREF:7,CMPIN:8,OUT:9,INN:10}}:
+   /^INA214[ABC]?$/.test(model)?{count:8,name:'INA214 · DCK 直序转接 1–6',lookup:{REF:1,GND:2,'V+':3,'IN+':4,'IN-':5,OUT:6}}:null
+  if(ic){
+   const pads=r.pins.map(t=>ic.lookup[t.toUpperCase().replace('−','-')])
+   if(pads.every(Boolean)&&new Set(pads).size===pads.length)return {count:ic.count,pads,name:ic.name}
+  }
+  return {count:Math.max(8,Math.ceil(r.pins.length/2)*2),pads:r.pins.map((_,i)=>i+1),name:'功能转接 · 待核脚序'}
+ }
+ function valid(p){
+  const {count,pads}=p.adapter18||{}
+  return ['custom','npn','pnp'].includes(p.type)&&Number.isInteger(count)&&count>=8&&count<=32&&count%2===0&&
+   Array.isArray(pads)&&pads.length===p.pins.length&&new Set(pads).size===pads.length&&pads.every(x=>Number.isInteger(x)&&x>0&&x<=count)
+ }
+ function pins(p,v){
+  const {count,pads}=p.adapter18,d=v==='bb'?16:10
+  return pads.map(i=>({x:((i<=count/2?i-1:count-i)-(count/2-1)/2)*d,y:(i<=count/2?1:-1)*d*1.5}))
+ }
+ function art(p){
+  const w=p.adapter18.count*4
+  let s=rect(-w,-19,w*2,38,4,'#202932','stroke="#889193"')
+  for(let i=0;i<p.adapter18.count/2;i++)for(const sign of [-1,1])s+=rect(-w+5+i*16,sign===1?17:-24,6,7,1,'url(#steel)')
+  return s+dot(-w+7,11,2.5,'#cfb387')+label(0,2,p.name.slice(0,11),8,'#e0e1d7')
+ }
+ function build(rows){
+  let best,error
+  for(const penalty of [0,130,430,1200,2400,-1]){
+   try{
+    const x=place(rows,penalty)
+    if(!best||x.jumpers<best.jumpers)best=x
+    if(x.jumpers===0)break
+   }catch(e){error=e}
+  }
+  if(!best)throw error
+  return best
+ }
+ function place(rows,penalty){
+  if(!rows.length||rows.length>60)throw Error('单板排布需要 1–60 个器件')
+  const q=blank('识图 · 多引脚复核'),nets=new Map(),inside=new Map(),taken=new Set(),blocked=new Set()
+  q.breadboard=true;q.benches14=[{kind:'plain',x:0,y:0,cuts:[]}]
+  const board=Benches.atlas(q),hole=(col,y)=>board.names.get('B1.'+'ABCDEFGHIJ'[y]+col)
+  const units=[],passive=[],external=[]
+  const ids=new Set(['GND18'])
+  const cleanId=s=>s.replace(/[^a-zA-Z0-9_-]/g,'_')
+  for(const [i,r] of rows.entries()){
+   if(!r.nets.length||r.nets.some(n=>!n.trim()))throw Error(r.ref+' 有未识别端点')
+   let t=r.type,val=Number(r.value),spec,op=false
+   if(t==='amp'&&r.nets[2]===r.nets[3])throw Error(r.ref+' 正负电源同网')
+   if(t==='battery'&&r.nets[0]===r.nets[1])throw Error(r.ref+' 电源短接')
+   if(t==='amp'||t==='ic'){
+    op=t==='amp';spec=adapter(r);t='custom';val=0
+   }else if(t==='npn'||t==='pnp'){spec=adapter(r)}else if(t==='input'){t=/^I/i.test(r.ref)?'current':'battery';val=0}
+   else if(t==='switch'){val=0}
+   else if(t!=='ground'&&(r.value===''||!Number.isFinite(val)||(t!=='battery'&&val<=0)))throw Error(r.ref+' 请核对数值')
+   const sch=pos(Math.round(r.x*5),Math.round(r.y*5),r.h>r.w&&!spec?90:0)
+   const p={...template(t,r.model||r.ref,spec?r.pins:undefined,val),id:cleanId(r.ref),bb:pos(0,0),sch,pcb:pos(130+i%7*120,100+Math.floor(i/7)*125)}
+   if(!/^[a-zA-Z][\w-]{0,30}$/.test(p.id)||p.pins.length!==r.nets.length)throw Error('请核对位号及端点 '+r.ref)
+   if(ids.has(p.id))throw Error('位号重复或保留 '+p.id)
+   ids.add(p.id)
+   if(spec){
+    p.adapter18=spec
+    if(op)p.opamp={gain:1e5,gbw:1e6}
+    units.push([p,r])
+   }else if(['resistor','diode','capacitor','inductor','switch','led'].includes(t))passive.push([p,r])
+   else if(['current','battery','ground'].includes(t))external.push([p,r])
+   else throw Error('暂未支持此封装 '+t)
+   q.parts.push(p)
+   r.nets.forEach((n,j)=>{
+    if(!nets.has(n))nets.set(n,[])
+    nets.get(n).push(p.id+':'+j)
+   })
+  }
+  function occupy(n,h,id){
+   if(!inside.has(n))inside.set(n,new Map())
+   if(!inside.get(n).has(h.group))inside.get(n).set(h.group,{h,id})
+   taken.add(h.group)
+   blocked.add(h.name)
+  }
+  if(penalty<0)passive.reverse()
+  const width=units.reduce((m,[p])=>m+p.adapter18.count/2+5,0)
+  if(width>64)throw Error('转接板超出可用列数')
+  let col=32-Math.floor(width/2)
+  for(const [p,r] of units){
+   const half=p.adapter18.count/2
+   p.bb=pos(hole(col,4).x+(half-1)*8,236)
+   p.adapter18.pads.forEach((k,j)=>{
+    const h=hole(col+(k<=half?k-1:half*2-k),k<=half?5:4)
+    occupy(r.nets[j],h,p.id+':'+j)
+   })
+   for(let x=col;x<col+half;x++)for(const y of [4,5]){
+    const h=hole(x,y);blocked.add(h.name);taken.add(h.group)
+   }
+   col+=half+5
+  }
+  const has=(n,h)=>inside.get(n)?.has(h.group)
+  const cost=(n,h)=>{
+   if(taken.has(h.group)&&!has(n,h))return Infinity
+   const free=board.groups.get(h.group).filter(p=>!blocked.has(p.name)).length
+   if(free<2||penalty>1000&&free<3)return Infinity
+   return (has(n,h)?0:inside.has(n)?300:0)+(free===2?penalty:free===3?penalty/6:0)
+  }
+  // Prefer both leads already on their target strips, then a single new strip.
+  while(passive.length){
+   const priority=r=>r.nets.reduce((s,n)=>s+(inside.has(n)?3:0)+nets.get(n).length*.05,0)
+   if(penalty>=0)passive.sort((a,b)=>priority(b[1])-priority(a[1]))
+   const [p,r]=passive.shift(),[a,b]=r.nets
+   if(a===b)throw Error(p.id+' 两端意外同网')
+   let best,score=Infinity
+   const spans=['capacitor','led'].includes(p.type)?[2]:p.type==='switch'?[4]:p.type==='inductor'?[6]:[6,5,4,7,8,9,10,11,12,1,2,3,13,14]
+   for(const d of spans){
+    if(LeadFit.packages[p.type]&&!LeadFit.valid({...p,span17:d}))continue
+    for(let i=1;i<=63-d;i++)for(const y of [1,8,3,6,2,7]){
+     const l=hole(i,y),u=hole(i+d,y)
+     if(penalty>2000&&(y===6||y===2&&p.type!=='capacitor'||y===7&&p.type!=='capacitor'))continue
+     if(penalty>1000&&p.type==='capacitor'&&(y===1||y===8))continue
+     if(blocked.has(l.name)||blocked.has(u.name))continue
+     if(p.type==='capacitor'&&[y-1,y+1].some(v=>[i,i+1,i+2].some(x=>blocked.has(hole(x,v).name))))continue
+     for(const flip of [false,true]){
+      const h=flip?u:l,k=flip?l:u
+      if(penalty>1000&&y===3)continue
+      const s=cost(a,h)+cost(b,k)+Math.abs(i+d/2-32)+Math.abs(d-6)*1.2+(d<3?6:0)
+      if(s>=score)continue
+      let clear=true
+      for(let j=i;j<=i+d;j++)if(blocked.has(hole(j,y).name))clear=false
+      if(!clear)continue
+      score=s;best={i,y,d,h,k,flip}
+     }
+    }
+   }
+   if(!best)throw Error(p.id+' 没有足够插孔')
+   const {i,y,d,h,k,flip}=best
+   p.bb=pos((h.x+k.x)/2,h.y,flip?180:0)
+   if(LeadFit.packages[p.type])p.span17=d
+   occupy(a,h,p.id+':0');occupy(b,k,p.id+':1')
+   for(let j=i;j<=i+d;j++){
+    blocked.add(hole(j,y).name)
+    if(p.type==='capacitor')for(const v of [y-1,y+1])if(v>=0&&v<10)blocked.add(hole(j,v).name)
+   }
+  }
+  external.forEach(([p],i)=>p.bb=pos(190+i%5*213,30-Math.floor(i/5)*130))
+  if(nets.has('GND')&&!q.parts.some(p=>p.type==='ground')){
+   q.parts.push({...template('ground'),id:'GND18',bb:pos(80,310),sch:pos(70,530),pcb:pos(70,430)})
+   nets.get('GND').push('GND18:0')
+  }
+  const ps=pinPositions(q,'bb')
+  const bare=Benches.plan(q)
+  const space=h=>board.groups.get(h.group).filter(t=>!bare.used.has(t.name)&&!bare.blocked.has(t.name)&&!blocked.has(t.name))
+  let jumpers=0
+  function wire(a,b,n,internal){
+   const w={a,b,id:'w'+(q.wires.length+1),color:n==='GND'?'#334155':colors[1+q.wires.length%5],layer:0,bb:[],sch:[],pcb:[],unrouted:true}
+   if(internal)jumpers++
+   q.wires.push(w)
+  }
+  for(const [n,ids] of nets){
+   const bins=[...(inside.get(n)?.values()||[])],outer=ids.filter(id=>!Benches.contact(board,ps[id]))
+   if(bins.length){
+    const capacity=new Map(bins.map(b=>[b,space(b.h).length]))
+    bins.sort((a,b)=>capacity.get(b)-capacity.get(a))
+    const tree=[bins.shift()]
+    while(bins.length){
+     let best=Infinity,start,end
+     for(const a of tree)for(const b of bins){
+      if(!capacity.get(a)||!capacity.get(b))continue
+      const d=Math.hypot(a.h.x-b.h.x,a.h.y-b.h.y)+Math.max(0,2-capacity.get(b))*30
+      if(d<best){best=d;start=a;end=b}
+     }
+     if(!start)throw Error(n+' 铜条预留孔不足')
+     capacity.set(start,capacity.get(start)-1);capacity.set(end,capacity.get(end)-1)
+     wire(start.id,end.id,n,true)
+     tree.push(end);bins.splice(bins.indexOf(end),1)
+    }
+    if(outer.length){
+     const pick=tree.find(k=>capacity.get(k)>0)
+     if(!pick)throw Error(n+' 没有可用外接孔')
+     wire(pick.id,outer[0],n,false)
+    }
+   }
+   for(let i=1;i<outer.length;i++)wire(outer[i-1],outer[i],n,false)
+  }
+  const freeByGroup=new Map()
+  for(const [index,w] of q.wires.entries()){
+   const holes=['a','b'].map(k=>bare.socketFor(w[k]))
+   for(const [j,h] of holes.entries()){
+    if(!h)continue
+    if(!freeByGroup.has(h.group))freeByGroup.set(h.group,space(h))
+    const free=freeByGroup.get(h.group)
+    if(!free.length)throw Error('缺插孔 '+w.id)
+    const k=j?'b':'a'
+    if(!w.seat14)w.seat14={}
+    const target=holes[1-j]||ps[w[j?'a':'b']]
+    const diff=t=>Math.hypot(t.x-target.x,t.y-target.y)
+    free.sort((a,b)=>diff(a)-diff(b))
+    w.seat14[k]=free.shift().name
+   }
+   const a=board.names.get(w.seat14?.a)||ps[w.a],b=board.names.get(w.seat14?.b)||ps[w.b]
+   if(!a.name||!b.name){
+    const y=Math.min(a.y,b.y)-23-8*(index%7)
+    w.bb=[{x:a.x,y},{x:b.x,y}]
+   }
+  }
+  validate(q)
+  const plan=Benches.plan(q)
+  if(plan.issues.length)throw Error(plan.issues[0].message)
+  for(const p of q.parts.filter(p=>!Benches.accessory(p)))for(let i=0;i<p.pins.length;i++)if(!plan.socketFor(p.id+':'+i))throw Error(p.id+' 引脚未落孔')
+  const map=Engine.analyze(conductive(q)).pinNet,seen=new Set()
+  for(const [n,ids] of nets){
+   const key=map[ids[0]]
+   if(!key||seen.has(key)||ids.some(k=>map[k]!==key))throw Error(n+' 存在非预期断路或短路')
+   seen.add(key)
+  }
+  return {q,jumpers}
+ }
+ return {build,adapter,valid,pins,art}
+})()

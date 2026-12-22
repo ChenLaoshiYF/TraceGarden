@@ -14,7 +14,7 @@ const samples={
  306:'Rix Rxa Ryo Ray Aypo',310:'Rix Rip Rxy Ryo Aypo',313:'Rvx Rxg Rip Rpo Apxo'
 }
 ;(async()=>{
- const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
+ const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--disable-gpu','--disable-background-timer-throttling']})
  const p=await b.newPage({viewport:{width:1500,height:940}}),errors=[]
  try{
  p.on('pageerror',e=>errors.push(e.message))
@@ -50,6 +50,7 @@ const samples={
  assert.ok(await p.isHidden('#context16'))
  let count=0
  for(const [id,desc] of Object.entries(samples)){
+  console.log('Mouse case',id,count)
   const pairs=await p.evaluate(([id,desc])=>{
    const q=blank('SBOA'+id);q.breadboard=false
    const nets={},pairs=[]

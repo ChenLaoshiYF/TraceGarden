@@ -1,8 +1,8 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**0.17.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.18.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.17.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.17.0 通用 DMG](packages/TraceGarden-0.17.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.17.0-Android.apk?raw=true)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.18.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.17.0 通用 DMG](packages/TraceGarden-0.17.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.18.0-Android.apk?raw=true)　·　[多引脚识图与逐份测试](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
 
 ## PDF 转面包板
 

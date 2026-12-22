@@ -308,3 +308,11 @@ footer button{color:#cbd4df}
 .fitrow17 input,#supply17 input{width:60px;padding:3px;margin-left:3px;background:var(--field);color:var(--text);border:1px solid var(--line)}
 .fitrow17 select{width:116px;background:var(--field);color:var(--text);border:1px solid var(--line);padding:3px}
 #supply17{padding:6px}
+.compare18{display:grid;grid-template-columns:minmax(280px,45%) 1fr;gap:10px;height:54vh;overflow:hidden}
+#source18{width:100%;height:100%;object-fit:contain;background:#273746;min-height:0}
+#rows18{overflow:auto}
+#rows18 .fitrow17{padding:8px 4px}
+#rows18 .fitrow17:focus-within,#rows18 .fitrow17:hover{background:#00857820}
+#rows18 .model18{width:110px}
+#findings18{max-height:8vh;overflow:auto;color:var(--text);padding:5px 2px}
+@media(max-width:760px){.compare18{grid-template-columns:1fr;grid-template-rows:40% 1fr}}

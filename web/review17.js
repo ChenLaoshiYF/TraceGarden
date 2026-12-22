@@ -1,7 +1,7 @@
 function review17(c,opt={}){
  const {rows,supply,hz,vpp}=PrintScan.read(c,opt.text)
  modal('本地识图　/　引脚与紧凑排板',`<div id="panel10" class="instrument"><div id="tool11">
- <div class="buttons13"><button id="back17">双端器件与手动框选</button><button id="full17">整页</button><button id="prev17">上一页</button><span id="page17"></span><button id="next17">下一页</button></div>
+ <div class="buttons13"><button id="hand18">手绘图 · 多引脚</button><button id="back17">双端器件与手动框选</button><button id="full17">整页</button><button id="prev17">上一页</button><span id="page17"></span><button id="next17">下一页</button></div>
  <div id="photoSheet14"><canvas id="paper14"></canvas></div>
  <small>同名网络共用铜条。二极管压降默认 0.7 V，三极管 β 默认 100。脚长填较短一侧实测值，预留 7 mm 插入及弯折。1–2 格电阻立装。</small>
  <div id="results14"></div>
@@ -9,6 +9,7 @@ function review17(c,opt={}){
  <div class="bottom10"><span id="notice11" role="status"></span><button class="primary" id="make17">核对并生成零跳线板</button></div></div></div>`)
  const canvas=$('#paper14'),ctx=canvas.getContext('2d'),list=$('#results14'),status=$('#notice11')
  canvas.width=c.width;canvas.height=c.height
+ $('#hand18').onclick=()=>Hand18.open(c,opt)
  $('#back17').onclick=()=>paperEditor(c)
  $('#full17').hidden=!opt.full;$('#full17').onclick=opt.full||null
  $('#prev17').hidden=!(opt.num>1);$('#next17').hidden=!(opt.num<opt.pages)

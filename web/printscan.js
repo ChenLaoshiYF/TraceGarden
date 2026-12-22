@@ -12,7 +12,7 @@ const PrintScan=(()=>{
    const viewport=page.getViewport({scale:1500/Math.max(view.width,view.height)})
    c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height)
    await page.render({canvasContext:ctx,viewport}).promise
-   const text=(await page.getTextContent()).items.map(a=>a.str).join('').replace(/\s/g,'')
+   const content=await page.getTextContent(),text=content.items.map(a=>a.str).join('').replace(/\s/g,'')
    const ops=await page.getOperatorList(),images=[]
    for(let i=0;i<ops.fnArray.length;i++)if(ops.fnArray[i]===pdf.OPS.paintImageXObject){
     const [key,w,h]=ops.argsArray[i]
@@ -30,12 +30,14 @@ const PrintScan=(()=>{
     images.push(a)
     if(images.length===4)break
    }
-   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c}
+   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Vector18.capture(page,content,ops,pdf.OPS)}
   }finally{await task.destroy()}
  }
  async function open(file,num=1){
-  const {c,text,pages,full}=await extract(file,num)
+  const {c,text,pages,full,vector}=await extract(file,num)
   const options={text,num,pages,go:n=>open(file,n).catch(failure)}
+  const a=Vector18.analyze(vector)
+  if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
   review17(c,{...options,full:c!==full?()=>review17(full,options):null})
  }
  function scan(im){

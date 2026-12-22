@@ -1,0 +1,2342 @@
+[
+ {
+  "set": "原始76份",
+  "id": "261",
+  "sha256": "6e31c2ddc7c8da1ad8c7b157b37030f656ff7327452a03feff90aeeb28e1658b",
+  "pages": 5,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "反馈与偏置三电阻，复核正输入同地、供电极性",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "262",
+  "sha256": "4388a6312713dafb197e7f0a6352020c169e919f26bb354d47d9d214840bd037",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 0,
+  "warnings": [],
+  "review": "电阻分压接正输入，TSV912 双运放转接需核脚",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "263",
+  "sha256": "4483402d93bb1db611cfe93c35ff0d84dc01915adddc1575057f2e6f95c7886c",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 0,
+  "warnings": [],
+  "review": "MCP6292 双运放，参考节点与负反馈需核实",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "264",
+  "sha256": "44a3d3e030a38b790cf1e2c938d920ca9546ffbe77352fb152106d502dc0db9c",
+  "pages": 5,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "反相偏置，TLV9001 需直序转接",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "265",
+  "sha256": "a6132512fcfec64d125ba001558e7f7837482b43d29ee5f819167d72d2c40ff1",
+  "pages": 87,
+  "page1Refs": 0,
+  "mostRefsPage": 3,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "长报告首页，正文另有多组电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "266",
+  "sha256": "a12b56a0df8977e1dc151d320412f964223a75f069de35a8214494a07516f8ed",
+  "pages": 26,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "LMH 报告首页缺成组元件位号",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "267",
+  "sha256": "5650d12ee741fb00dd16bdfabda14769840bc0aa629bfbe905f366990c1f8629",
+  "pages": 3,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "IGBT 工业系统框图，缺离散接线",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "268",
+  "sha256": "375dbcaa346f3908f7c43dce7cc9805527a93b2278e392807c37639553a7fe42",
+  "pages": 4,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [],
+  "review": "电流输入与三电容，核 OPA170 电源及输入方向",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "269",
+  "sha256": "7fb74bd8f857807ace8b7451e3296ac446b03c815a6f8749774a5d6b36ac73eb",
+  "pages": 5,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 4,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "跟随器无反馈电阻，核 LM7332 输出回授与供电",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "270",
+  "sha256": "bcff3dfac96695f275945a8e3ea5c7df0d81e27f57ca49d6554d6ad7fea23d86",
+  "pages": 6,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "正负15V，核反相支路及 TLV170 供电",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "271",
+  "sha256": "a24f9e5486191dc6a909eb5331554903f0bab81f962fa02cde0a1f3f0cca30f9",
+  "pages": 5,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "OPA171 同相增益级，核脚序",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "272",
+  "sha256": "9b4430c8b5116e6ad9406b8e03a8b61d1880a8835ef7a62b18c034fb9a0201dc",
+  "pages": 6,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "两路输入求和，核不同阻值及±5V",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "274",
+  "sha256": "78c5278a85e910e62e53e303ea82876da3e65a39207c93de119d1dd58135159f",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "双输入差分与参考电压，核公共参考点",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "275",
+  "sha256": "b7649df5591adfc59cf6f191fd37ff384a69f622ae316a848daed6aa3506dd43",
+  "pages": 6,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 2,
+  "warnings": [],
+  "review": "含偏移源 Vos，核该源是否应实体化",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "276",
+  "sha256": "8e3039ecc259e57e9b79100ace1f32260f6ca35ea646b1b3a022dcfabc143af4",
+  "pages": 6,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [],
+  "review": "多电容滤波，核三处极性及供电",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "277",
+  "sha256": "e79840fa958c7603e60e11540638f5953856ad152a4502b3616691e934091fde",
+  "pages": 14,
+  "page1Refs": 0,
+  "mostRefsPage": 11,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "综述首页，正文有分散例图",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "279",
+  "sha256": "4e8cdc8cc9f160d9a8c2593833a4fe3dae6ffd2c86e31999b4ef51a9c84fc169",
+  "pages": 8,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "TLV2197-Q1 安全文档，首页无可排板电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "280",
+  "sha256": "f8c4450f759425f2a991ddc1ce64e3cad30dc1c35ef7dacd8f036a10fd87bbf6",
+  "pages": 5,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "HDMI 静电保护说明，缺网表",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "281",
+  "sha256": "457a3e1f5d2fce3d15a1a25a4b44e2afb5b08ee1dadf0a1e6017c222b5ae4f6f",
+  "pages": 5,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 16,
+  "status": "V 请核对数值",
+  "jumpers": null,
+  "warnings": [],
+  "review": "共模电压 Vcm 与未命名电源未分开",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "282",
+  "sha256": "bc30672b529fd3f184ba694450740db9ff5b97a6c1c7007318b14139f9ecaf7e",
+  "pages": 5,
+  "page1Refs": 12,
+  "mostRefsPage": 1,
+  "parts": 14,
+  "status": "生成候选",
+  "jumpers": 10,
+  "warnings": [],
+  "review": "三运放级联，供电定义不全",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "283",
+  "sha256": "e07d6774a38d8c8ecff4fee24a0f9a52cbbab75fdd691f131d4d6748ae681d4a",
+  "pages": 6,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "生成候选",
+  "jumpers": 2,
+  "warnings": [],
+  "review": "LMV861 型号无编号，需核双电源",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "284",
+  "sha256": "4233b891372a71e570cd7dae154d64dc144349a07b6f57e4b8c1dfc992b5de79",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [],
+  "review": "电流输入及反馈电容，核输入箭头",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "285",
+  "sha256": "e6ea2b0086927cc2cb1645d165247dc597bb872c7c6262e1ae1ba6c8a40983a2",
+  "pages": 6,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [],
+  "review": "总线供电，核采样与输入方向",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "286",
+  "sha256": "7d1e393843f37071266be826a684f8549bf683cf083a8c4ea67175dd5b1404d6",
+  "pages": 5,
+  "page1Refs": 24,
+  "mostRefsPage": 1,
+  "parts": 28,
+  "status": "生成候选",
+  "jumpers": 27,
+  "warnings": [],
+  "review": "多级 PIR，需核传感器模型、噪声源和多电容",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "287",
+  "sha256": "831f8ca0b89b0a183af1857f9886b72d0536cd0c7c24eeb2c29ce4d9f2d6476b",
+  "pages": 5,
+  "page1Refs": 12,
+  "mostRefsPage": 1,
+  "parts": 17,
+  "status": "生成候选",
+  "jumpers": 16,
+  "warnings": [],
+  "review": "传感器电容与输入不能直接等价为独立电源",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "290",
+  "sha256": "4c02860d88205f136aa57dc1eae727225faac4c3aa5821559506703d62da6ae9",
+  "pages": 6,
+  "page1Refs": 11,
+  "mostRefsPage": 1,
+  "parts": 13,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [
+   "Electret_Mic 检查是否漏件"
+  ],
+  "review": "驻极体话筒缺模型，输入候选不完整",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "291",
+  "sha256": "e21319cae1ba3a1f1a33b4a37ae922e21b242a8824eae6ef60bcf71b9486d9e2",
+  "pages": 6,
+  "page1Refs": 10,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "生成候选",
+  "jumpers": 9,
+  "warnings": [
+   "electret capsule microph 检查是否漏件",
+   "Electret_Mic 检查是否漏件"
+  ],
+  "review": "麦克风组件漏检，核输入偏置",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "292",
+  "sha256": "1b1f6f113a4e835393c147f0697e1b195949659414bea804adc1a4a6b7d6245c",
+  "pages": 6,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "生成候选",
+  "jumpers": 7,
+  "warnings": [],
+  "review": "电阻标注存在重复风险，核 R4 和反馈",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "293",
+  "sha256": "ae322a68f6b512da3075b0b7aafb05613ac318f3c01e15c5d9235ac28027d2cb",
+  "pages": 6,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "生成候选",
+  "jumpers": 2,
+  "warnings": [],
+  "review": "反相低通，核 3.9nF 与 20k 并联",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "294",
+  "sha256": "90a1ccd715fa72bf971e741f9934bd9a5dd95f3e33724b5b999fe3ef3dd05e70",
+  "pages": 6,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [],
+  "review": "R3 标注归属有歧义，核电容与回授",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "295",
+  "sha256": "24a9261767dd4f48dc96b001f14ea6006a42d9c50ff66e70b5544098e7d793f2",
+  "pages": 6,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "C1 两端意外同网",
+  "jumpers": null,
+  "warnings": [
+   "Q1 未配对",
+   "INA138 检查是否漏件"
+  ],
+  "review": "C1 两端被短接，INA138 和稳压支路未完整建模",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "296",
+  "sha256": "dc88ea4496a06869a3ee77dec15c4cea675cf22d7cf675e0c5cffbdb3b948337",
+  "pages": 5,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [
+   "D1 正向压降暂取 0.7 V"
+  ],
+  "review": "D1 方向已分离，压降为假设，双运放需复核",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "297",
+  "sha256": "a2acf5cef79a218bd5e15e1bc854444a5a22b26e5cbb1c234183a720bf2beb8a",
+  "pages": 5,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [],
+  "review": "INA381 比较器与复位脚可映射，需核负载与告警网络",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "298",
+  "sha256": "914af42a8dadedd7625d68d94f58f1067051a8895d7125b95d2985e50debbaff",
+  "pages": 3,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "OPA354 插图缺标准位号",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "299",
+  "sha256": "caff4281cdc9d872effa3042fdc51530c0c9631b645ee94646f1f340587a6820",
+  "pages": 5,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "内嵌像素图，缺可追踪矢量",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "300",
+  "sha256": "358a357cdad62883a2b9238c86f877f23659e5d6559b0d789ca2598cf0066f95",
+  "pages": 6,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [],
+  "review": "INA214 横向电流源已补，重复 R1 需核",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "303",
+  "sha256": "bc82962dc2358756c22b5755cf43fbecda28e732508b69dd8ec45b76966bfb00",
+  "pages": 3,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "频响曲线，缺端点与位号",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "304",
+  "sha256": "83243631788b080582c641469eb0a3324b381106dcea235a0fb2582172c67c93",
+  "pages": 3,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "插损图，缺可布线网络",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "305",
+  "sha256": "1f872ab26cf06a09552503666024e8f7df7c56690572a945b87f4fe828aa043e",
+  "pages": 4,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "晶体管差分级插图，位号不完整",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "306",
+  "sha256": "727e45d9c2ae222cd923f0e017e2ee888db063b2d50a213f503e099ad5a232c0",
+  "pages": 6,
+  "page1Refs": 9,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "T2 未配对",
+   "T3 未配对"
+  ],
+  "review": "TLV1841 外围 T2、T3 漏检",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "307",
+  "sha256": "52d57b0bcb35c8a036e2967a21dbb26716a50da8dba13e7fb6f8c4d8eb73fb47",
+  "pages": 8,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "报告首页，需定位正文电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "308",
+  "sha256": "92abf1e6a639ac036c8dd3813767fcd96860fdf4ade878620d7ee4d100c74e76",
+  "pages": 3,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 13,
+  "status": "R 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "运放 请核查供电极性",
+   "运放 请核查供电极性",
+   "运放 缺输入极性",
+   "运放 请核查供电极性",
+   "运放 缺输入极性",
+   "运放 请核查供电极性",
+   "运放 缺输入极性",
+   "运放 请核查供电极性",
+   "运放 缺输入极性",
+   "运放 请核查供电极性",
+   "C2000 未配对",
+   "C2000 未配对"
+  ],
+  "review": "多个放大及比较单元，电阻无数值",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "309",
+  "sha256": "7bbfee4cf7c10137c1929effaa3259cddaff252948ee9f6043b3be29b5403b32",
+  "pages": 3,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "ADC 与 MSP430 功能框图",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "310",
+  "sha256": "4aea3ddc37e35d474754ba4873964a01faa1f14c55bc60786856f126c09b9a15",
+  "pages": 5,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子"
+  ],
+  "review": "电表已与信号源区分，需另配测量端",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "311",
+  "sha256": "801053ec78c5833630fdc4a284602d3c1a2ecf91e0ea6aca00b32716839471d9",
+  "pages": 4,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "开关传感器框图缺端子",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "312",
+  "sha256": "ac2029394a6fda134d31100b1ffae76d9a02d6f7261dcb916bd6bbb3b168294c",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "插图未标元件位号",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "313",
+  "sha256": "6869cc58768a429f3c7805bcf81a37a1893448054f21e9871684633b17ca254e",
+  "pages": 6,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "V 请核对数值",
+  "jumpers": null,
+  "warnings": [],
+  "review": "比较器参考电源数值未绑定",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "314",
+  "sha256": "7bda9319e439637f84eccf51e89380ebb55d23ed6b0dde7d7b1960ee59293ac3",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "光电二极管标 RF、CF，缺具体值",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "315",
+  "sha256": "caada6ea7f07a31319f3b56df2b85cd43ee2ea77405ffdf8190b30ef1665672d",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "光学系统报告，未找到标准离散电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "316",
+  "sha256": "882677c286bbf2ed646f48bac9b741539d013457d849df6752db3fb7627d0667",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "PWM 检测只标 Rshunt，缺标称",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "317",
+  "sha256": "aa34205dbb485b04db4484c7902300483cb9d8b3d3b03fe31790771a773237ac",
+  "pages": 6,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "后页嵌入图，缺可解析路径",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "319",
+  "sha256": "e7a6030e549b9d541e3d7b5d94236eb3eb3ca5b205788371a96c335a8057cba5",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "封面，检查正文",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "320",
+  "sha256": "4e0cdeff9b402e29c789c4edc751dc686a4b3ab63d4e0c8eb576fd92d53b422b",
+  "pages": 4,
+  "page1Refs": 0,
+  "mostRefsPage": 3,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "首页说明，后续参考电路另查",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "322",
+  "sha256": "8c5ff41f5b2dbce712e043c7a8dfda05ba9a69baad249213e0a75ebc272dc55c",
+  "pages": 6,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "thermistor to form a vol 检查是否漏件",
+   "PTC 检查是否漏件"
+  ],
+  "review": "PTC 热敏电阻缺阻温曲线",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "323",
+  "sha256": "9c9e164b04efe562e55d4f71946fb1bbba73aac645f1648759ef56406e0ed8ce",
+  "pages": 6,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "生成候选",
+  "jumpers": 1,
+  "warnings": [
+   "thermistor to form a vol 检查是否漏件",
+   "NTC 检查是否漏件"
+  ],
+  "review": "NTC 热敏电阻缺阻温曲线",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "324",
+  "sha256": "159407683f2c4b0e6bb7357771d58b6820b9829aee3e7ac4f7c4ff192c5e0209",
+  "pages": 7,
+  "page1Refs": 13,
+  "mostRefsPage": 1,
+  "parts": 15,
+  "status": "生成候选",
+  "jumpers": 13,
+  "warnings": [
+   "U3 请核查供电极性",
+   "U1 请核查供电极性"
+  ],
+  "review": "高侧 T1 已检出，需核晶体管引脚及两组供电",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "325",
+  "sha256": "957bc51a0d8a3f0d0eb4cf6b02b14b48b888642bf0902568e46821267a73a2fb",
+  "pages": 6,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [],
+  "review": "2N5686 功率管需核 EBC 和实际安装方式",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "326",
+  "sha256": "b80eaa38b04c90c2897ee98c25cc8d7c7af37d41c30c5068b34ad0256c3028ba",
+  "pages": 6,
+  "page1Refs": 9,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 7,
+  "warnings": [],
+  "review": "两只 PBSS4580PA 需核级联与转接",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "327",
+  "sha256": "738e71e3e7773955ebd26e6a3d47727f3afa0086090b01d484ff19d755d4760c",
+  "pages": 6,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 2,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子",
+   "T1 未配对"
+  ],
+  "review": "T1 场效应管漏检，功率支路不完整",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "329",
+  "sha256": "2cca7622b7bf564698be6c32ef27a208817507c38edf97b35b4924eac5f521a1",
+  "pages": 3,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "C017 未配对"
+  ],
+  "review": "曲线与局部 C017 标记，未得完整图",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "331",
+  "sha256": "86ebe4eab42f951a4d8affcc20dd48d33d1007c5d079e21ee92a9e169f59ae72",
+  "pages": 6,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "全差分放大器图中文字转轮廓",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "332",
+  "sha256": "681e69fc63a36d12acc3c4d6c26603f978bd792128ac0f3ebb428e15aa7f1ded",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "全差分反馈图缺可提取文本",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "334",
+  "sha256": "7e1851c7388dddb1360ad2638d37ff59cb79669175fbe8574eaa4e985e475732",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "称重系统介绍，缺桥路引脚",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "335",
+  "sha256": "24c177db33ee18cd4664c9c24f516e306bfe11d06125b3728077573ef8e67fcc",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "报告首页未形成完整位号组",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "336",
+  "sha256": "0ba4b89e223ebb4b53fd732711ff0ded6f70f69759a45e81b0009ea874730308",
+  "pages": 5,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "R 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子",
+   "检测到表计 V，请单独核对测量端子",
+   "Rshunt 未配对"
+  ],
+  "review": "INA190 分流 Rshunt 未配对",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "337",
+  "sha256": "b37e4a4cd8ad80c20db5354abaa5770dc3d25c407f8257a4df8e05e94cd900e7",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "激光雷达框图，缺器件数值",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "338",
+  "sha256": "8cd332035d28ca92731d30b9805be53040ec590512a6249af43253e2c4ee5244",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "首页引言，缺独立网表",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "340",
+  "sha256": "29c57cdc84a73098ce547f8a2b4b75015aebcb8b219ab38c35a58acabf988c5f",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "传感器 ADC 系统图，缺针脚",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "341",
+  "sha256": "7dc98ec16b27c6b14faec850dbb2fa8a1e26320f52c52981b2aa931a24571ba3",
+  "pages": 3,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "R 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "运放 缺输入极性",
+   "运放 请核查供电极性"
+  ],
+  "review": "运放极性、阻值和 C1/C2 缺失",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "342",
+  "sha256": "8ed3bfbf0f51e6454fa33cdc27504b0dd91f4c74517a9980c0300934d80a0a97",
+  "pages": 3,
+  "page1Refs": 1,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "光学应用介绍，缺可排板电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "343",
+  "sha256": "e90954f71c52e329280404f25d9e55e437fcc34b9009bd56cbb29260c7f97d5c",
+  "pages": 3,
+  "page1Refs": 2,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "车载供电，正文另有电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "344",
+  "sha256": "0d6b40d71773e44532855e15063372a8274808d86a389a24aaf07c82e6bd7a23",
+  "pages": 8,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "航天可靠性文档，首页无离散电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "345",
+  "sha256": "223778e5aea4fe4c664c6d9c410127547734f321a6e3cc5ecefa58b37e7fb951",
+  "pages": 9,
+  "page1Refs": 0,
+  "mostRefsPage": 4,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "报告首页，正文另有位号",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "346",
+  "sha256": "b472c4e40c46204c06af099f9697fe8fe5d63f701e11f95f833f8c5eeba535f6",
+  "pages": 9,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": "INA 安全说明，首页无离散电路",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "347",
+  "sha256": "572498715ab5892dc34ce4498ca36deb7b615310e927e26fbef79e07d94c1900",
+  "pages": 3,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 15,
+  "status": "R3 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "运放 请核查供电极性",
+   "运放 请核查供电极性",
+   "运放 请核查供电极性",
+   "运放 请核查供电极性",
+   "R1 未配对",
+   "R1 未配对"
+  ],
+  "review": "多单元图 R3 无标称，运放标记不全",
+  "certified": false
+ },
+ {
+  "set": "原始76份",
+  "id": "349",
+  "sha256": "a857ace1f5b941d92cfe157ef3e883ecd3471593903366e3f87c01409c4ee9f6",
+  "pages": 6,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "U3 有未识别端点",
+  "jumpers": null,
+  "warnings": [
+   "U3 缺输入极性"
+  ],
+  "review": "TLV4021R1 的 U3 输入端点缺失",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "230",
+  "sha256": "c44bbe79c135a9ab050f5e88fc93b92e374db0b9b9a0f1708f1b7b6d839327ec",
+  "pages": 7,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "231",
+  "sha256": "480427aa3d8e70ac92495e7cf1796de273d558278a2364c1f91fb56f579aed72",
+  "pages": 7,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "232",
+  "sha256": "2b9ccb8ea055a4f645f23b4fb6ed3e9dd51e18a440d9c580bfc9939cb42c2727",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "R1 请核对数值",
+  "jumpers": null,
+  "warnings": [],
+  "review": "OPA364 R1 请核对数值",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "233",
+  "sha256": "f864bd3d015ff2423e4b18451ca36761b8bd73b6e204eb1ce19d98b8227caa52",
+  "pages": 5,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 14,
+  "status": "U2 有未识别端点",
+  "jumpers": null,
+  "warnings": [
+   "R1 未配对",
+   "R1 未配对",
+   "R2 未配对"
+  ],
+  "review": "INA326、OPA333 U2 有未识别端点",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "234",
+  "sha256": "58b94fbc11f205ae50952eba2b54375d1905a9d6b518fadf65595f03fab2934e",
+  "pages": 6,
+  "page1Refs": 10,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "U1 有未识别端点",
+  "jumpers": null,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "OPA140、OPA2376 U1 有未识别端点",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "236",
+  "sha256": "949b9be5bcde1af8f93cff4a2fdf293439f3c5104907b2e86aa8cb65df0aac38",
+  "pages": 4,
+  "page1Refs": 0,
+  "mostRefsPage": 3,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "237",
+  "sha256": "6e34a6e028f0869bf27ad0dd0ea50bbd0d2a8499cf01072fe001a0900f72aea3",
+  "pages": 12,
+  "page1Refs": 0,
+  "mostRefsPage": 6,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "242",
+  "sha256": "c3e15140b94b13ea1599b9cfb49009db373febb10e4fbf7c4b57c503186c8f7e",
+  "pages": 5,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 5,
+  "status": "U2 有未识别端点",
+  "jumpers": null,
+  "warnings": [],
+  "review": "OPA188、INA828 U2 有未识别端点",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "244",
+  "sha256": "b4eccbd5dd83524ebb285ff3b890dd3f5e505510cd8d1ed7edc9188edcc78310",
+  "pages": 5,
+  "page1Refs": 10,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [
+   "D1 未配对",
+   "D2 未配对"
+  ],
+  "review": "OPA827 生成候选",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "246",
+  "sha256": "772370dce7c7c21c126231b9f2bf6db3d35e4d2a454e034a23355a844aaef5e2",
+  "pages": 4,
+  "page1Refs": 3,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "R 请核对数值",
+  "jumpers": null,
+  "warnings": [],
+  "review": "OPA277 R 请核对数值",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "247",
+  "sha256": "92af0ace1909ef9f04b5add0a94eadfdc4e782311786f53bf8191914f9875af7",
+  "pages": 4,
+  "page1Refs": 13,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "R8 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "R5 未配对",
+   "R6 未配对",
+   "R7 未配对",
+   "R10 未配对"
+  ],
+  "review": "TLV9002、TLV9002 R8 请核对数值",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "256",
+  "sha256": "75ba0b7dc3509e1df6743ac87196e615aa12f8614e13b06896a04975178641e7",
+  "pages": 4,
+  "page1Refs": 9,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [],
+  "review": "OPA374、OPA374 生成候选",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "258",
+  "sha256": "a40bb2e9c53f94e24fa5b66181a896146b2c2aaa18cf522f66f9f7ddc825e5ae",
+  "pages": 5,
+  "page1Refs": 10,
+  "mostRefsPage": 1,
+  "parts": 13,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [],
+  "review": "OPA4354、OPA4354、OPA4354 生成候选",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "351",
+  "sha256": "5cdf81ad2cb0c94abb85177a3ad65839f03cd0b12de82b17155da22aa84f1f16",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "355",
+  "sha256": "a654b9612bf44a63482a9adf1d0fc6c9d0dcc8c946dc6458af52f7fb4073fc23",
+  "pages": 7,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "357",
+  "sha256": "65a3c16c8a7649873883fcde47d4c9e51420b016f35dc36fde8adb21be9d8a53",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "358",
+  "sha256": "0e1311fb7374ef58c0c7138f89a78d26270291c450d96bb34d9ce97ec4078a4c",
+  "pages": 7,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [],
+  "review": "TLV9061、INA185A2 生成候选",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "361",
+  "sha256": "4058dad72e78e4f7ad991e121b95c6c17eca3b8aedc669d7b0b5bf54509d0e51",
+  "pages": 9,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "首批盲测19份",
+  "id": "362",
+  "sha256": "be93ec0702737b7a57fe75efd21463d7fd1dbe3d092f0e65f90623f38b8dc702",
+  "pages": 8,
+  "page1Refs": 0,
+  "mostRefsPage": 3,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "206",
+  "sha256": "a6d6ec01bc023440ffba5da4ceb8d6ed2376ae13464128572d7e986379ebb105",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "210",
+  "sha256": "21b231cf6c144f3f25e9b16bb87baaf0c55132a6daa619702b3ed86f7b4d3861",
+  "pages": 5,
+  "page1Refs": 11,
+  "mostRefsPage": 1,
+  "parts": 14,
+  "status": "U1 有未识别端点",
+  "jumpers": null,
+  "warnings": [
+   "R1 未配对",
+   "R1 未配对",
+   "R2 未配对"
+  ],
+  "review": "INA326 U1 有未识别端点",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "212",
+  "sha256": "1b6cf062312b9a9bd043d0afc380bf3560e7d3793a49637d133546eb373f3bf5",
+  "pages": 6,
+  "page1Refs": 14,
+  "mostRefsPage": 1,
+  "parts": 15,
+  "status": "生成候选",
+  "jumpers": 17,
+  "warnings": [],
+  "review": "TLV3501、OPA365、TLV3501、OPA365 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "213",
+  "sha256": "fb944f062696316f117af09232086c590af62cb2eb29403e92e52eefaded26a3",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [],
+  "review": "OPA1612 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "214",
+  "sha256": "57a1891944f0fbda63de2ce767710dd1c3a5cda6e2d13afa94afba4578fc23a6",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 8,
+  "warnings": [
+   "D1 正向压降暂取 0.7 V"
+  ],
+  "review": "OPA350、OPA350、OPA350 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "215",
+  "sha256": "f40c84f3309246d82763cca11241e64dd3def5514f59a0d54e1db9532dfaf94d",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 2,
+  "warnings": [],
+  "review": "OPA320 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "216",
+  "sha256": "430948299b9980c679f35ca272174c9933fafb7cccb1260590109cd35a3d83bb",
+  "pages": 4,
+  "page1Refs": 9,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "生成候选",
+  "jumpers": 7,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子"
+  ],
+  "review": "OPA344、OPA344 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "217",
+  "sha256": "1d68ff4c1c2885c6575ed8fd4ba0361d11eadd8e0816da6ad04ad0e76e9d5ac9",
+  "pages": 5,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [
+   "D1 正向压降暂取 0.7 V",
+   "D2 正向压降暂取 0.7 V"
+  ],
+  "review": "TLV172、TLV172 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "218",
+  "sha256": "71881668b93d876f673369a8ed2a961fb28516236c0e370112a7bd1e49a19e2a",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "OPA192、OPA192 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "219",
+  "sha256": "dddd94bf80bf6b1eb5fe824f71e3db741e97c3bb02a29f18ad82e7c02dcaa200",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "TLV3201、TLV3201 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "220",
+  "sha256": "7851c9b0f91762e4e5a5b52008f7fdc4dc83462ebffaa1690cbfe76f21c5e318",
+  "pages": 5,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 7,
+  "warnings": [],
+  "review": "OPA323 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "221",
+  "sha256": "3e9948813fa0e44518090029ea4407b071c85a7f1d85e4d48d8ae498619224d2",
+  "pages": 4,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [],
+  "review": "TLV1701、TLV1701 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "222",
+  "sha256": "6fca12fd69f4712c68147239f691c850e9467a8c9d18794461c69d7fdf309002",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [],
+  "review": "LMV981 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "223",
+  "sha256": "c80dd6eda030a956ebac30c177810029746f7630c6104d0ed2e006b4190e7b3e",
+  "pages": 6,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子",
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "OPA313、OPA313 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "224",
+  "sha256": "aa4cbcd03996f4113cca6fc99d27286c432c8a66c4750b38c2d2e405728041c1",
+  "pages": 6,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "225",
+  "sha256": "561d525ca53f68dbb4d6c0b93dade648d6f59c240f1d02f27ebca24c2ae4836e",
+  "pages": 6,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "226",
+  "sha256": "226da43388dd28f5a11c028bcd5e600c8b84d2dd8687e316e51b4b65640b282d",
+  "pages": 7,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 7,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "227",
+  "sha256": "7cb2999f55a04024b4615707abd6cbb12cd784c8dc511b1909f0ce49689523c0",
+  "pages": 5,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "Rf 两端意外同网",
+  "jumpers": null,
+  "warnings": [],
+  "review": "OPA323 Rf 两端意外同网",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "228",
+  "sha256": "20792587cc6b779e78f665e2efaa30b6905f2e76b09fb0cbfc3437eeef5b0001",
+  "pages": 6,
+  "page1Refs": 12,
+  "mostRefsPage": 1,
+  "parts": 16,
+  "status": "生成候选",
+  "jumpers": 11,
+  "warnings": [
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "TLV9062、TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "229",
+  "sha256": "5a43922eb7a6ea8a1a085338109aa49c85eff6ff0f6b282a9802ff3a75e82c68",
+  "pages": 6,
+  "page1Refs": 10,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "U2 请核查供电极性",
+   "U1 请核查供电极性",
+   "C2 未配对",
+   "C1 未配对",
+   "C4 未配对",
+   "C3 未配对"
+  ],
+  "review": "TLV9062、TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "367",
+  "sha256": "fc0ec0e1646ca3432f1fe254bc28183ce44cb5a2a1d7c96c8860a93842a3ecdb",
+  "pages": 17,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "369",
+  "sha256": "ae4e0e971bc966c86d24f5a770740d0a8488a4d3f261f86da58ccb1323434da7",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "374",
+  "sha256": "da54c047e5652d8a605098de0beadeb3e141d3cea1733ad899c0398356ba4a15",
+  "pages": 4,
+  "page1Refs": 0,
+  "mostRefsPage": 3,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "383",
+  "sha256": "b94d8c54a4d85dab2b9774674bd9773b561c1d3dde011308b29089340de6a8ae",
+  "pages": 6,
+  "page1Refs": 6,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "385",
+  "sha256": "33c1184334c763fd37048c4989b4295e15ab8738fd7bf329048fbcefb6e6303f",
+  "pages": 9,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "388",
+  "sha256": "0aa8045a05376f2bc06bb2e1be60bb33286d6d75e262160e4f0af9d4ba052157",
+  "pages": 9,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批盲测27份",
+  "id": "402",
+  "sha256": "d8b58de9cf98e9f84e0c52d945c7abf3fbad79cc5702c877b07e15bd76cb0968",
+  "pages": 4,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 3,
+  "status": "R4 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "运放 请核查供电极性"
+  ],
+  "review": "TLV2186 R4 请核对数值",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "206",
+  "sha256": "a6d6ec01bc023440ffba5da4ceb8d6ed2376ae13464128572d7e986379ebb105",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "210",
+  "sha256": "21b231cf6c144f3f25e9b16bb87baaf0c55132a6daa619702b3ed86f7b4d3861",
+  "pages": 5,
+  "page1Refs": 11,
+  "mostRefsPage": 1,
+  "parts": 14,
+  "status": "U1 有未识别端点",
+  "jumpers": null,
+  "warnings": [
+   "R1 未配对",
+   "R1 未配对",
+   "R2 未配对"
+  ],
+  "review": "INA326 U1 有未识别端点",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "212",
+  "sha256": "1b6cf062312b9a9bd043d0afc380bf3560e7d3793a49637d133546eb373f3bf5",
+  "pages": 6,
+  "page1Refs": 14,
+  "mostRefsPage": 1,
+  "parts": 15,
+  "status": "生成候选",
+  "jumpers": 17,
+  "warnings": [],
+  "review": "TLV3501、OPA365、TLV3501、OPA365 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "213",
+  "sha256": "fb944f062696316f117af09232086c590af62cb2eb29403e92e52eefaded26a3",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [],
+  "review": "OPA1612 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "214",
+  "sha256": "57a1891944f0fbda63de2ce767710dd1c3a5cda6e2d13afa94afba4578fc23a6",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 8,
+  "warnings": [
+   "D1 正向压降暂取 0.7 V"
+  ],
+  "review": "OPA350、OPA350、OPA350 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "215",
+  "sha256": "f40c84f3309246d82763cca11241e64dd3def5514f59a0d54e1db9532dfaf94d",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 2,
+  "warnings": [],
+  "review": "OPA320 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "216",
+  "sha256": "430948299b9980c679f35ca272174c9933fafb7cccb1260590109cd35a3d83bb",
+  "pages": 4,
+  "page1Refs": 9,
+  "mostRefsPage": 1,
+  "parts": 11,
+  "status": "生成候选",
+  "jumpers": 7,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子"
+  ],
+  "review": "OPA344、OPA344 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "217",
+  "sha256": "1d68ff4c1c2885c6575ed8fd4ba0361d11eadd8e0816da6ad04ad0e76e9d5ac9",
+  "pages": 5,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [
+   "D1 正向压降暂取 0.7 V",
+   "D2 正向压降暂取 0.7 V"
+  ],
+  "review": "TLV172、TLV172 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "218",
+  "sha256": "71881668b93d876f673369a8ed2a961fb28516236c0e370112a7bd1e49a19e2a",
+  "pages": 5,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "OPA192、OPA192 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "219",
+  "sha256": "dddd94bf80bf6b1eb5fe824f71e3db741e97c3bb02a29f18ad82e7c02dcaa200",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 15,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "TLV3201、TLV3201 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "220",
+  "sha256": "7851c9b0f91762e4e5a5b52008f7fdc4dc83462ebffaa1690cbfe76f21c5e318",
+  "pages": 5,
+  "page1Refs": 6,
+  "mostRefsPage": 1,
+  "parts": 9,
+  "status": "生成候选",
+  "jumpers": 7,
+  "warnings": [],
+  "review": "OPA323 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "221",
+  "sha256": "3e9948813fa0e44518090029ea4407b071c85a7f1d85e4d48d8ae498619224d2",
+  "pages": 4,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 5,
+  "warnings": [],
+  "review": "TLV1701、TLV1701 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "222",
+  "sha256": "6fca12fd69f4712c68147239f691c850e9467a8c9d18794461c69d7fdf309002",
+  "pages": 5,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [],
+  "review": "LMV981 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "223",
+  "sha256": "c80dd6eda030a956ebac30c177810029746f7630c6104d0ed2e006b4190e7b3e",
+  "pages": 6,
+  "page1Refs": 8,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "生成候选",
+  "jumpers": 6,
+  "warnings": [
+   "检测到表计 V，请单独核对测量端子",
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "OPA313、OPA313 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "224",
+  "sha256": "aa4cbcd03996f4113cca6fc99d27286c432c8a66c4750b38c2d2e405728041c1",
+  "pages": 6,
+  "page1Refs": 7,
+  "mostRefsPage": 1,
+  "parts": 10,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "225",
+  "sha256": "561d525ca53f68dbb4d6c0b93dade648d6f59c240f1d02f27ebca24c2ae4836e",
+  "pages": 6,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 3,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "226",
+  "sha256": "226da43388dd28f5a11c028bcd5e600c8b84d2dd8687e316e51b4b65640b282d",
+  "pages": 7,
+  "page1Refs": 5,
+  "mostRefsPage": 1,
+  "parts": 8,
+  "status": "生成候选",
+  "jumpers": 4,
+  "warnings": [
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "227",
+  "sha256": "7cb2999f55a04024b4615707abd6cbb12cd784c8dc511b1909f0ce49689523c0",
+  "pages": 5,
+  "page1Refs": 2,
+  "mostRefsPage": 1,
+  "parts": 6,
+  "status": "Rf 两端意外同网",
+  "jumpers": null,
+  "warnings": [],
+  "review": "OPA323 Rf 两端意外同网",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "228",
+  "sha256": "20792587cc6b779e78f665e2efaa30b6905f2e76b09fb0cbfc3437eeef5b0001",
+  "pages": 6,
+  "page1Refs": 12,
+  "mostRefsPage": 1,
+  "parts": 16,
+  "status": "生成候选",
+  "jumpers": 11,
+  "warnings": [
+   "U1 请核查供电极性",
+   "U2 请核查供电极性"
+  ],
+  "review": "TLV9062、TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "229",
+  "sha256": "5a43922eb7a6ea8a1a085338109aa49c85eff6ff0f6b282a9802ff3a75e82c68",
+  "pages": 6,
+  "page1Refs": 10,
+  "mostRefsPage": 1,
+  "parts": 12,
+  "status": "生成候选",
+  "jumpers": 8,
+  "warnings": [
+   "U2 请核查供电极性",
+   "U1 请核查供电极性"
+  ],
+  "review": "TLV9062、TLV9062 生成候选",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "367",
+  "sha256": "fc0ec0e1646ca3432f1fe254bc28183ce44cb5a2a1d7c96c8860a93842a3ecdb",
+  "pages": 17,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "369",
+  "sha256": "ae4e0e971bc966c86d24f5a770740d0a8488a4d3f261f86da58ccb1323434da7",
+  "pages": 3,
+  "page1Refs": 0,
+  "mostRefsPage": "",
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "374",
+  "sha256": "da54c047e5652d8a605098de0beadeb3e141d3cea1733ad899c0398356ba4a15",
+  "pages": 4,
+  "page1Refs": 0,
+  "mostRefsPage": 3,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "383",
+  "sha256": "b94d8c54a4d85dab2b9774674bd9773b561c1d3dde011308b29089340de6a8ae",
+  "pages": 6,
+  "page1Refs": 6,
+  "mostRefsPage": 2,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "385",
+  "sha256": "33c1184334c763fd37048c4989b4295e15ab8738fd7bf329048fbcefb6e6303f",
+  "pages": 9,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "388",
+  "sha256": "0aa8045a05376f2bc06bb2e1be60bb33286d6d75e262160e4f0af9d4ba052157",
+  "pages": 9,
+  "page1Refs": 1,
+  "mostRefsPage": 1,
+  "parts": 0,
+  "status": "首页缺可解析的位号或线段",
+  "jumpers": null,
+  "warnings": [
+   "未找到带位号的矢量电路"
+  ],
+  "review": " 首页缺可解析的位号或线段",
+  "certified": false
+ },
+ {
+  "set": "第二批修复复测",
+  "id": "402",
+  "sha256": "d8b58de9cf98e9f84e0c52d945c7abf3fbad79cc5702c877b07e15bd76cb0968",
+  "pages": 4,
+  "page1Refs": 4,
+  "mostRefsPage": 1,
+  "parts": 3,
+  "status": "R4 请核对数值",
+  "jumpers": null,
+  "warnings": [
+   "运放 请核查供电极性"
+  ],
+  "review": "TLV2186 R4 请核对数值",
+  "certified": false
+ }
+]
