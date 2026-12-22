@@ -50,12 +50,12 @@ const Rack=(()=>{
   const labels=project.parts.filter(p=>p.type!=='note').flatMap(p=>p.pins.map((pin,i)=>[p.id+':'+i,p.id+' · '+(i+1)+' '+pin]))
   const opts=items=>items.map(([v,n])=>'<option value="'+esc(String(v))+'">'+esc(n)+'</option>').join('')
   const ports=opts(labels),branches=opts(project.parts.filter(p=>p.type!=='note').map(p=>[p.id,p.id+' '+p.name]))
-  modal('多通道电表 / 联合直流试验',`<div id="rack" class="instrument" style="width:min(1120px,85vw);max-height:76vh;overflow:auto">
-  <div id="faces"></div><p>${project.breadboard?Benches.config(project).length:0} 块面包板　${devices.length} 个控制器　高阻差分采样 · 支路按器件方向计量</p>
+  modal('多通道电表 / 联合仿真',`<div id="rack" class="instrument" style="width:min(1120px,85vw);max-height:76vh;overflow:auto">
+  <div id="faces"></div><div id="parallel23"></div><p>${project.breadboard?Benches.config(project).length:0} 块面包板　${devices.length} 个控制器　高阻差分采样 · 支路按器件方向计量</p>
   <button id="addChannel">＋ 测量通道</button> <button id="addDrive" ${devices.length?'':'disabled'}>＋ GPIO 驱动</button> <button id="rackRun" class="primary">联合求解</button>
   <h3>控制器　/　输出脚　/　参考脚　/　电平 V　/　串阻 Ω</h3><div id="drivers"></div>
   <h3>通道　/　功能　/　HI 或支路　/　LO　/　读数</h3><div id="channels"></div>
-  <p id="rackNote" role="status"></p><small>静态等效试验，未执行固件。各控制器需接参考地。OL 表示缺少模型、悬空或未确认共用直流参考。未建模器件按开路处理。设置仅在本次窗口有效。</small></div>`)
+  <p id="rackNote" role="status"></p><small>下方手动 GPIO 属于静态试验，固件模式单独运行。各控制器需接参考地。OL 表示缺少模型、悬空或未确认共用直流参考。未建模器件按开路处理。设置仅在本次窗口有效。</small></div>`)
   const rack=$('#rack'),note=$('#rackNote')
   const reset=()=>{$("#digital").textContent="HOLD";rack.querySelectorAll('output').forEach(o=>o.textContent='—');note.textContent=''}
   function line(parent,html){
@@ -105,6 +105,7 @@ const Rack=(()=>{
    }catch(e){note.textContent=e.message}
   }
   const settings=front(project,ports)
+  Parallel.attach(devices,settings)
   $('#addChannel').click();$('#addChannel').click()
  }
 function front(q,ports){

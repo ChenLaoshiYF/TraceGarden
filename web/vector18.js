@@ -95,8 +95,25 @@ const Vector18=(()=>{
    labels.push({...t,ref,family,raw})
   }
   const marks=labels.filter(l=>'RCU'.includes(l.family))
+  const inferred=!marks.length
+  if(inferred){
+   for(const t of text.filter(t=>/^[RC]$/.test(t.s))){
+    const sub=closest(text.filter(s=>/^(?:\d{1,3}|[A-Z]{1,6})$/.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*2.7&&s.y>t.y&&s.y-t.y<t.h*.75&&s.h<t.h),s=>dist(point(s),point(t)))
+    if(!sub)continue
+    const val=closest(text.filter(s=>/^\d+(?:\.\d+)?\s*[kmMµμunp]?[FΩ]?$/.test(s.s)&&dist(point(t),point(s))<t.h*5&&s!==sub&&s.h>=t.h*.95),s=>dist(point(s),point(t))+(Math.abs(s.y-t.y)<2?0:Math.abs(s.x-t.x)*.9))
+    if(!val)continue
+    labels.push({...t,ref:t.s+sub.s,family:t.s,raw:val.s})
+    marks.push(labels.at(-1))
+   }
+   for(const t of text.filter(t=>/^(?:DAC|XTR|TPS|INA|SN65|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
+    if(!text.some(s=>/^(?:VDD|GND|VOUT|OUT|EN|AVDD)$/.test(s.s)&&dist(point(s),point(t))<160))continue
+    labels.push({...t,ref:'U'+(marks.length+1),family:'U',raw:t.s})
+    marks.push(labels.at(-1))
+   }
+   if(marks.length)warnings.push('位号分离或缺失，按空间匹配。必须对照原图检查漏件和脚序。')
+  }
   if(!marks.length)return {parts,warnings:['未找到带位号的矢量电路'],labels}
-  const ymin=Math.min(...labels.map(a=>a.y))-125,ymax=Math.max(...labels.map(a=>a.y))+125
+  const ymin=Math.min(...labels.map(a=>a.y))-125,ymax=inferred?high:Math.max(...labels.map(a=>a.y))+125
   const lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
   for(const p of v.paths){
    const bb=box([...p.lines,...p.curves].flat())
@@ -404,9 +421,13 @@ const Vector18=(()=>{
    const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
+   if(inferred&&(t.x<b.l||t.x>b.r||t.y<b.t-18||t.y>b.b+18)){used.delete(t);continue}
+   const tol=inferred?7:1.3
    for(const l of lines)for(const p of l){
-    if(!((Math.min(Math.abs(p[0]-b.l),Math.abs(p[0]-b.r))<1.3&&p[1]>=b.t&&p[1]<=b.b&&horizontal(l))||
-       (Math.min(Math.abs(p[1]-b.t),Math.abs(p[1]-b.b))<1.3&&p[0]>=b.l&&p[0]<=b.r&&vertical(l))))continue
+    if(inferred&&(length(l)<5||horizontal(l)&&p[0]>b.l-1&&p[0]<b.r+1||vertical(l)&&p[1]>b.t-1&&p[1]<b.b+1))continue
+    if(inferred&&l.some(q=>q!==p&&Math.hypot(q[0]-b.x,q[1]-b.y)<Math.hypot(p[0]-b.x,p[1]-b.y)))continue
+    if(!((Math.min(Math.abs(p[0]-b.l),Math.abs(p[0]-b.r))<tol&&p[1]>=b.t&&p[1]<=b.b&&horizontal(l))||
+       (Math.min(Math.abs(p[1]-b.t),Math.abs(p[1]-b.b))<tol&&p[0]>=b.l&&p[0]<=b.r&&vertical(l))))continue
     if(ports.some(q=>near(q,p,1)))continue
     const name=closest(text.filter(t=>t.x>=b.l&&t.x<=b.r&&t.y>=b.t&&t.y<=b.b&&t.s.length<=16),t=>dist(p,point(t)))
     ports.push(p);pins.push(name&&dist(p,point(name))<b.w*.36?name.s:'P'+ports.length)
@@ -523,6 +544,7 @@ const Vector18=(()=>{
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
+  if(inferred)for(const p of parts)p.unverified23=true
   return {parts,warnings,labels,grounds}
  }
  return {capture,analyze}

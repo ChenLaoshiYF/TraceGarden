@@ -34,7 +34,9 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=['TLC555-Q1','TLC555'].includes(model)?{count:8,name:'TLC555 · SOIC-8',lookup:{GND:1,TRIG:2,OUT:3,RESET:4,CONT:5,THRES:6,DISCH:7,VDD:8}}:
+  const ic=/^DAC80501Z?DQF[TR]?$/.test(model)?{count:8,name:'DAC80501 · WSON-8 DQF',lookup:{VDD:1,VOUT:2,AGND:3,SPI2C:4,'SCLK/SCL':5,'SYNC/A0':6,'SDIN/SDA':7,VREFIO:8}}:
+   /^XTR200DQC[RT]?$/.test(model)?{count:12,name:'XTR200 DQC · 定制转接 11 为散热焊盘',lookup:{INPUT:1,MODE:2,EF:3,OD:4,VSP:5,OUT:6,IS:7,VG:8,GND:9,SET:10,PAD:11}}:
+   ['TLC555-Q1','TLC555'].includes(model)?{count:8,name:'TLC555 · SOIC-8',lookup:{GND:1,TRIG:2,OUT:3,RESET:4,CONT:5,THRES:6,DISCH:7,VDD:8}}:
    model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:
    /^TLV431[AB]?$/.test(model)?{count:8,name:'TLV431 · DBZ 直序转接 1–3',lookup:{REF:1,K:2,A:3}}:
    /^TLV40[2345]1(?:R1|R2|R5|R7)?$/.test(model)?{count:8,name:'DSBGA → 定制排针 1=A1 2=A2 3=B1 4=B2',lookup:{OUT:1,IN:2,'V+':3,'V-':4}}:
@@ -69,6 +71,7 @@ const Assembly18=(()=>{
   return s+dot(-w+7,11,2.5,'#cfb387')+label(0,2,p.name.slice(0,11),8,'#e0e1d7')
  }
  function build(rows,combine=false,compactCaps=false){
+  if(rows.some(r=>r.unverified23))throw Error('请先逐项核对推断位号、缺失器件及引脚')
   if(new Set(rows.map(r=>r.ref)).size!==rows.length)throw Error('位号重复，请修改')
   for(const p of rows)if(p.type==='ic'&&/^TLC555(?:-Q1)?$/i.test(p.model)&&(p.pins.length!==8||!adapter(p).name.startsWith('TLC555')))throw Error('555 需核对完整八脚连接')
   if(combine){

@@ -1,8 +1,12 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**0.22.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.23.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.22.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.22.0 通用 DMG](packages/TraceGarden-0.22.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.22.0-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.23.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.22.0 通用 DMG](packages/TraceGarden-0.22.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.23.0-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+
+## AVR 多板联合仿真
+
+打开[四板转发工程](examples/relay.tgarden)，选择设计 → 多通道电表 / 联合仿真。U1 选 PB0 方波，其余三颗选 PB1 → PB0 转发。点击“四路 PB0 测量”，再运行固件。见[示例与边界](docs/23.md)。
 
 ## 多通道实验台
 

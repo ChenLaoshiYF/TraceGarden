@@ -101,6 +101,12 @@ function review18(source,data,opt={}){
   list.replaceChildren();overlay(-1)
   rows.forEach((r,i)=>{
    const div=document.createElement('div');div.className='fitrow17'
+   if('unverified23' in r){
+    const check=document.createElement('input'),label=document.createElement('label')
+    check.type='checkbox';check.checked=!r.unverified23
+    check.onchange=()=>{r.unverified23=!check.checked}
+    label.append(check,'已核对推断项');div.append(label)
+   }
    if(r.tiled){const tag=document.createElement('small');tag.textContent='分块识别';div.append(tag)}
    if(r.weak19){const badge=document.createElement('small');badge.textContent='低置信 · 请核实';div.append(badge)}
    const sel=document.createElement('select')
