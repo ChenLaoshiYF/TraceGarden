@@ -1,8 +1,8 @@
 // Temporary, high impedance measurements and Thevenin output models.
 const Rack=(()=>{
  const ref=/^(?:GND|VSS|DGND|AGND)/i
- function solve(q,drivers){
-  const graph=conductive(q)
+ function solve(q,drivers,prepared=false){
+  const graph=prepared?{...q,wires:q.wires.slice()}:conductive(q)
   graph.parts=graph.parts.filter(p=>p.type!=='note')
   const before=Engine.analyze(graph),seen=new Set(),sources=[]
   for(const d of drivers){
@@ -126,6 +126,21 @@ function front(q,ports){
  #faces footer span:focus,#faces footer span:hover{outline:2px solid #116e99}
  #faces canvas{width:100%;height:116px;background:#0e1921;border:4px solid #30383e}
  #faces #digital{font:clamp(22px,3vw,39px) Consolas,monospace;color:#f5db4c;display:block;padding:18px 0}
+ #faces{padding:13px;gap:15px;background:linear-gradient(#272f36,#12181d);border-radius:6px}
+ #faces section{position:relative;padding:15px 23px 17px;border:1px solid #41494e;border-radius:10px;background:linear-gradient(90deg,#49525a 0,#849097 5px,#454d54 11px,transparent 12px calc(100% - 12px),#475056 calc(100% - 11px),#79858d calc(100% - 5px),#373f47),repeating-linear-gradient(0deg,#fff2 0,transparent 1px,transparent 3px),linear-gradient(165deg,#f5f4ef,#acb2b4);box-shadow:inset 0 4px 3px #ffffffe0,inset 0 -6px 3px #343b4377,0 6px 8px #0009}
+ #faces header{letter-spacing:1.1px;padding:0 0 9px;color:#283746;text-shadow:0 1px #fff}
+ #faces .screen,#faces canvas{border:5px solid #2a3136;border-radius:5px;box-shadow:0 1px 1px white,0 -1px 2px #101820,inset 0 3px 9px #0009}
+ #faces .screen{background:linear-gradient(124deg,#ffffff12 0 21%,transparent 22%),linear-gradient(#1b303c,#091923)}
+ #faces section:first-of-type .screen{min-height:105px}
+ #faces footer{display:flex;justify-content:flex-end;align-items:center;gap:4px;box-shadow:inset 0 1px #ffffffb0}
+ #faces footer:before{content:"";margin-right:auto;width:26%;height:26px;background:radial-gradient(#505a62 1px, transparent 1.8px) 0 0/5px 5px;opacity:.72}
+ #faces footer span i{background:radial-gradient(circle at 55% 60%,#020609 23%,#454b50 33%,#0e1215 46%,#c3c8ca 57%,#656c70 67%)!important;box-shadow:-1px -2px 2px #fff,1px 3px 3px #15191cc9,inset 1px 1px 1px #000!important}
+ #faces button{border-radius:4px;margin:6px 2px;background:linear-gradient(#fffefa,#c7ccce);box-shadow:0 2px 1px #555c62,inset 0 0 1px #fff}
+ #faces button:active{transform:translateY(2px);box-shadow:inset 0 2px 3px #363a3f77}
+ #faces #digital{text-shadow:0 0 7px #ffd34d44;font-variant-numeric:tabular-nums}
+ #rack #parallel23{margin:12px 0;padding:10px;border:1px solid #77859666}
+ #parallel23 summary{cursor:pointer;font-weight:600}
+ @media(max-width:600px){#faces{padding:3px}#faces section{padding:12px 15px}#faces footer:before{display:none}#faces select,#faces input{max-width:22%}}
  </style>`+
  box('PS3　直流电源 · 临时设定','<div class="screen">'+(bodies||'未接入直流电源')+'</div>',dc.map((_,i)=>jack('#be393c',i+1+' +')+jack('#343638','−')).join(''))+
  box('DM　台式万用表','<div class="screen">CH1　AUTO　/　DC<strong id="digital">HOLD</strong></div><button id="readDC">RUN</button> <button id="plusDC">＋ 通道</button>',jack('#282f34','LO')+jack('#d14642','HI')+'　见下方各通道')+

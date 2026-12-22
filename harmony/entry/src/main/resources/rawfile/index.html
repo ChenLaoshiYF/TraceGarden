@@ -5591,9 +5591,88 @@ return {...cpu,...op,...gpio}})()
 
 </script>
 <script>
+// Classic 12-clock 8051 GPIO subset. Reject unknown operations explicitly.
+const Mixed=(()=>{
+ function mcs51(p,mode,decode){
+  const bytes=mode==='clock'?[0xb2,0x90,0x80,0xfc]:mode==='relay'?[0xa2,0x91,0x92,0x90,0x80,0xfa]:
+   Array.from(new Uint8Array(decode(mode,/52$/.test(p.moduleId)?8192:4096).buffer))
+  const mem=new Uint8Array(256),input=new Uint8Array(4)
+  const ports={}
+  for(let k=0;k<4;k++){
+   const addr=128+16*k
+   mem[addr]=255
+   ports[k]={
+    pinState:i=>!(mem[addr]&(1<<i))?0:k===0?2:3,
+    setPin(i,v){input[k]=(input[k]&~(1<<i))|(+v<<i)}
+   }
+  }
+  let pc=0
+  const next=()=>{if(pc>=bytes.length)throw Error(p.id+' 程序地址越界');return bytes[pc++]}
+  function read(a){
+   if(a>=128&&a<=176&&a%16===0)return mem[a]&input[(a-128)/16]
+   if(a>=128&&![208,224,240].includes(a))throw Error(p.id+' 未模拟 SFR '+a.toString(16))
+   return mem[a]
+  }
+  function write(a,v){read(a);mem[a]=v}
+  const address=b=>b<128?32+(b>>3):b&248
+  function set(b,val){const a=address(b),m=1<<(b%8);write(a,val?mem[a]|m:mem[a]&~m)}
+  function branch(take){const d=next();if(take)pc=(pc+(d<128?d:d-256))&65535}
+  const cpu={cycles:0,step(){
+   const op=next();let cost=1
+   if(op===0){}
+   else if(op===128){branch(true);cost=2}
+   else if(op===2){pc=next()*256+next();cost=2}
+   else if(op===0x75){write(next(),next());cost=2}
+   else if(op===0x74)mem[224]=next()
+   else if(op===0xe5)mem[224]=read(next())
+   else if(op===0xf5)write(next(),mem[224])
+   else if(op===0xa2){const b=next();set(215,read(address(b))&(1<<(b%8)))}
+   else if(op===0x92){set(next(),mem[208]&128);cost=2}
+   else if([0xc2,0xd2,0xb2].includes(op)){
+    const b=next();set(b,op===0xb2?!(mem[address(b)]&(1<<(b%8))):op===0xd2)
+   }else if(op===0x20||op===0x30){
+    const b=next();branch(!!(read(address(b))&(1<<(b%8)))===(op===0x20));cost=2
+   }else if(op>=0x78&&op<=0x7f)mem[(mem[208]&24)+(op&7)]=next()
+   else if(op>=0xd8&&op<=0xdf){const a=(mem[208]&24)+(op&7);mem[a]--;branch(mem[a]!==0);cost=2}
+   else throw Error(p.id+' 8051 暂不支持指令 0x'+op.toString(16)+'，地址 '+(pc-1))
+   cpu.cycles+=12*cost
+  }}
+  return {cpu,ports}
+ }
+ // Backward Euler Norton companions, advanced once per clock after convergence.
+ function transient(q,hz){
+  const graph=conductive(q),states=[]
+  graph.parts=graph.parts.map(p=>{
+   if(!['capacitor','inductor'].includes(p.type))return p
+   const c=p.type==='capacitor',r=c?1/(hz*p.value):hz*p.value
+   if(!(Number.isFinite(r)&&r>0))throw Error(p.id+' 参数无效')
+   const src={...template('current'),id:'__history'+states.length,value:0}
+   if(q.parts.some(x=>x.id===src.id))throw Error('历史源位号冲突')
+   states.push({id:p.id,c,r,src})
+   return {...p,type:'resistor',value:r}
+  })
+  for(const {id,src} of states){
+   graph.parts.push(src)
+   for(let i=0;i<2;i++)graph.wires.push({a:id+':'+i,b:src.id+':'+i,id:src.id+'w'+i})
+  }
+  return {active:!!states.length,graph,advance(sim){
+   for(const {id,c,r,src} of states){
+    const v=sim.diff(id+':0',id+':1')
+    if(!Number.isFinite(v))throw Error(id+' 储能元件未接入有效回路')
+    const current=v/r+src.value
+    src.value=c?-v/r:current
+    sim.result.readings[id]={current,voltage:v,power:v*current}
+   }
+  }}
+ }
+ return {mcs51,transient}
+})()
+
+</script>
+<script>
 // Synchronous GPIO co-simulation. Advance each AVR from the same sampled nets.
 const Parallel=(()=>{
- const supported=p=>/^tg14-(attiny85|atmega328p)$/i.test(p.moduleId)
+ const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52)$/i.test(p.moduleId)
  function decode(text,size){
   const bytes=new Uint8Array(size),used=new Set()
   let base=0,end=false
@@ -5626,21 +5705,24 @@ const Parallel=(()=>{
   else throw Error('请选择固件')
   return words
  }
- async function run(q,configs,ticks,read,stop=()=>false){
+ async function run(q,configs,ticks,read,stop=()=>false,hz=1e6){
+  if(!(hz>=1&&hz<=20000000))throw Error("无效时钟")
+  const state=Mixed.transient(q,hz)
   if(!Number.isInteger(ticks)||ticks<8||ticks>32768||!configs.length||new Set(configs.map(c=>c.id)).size!==configs.length)throw Error('请选择控制器及 8–32768 个时钟周期')
-  const base=Rack.solve(q,[]),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
+  const base=Rack.solve(state.graph,[],true),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
   const devices=configs.map(c=>{
    const p=q.parts.find(p=>p.id===c.id)
-   if(!p||!supported(p))throw Error('当前仅支持 ATtiny85 与 ATmega328P')
+   if(!p||!supported(p))throw Error('不支持此处理器')
    const tiny=/tiny/i.test(p.moduleId),g=p.pins.indexOf('GND'),power=p.pins.indexOf('VCC')
    const v=base.diff(p.id+':'+power,p.id+':'+g)
    if(!(v>=1.8&&v<=5.5))throw Error(p.id+' 请接好 VCC 和 GND，并核对供电')
-   const cpu=new AVR23.CPU(program(p,c.mode),tiny?352:2048)
-   const ports=tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
+   const mcs=/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
+   const cpu=mcs?.cpu||new AVR23.CPU(program(p,c.mode),tiny?352:2048)
+   const ports=mcs?mcs.ports:tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
     Object.fromEntries(['B','C','D'].map(k=>[k,new AVR23.AVRIOPort(cpu,AVR23['port'+k+'Config'])]))
    const pins=[]
    p.pins.forEach((s,i)=>{
-    const m=/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
+    const m=mcs?/^P([0-3])\.([0-7])/.exec(s):/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
     if(!m||!ports[m[1]]||/RESET/.test(s)||refs.get(base.result.pinNet[a])<2)return
     pins.push({port:ports[m[1]],bit:+m[2],pin:i,a,b:p.id+':'+g})
    })
@@ -5660,7 +5742,7 @@ const Parallel=(()=>{
      x.port.setPin(x.bit,voltage!==null&&voltage>=d.v*.6)
     }
    }
-   for(const d of devices)if(d.cpu.cycles<=t){AVR23.avrInstruction(d.cpu);d.cpu.tick()}
+   for(const d of devices)if(d.cpu.cycles<=t){if(d.cpu.step)d.cpu.step();else{AVR23.avrInstruction(d.cpu);d.cpu.tick()}}
    const drivers=[],key=[]
    for(const d of devices)for(const x of d.pins){
     const state=x.port.pinState(x.bit)
@@ -5668,8 +5750,9 @@ const Parallel=(()=>{
     if(state!==2)drivers.push({id:d.id,pin:x.pin,ref:d.g,volts:state?d.v:0,ohms:state===3?10000:33})
    }
    const code=key.join('')
-   if(!cache.has(code)){
-    const result=drivers.length?Rack.solve(q,drivers):base
+   if(state.active||!cache.has(code)){
+    const result=drivers.length||state.active?Rack.solve(state.graph,drivers,true):base
+    state.advance(result)
     if(result.outputs.some(s=>s.conflict))warnings.add('检测到输出争用')
     if(cache.size>=128)cache.delete(cache.keys().next().value)
     cache.set(code,{result,row:read(result)})
@@ -5692,16 +5775,16 @@ const Parallel=(()=>{
  function attach(devices,settings){
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
-  root.innerHTML='<details open><summary>AVR 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。仅 CPU 和数字口，不含定时器、串口及模拟瞬态。</p>'+
-   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">PB0 方波</option><option value="relay">PB1 → PB0 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
-   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路 PB0 测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><div role="status" id="summary23"></div></details>'
+  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，不含定时器与串口。</p>'+
+   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">PB0 / P1.0 方波</option><option value="relay">PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
+   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
   root.querySelectorAll('input[type=file]').forEach((el,i)=>el.onchange=()=>rows[i].value='file')
   $('#link23').onclick=()=>{
    const scope=Array.from($('#probes22').children)
    while($('#channels').children.length<Math.min(list.length,4))$('#addChannel').click()
    for(const [i,p] of list.slice(0,4).entries()){
-    const n=p.pins.findIndex(s=>/^PB0/.test(s)),ref=p.pins.indexOf('GND')
+    const n=p.pins.findIndex(s=>/^(PB0|P1\.0)/.test(s)),ref=p.pins.indexOf('GND')
     const [mode,a,b]=$('#channels').children[i].querySelectorAll('select')
     mode.value='V';mode.onchange()
     scope[i].value=a.value=p.id+':'+n
@@ -5745,7 +5828,7 @@ const Parallel=(()=>{
      ...scope.map(id=>r.diff(id,com)),...pairs.map(([m,a,b])=>{
       const x=m==='mA'?r.result.readings[a]?.current:m==='mW'?r.result.readings[a]?.power:r.diff(a,b)
       return Number.isFinite(x)?x*(m==='V'?1:1000):null
-     })],()=>stopped||!root.isConnected||!$('#modal').open)
+     })],()=>stopped||!root.isConnected||!$('#modal').open,hz)
     const ctx=$('#trace22').getContext('2d')
     ctx.clearRect(0,0,900,236)
     const max=Math.max(.001,...samples.map(a=>Math.max(...a.slice(0,4).map(Math.abs))))
@@ -5766,7 +5849,7 @@ const Parallel=(()=>{
       last=y
      });ctx.stroke()
     })
-    $('#range22').textContent='AVR · '+unit((samples.length-1)/hz/10,'s')+'/格 · 峰值 '+unit(max,'V')
+    $('#range22').textContent='MCU · '+unit((samples.length-1)/hz/10,'s')+'/格 · 峰值 '+unit(max,'V')
     csv.disabled=false
     csv.onclick=()=>{
      const head=['cycle','seconds','CH1_V','CH2_V','CH3_V','CH4_V',...pairs.map(([m],i)=>'DMM'+(i+1)+'_'+m)]
@@ -5791,8 +5874,8 @@ const Parallel=(()=>{
 // Temporary, high impedance measurements and Thevenin output models.
 const Rack=(()=>{
  const ref=/^(?:GND|VSS|DGND|AGND)/i
- function solve(q,drivers){
-  const graph=conductive(q)
+ function solve(q,drivers,prepared=false){
+  const graph=prepared?{...q,wires:q.wires.slice()}:conductive(q)
   graph.parts=graph.parts.filter(p=>p.type!=='note')
   const before=Engine.analyze(graph),seen=new Set(),sources=[]
   for(const d of drivers){
@@ -5916,6 +5999,21 @@ function front(q,ports){
  #faces footer span:focus,#faces footer span:hover{outline:2px solid #116e99}
  #faces canvas{width:100%;height:116px;background:#0e1921;border:4px solid #30383e}
  #faces #digital{font:clamp(22px,3vw,39px) Consolas,monospace;color:#f5db4c;display:block;padding:18px 0}
+ #faces{padding:13px;gap:15px;background:linear-gradient(#272f36,#12181d);border-radius:6px}
+ #faces section{position:relative;padding:15px 23px 17px;border:1px solid #41494e;border-radius:10px;background:linear-gradient(90deg,#49525a 0,#849097 5px,#454d54 11px,transparent 12px calc(100% - 12px),#475056 calc(100% - 11px),#79858d calc(100% - 5px),#373f47),repeating-linear-gradient(0deg,#fff2 0,transparent 1px,transparent 3px),linear-gradient(165deg,#f5f4ef,#acb2b4);box-shadow:inset 0 4px 3px #ffffffe0,inset 0 -6px 3px #343b4377,0 6px 8px #0009}
+ #faces header{letter-spacing:1.1px;padding:0 0 9px;color:#283746;text-shadow:0 1px #fff}
+ #faces .screen,#faces canvas{border:5px solid #2a3136;border-radius:5px;box-shadow:0 1px 1px white,0 -1px 2px #101820,inset 0 3px 9px #0009}
+ #faces .screen{background:linear-gradient(124deg,#ffffff12 0 21%,transparent 22%),linear-gradient(#1b303c,#091923)}
+ #faces section:first-of-type .screen{min-height:105px}
+ #faces footer{display:flex;justify-content:flex-end;align-items:center;gap:4px;box-shadow:inset 0 1px #ffffffb0}
+ #faces footer:before{content:"";margin-right:auto;width:26%;height:26px;background:radial-gradient(#505a62 1px, transparent 1.8px) 0 0/5px 5px;opacity:.72}
+ #faces footer span i{background:radial-gradient(circle at 55% 60%,#020609 23%,#454b50 33%,#0e1215 46%,#c3c8ca 57%,#656c70 67%)!important;box-shadow:-1px -2px 2px #fff,1px 3px 3px #15191cc9,inset 1px 1px 1px #000!important}
+ #faces button{border-radius:4px;margin:6px 2px;background:linear-gradient(#fffefa,#c7ccce);box-shadow:0 2px 1px #555c62,inset 0 0 1px #fff}
+ #faces button:active{transform:translateY(2px);box-shadow:inset 0 2px 3px #363a3f77}
+ #faces #digital{text-shadow:0 0 7px #ffd34d44;font-variant-numeric:tabular-nums}
+ #rack #parallel23{margin:12px 0;padding:10px;border:1px solid #77859666}
+ #parallel23 summary{cursor:pointer;font-weight:600}
+ @media(max-width:600px){#faces{padding:3px}#faces section{padding:12px 15px}#faces footer:before{display:none}#faces select,#faces input{max-width:22%}}
  </style>`+
  box('PS3　直流电源 · 临时设定','<div class="screen">'+(bodies||'未接入直流电源')+'</div>',dc.map((_,i)=>jack('#be393c',i+1+' +')+jack('#343638','−')).join(''))+
  box('DM　台式万用表','<div class="screen">CH1　AUTO　/　DC<strong id="digital">HOLD</strong></div><button id="readDC">RUN</button> <button id="plusDC">＋ 通道</button>',jack('#282f34','LO')+jack('#d14642','HI')+'　见下方各通道')+
@@ -7741,7 +7839,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.23.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.24.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>
@@ -9787,7 +9885,7 @@ const Vector18=(()=>{
     labels.push({...t,ref:t.s+sub.s,family:t.s,raw:val.s})
     marks.push(labels.at(-1))
    }
-   for(const t of text.filter(t=>/^(?:DAC|XTR|TPS|INA|SN65|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
+   for(const t of text.filter(t=>/^(?:DAC|XTR|TPS7A|TPS|INA|SN|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
     if(!text.some(s=>/^(?:VDD|GND|VOUT|OUT|EN|AVDD)$/.test(s.s)&&dist(point(s),point(t))<160))continue
     labels.push({...t,ref:'U'+(marks.length+1),family:'U',raw:t.s})
     marks.push(labels.at(-1))
@@ -10103,6 +10201,23 @@ const Vector18=(()=>{
    const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
+   const numbered=/^(?:TPS7A3901|SN6505B)$/i.test(t.raw)
+   if(numbered&&t.x>=b.l&&t.x<=b.r&&Math.abs(b.t-t.y)<15){
+    const names=/^SN/i.test(t.raw)?['D1','VCC','D2','GND','EN','CLK']:['INP','EN','NR/SS','GND','INN','OUTN','FBN','BUF','FBP','OUTP','PAD']
+    for(const [i,name] of names.entries()){
+     const label=text.find(s=>s.s===name&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
+     if(!label)continue
+     const number=text.find(s=>s.s===String(i+1)&&dist(point(s),point(label))<22)
+     if(!number)continue
+     const k=closest(lines.filter(l=>length(l)>6).flat().filter(p=>dist(p,point(number))<6),p=>dist(p,point(number)))
+     if(k){ports.push(k);pins.push(name)}
+    }
+    if(ports.length>=3){
+     add('ic',t,b,ports,pins,'',t.raw)
+     warnings.push(t.raw+' 已配对 '+pins.length+'/'+names.length+' 脚，需复核整流与隔离网络')
+     continue
+    }
+   }
    if(inferred&&(t.x<b.l||t.x>b.r||t.y<b.t-18||t.y>b.b+18)){used.delete(t);continue}
    const tol=inferred?7:1.3
    for(const l of lines)for(const p of l){
@@ -10226,7 +10341,16 @@ const Vector18=(()=>{
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
-  if(inferred)for(const p of parts)p.unverified23=true
+  if(inferred)for(const p of parts){
+   p.unverified23=true
+   if(p.model==='TPS7A3901'){
+    const a=p.pins.indexOf('INP'),b=p.pins.indexOf('INN')
+    if(a>=0&&b>=0&&p.nets[a]===p.nets[b]){
+     p.nets[a]=p.nets[b]=''
+     warnings.push('正负输入被追踪为同网，已清空，需复核整流支路')
+    }
+   }
+  }
   return {parts,warnings,labels,grounds}
  }
  return {capture,analyze}
@@ -10270,7 +10394,9 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=/^DAC80501Z?DQF[TR]?$/.test(model)?{count:8,name:'DAC80501 · WSON-8 DQF',lookup:{VDD:1,VOUT:2,AGND:3,SPI2C:4,'SCLK/SCL':5,'SYNC/A0':6,'SDIN/SDA':7,VREFIO:8}}:
+  const ic=model==='SN6505B'?{count:8,name:'SN6505B · 6 脚直序转接',lookup:{D1:1,VCC:2,D2:3,GND:4,EN:5,CLK:6}}:
+   model==='TPS7A3901'?{count:12,name:'TPS7A3901 · 11 为散热焊盘',lookup:{INP:1,EN:2,'NR/SS':3,GND:4,INN:5,OUTN:6,FBN:7,BUF:8,FBP:9,OUTP:10,PAD:11}}:
+   /^DAC80501Z?DQF[TR]?$/.test(model)?{count:8,name:'DAC80501 · WSON-8 DQF',lookup:{VDD:1,VOUT:2,AGND:3,SPI2C:4,'SCLK/SCL':5,'SYNC/A0':6,'SDIN/SDA':7,VREFIO:8}}:
    /^XTR200DQC[RT]?$/.test(model)?{count:12,name:'XTR200 DQC · 定制转接 11 为散热焊盘',lookup:{INPUT:1,MODE:2,EF:3,OD:4,VSP:5,OUT:6,IS:7,VG:8,GND:9,SET:10,PAD:11}}:
    ['TLC555-Q1','TLC555'].includes(model)?{count:8,name:'TLC555 · SOIC-8',lookup:{GND:1,TRIG:2,OUT:3,RESET:4,CONT:5,THRES:6,DISCH:7,VDD:8}}:
    model==='TLV1704-SEP'?{count:14,name:'TLV1704-SEP · TSSOP-14 通道 1',lookup:{'IN+':5,'IN-':4,'V-':12,'V+':3,OUT:2}}:

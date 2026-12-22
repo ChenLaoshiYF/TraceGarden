@@ -1,6 +1,6 @@
 // Synchronous GPIO co-simulation. Advance each AVR from the same sampled nets.
 const Parallel=(()=>{
- const supported=p=>/^tg14-(attiny85|atmega328p)$/i.test(p.moduleId)
+ const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52)$/i.test(p.moduleId)
  function decode(text,size){
   const bytes=new Uint8Array(size),used=new Set()
   let base=0,end=false
@@ -33,21 +33,24 @@ const Parallel=(()=>{
   else throw Error('请选择固件')
   return words
  }
- async function run(q,configs,ticks,read,stop=()=>false){
+ async function run(q,configs,ticks,read,stop=()=>false,hz=1e6){
+  if(!(hz>=1&&hz<=20000000))throw Error("无效时钟")
+  const state=Mixed.transient(q,hz)
   if(!Number.isInteger(ticks)||ticks<8||ticks>32768||!configs.length||new Set(configs.map(c=>c.id)).size!==configs.length)throw Error('请选择控制器及 8–32768 个时钟周期')
-  const base=Rack.solve(q,[]),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
+  const base=Rack.solve(state.graph,[],true),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
   const devices=configs.map(c=>{
    const p=q.parts.find(p=>p.id===c.id)
-   if(!p||!supported(p))throw Error('当前仅支持 ATtiny85 与 ATmega328P')
+   if(!p||!supported(p))throw Error('不支持此处理器')
    const tiny=/tiny/i.test(p.moduleId),g=p.pins.indexOf('GND'),power=p.pins.indexOf('VCC')
    const v=base.diff(p.id+':'+power,p.id+':'+g)
    if(!(v>=1.8&&v<=5.5))throw Error(p.id+' 请接好 VCC 和 GND，并核对供电')
-   const cpu=new AVR23.CPU(program(p,c.mode),tiny?352:2048)
-   const ports=tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
+   const mcs=/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
+   const cpu=mcs?.cpu||new AVR23.CPU(program(p,c.mode),tiny?352:2048)
+   const ports=mcs?mcs.ports:tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
     Object.fromEntries(['B','C','D'].map(k=>[k,new AVR23.AVRIOPort(cpu,AVR23['port'+k+'Config'])]))
    const pins=[]
    p.pins.forEach((s,i)=>{
-    const m=/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
+    const m=mcs?/^P([0-3])\.([0-7])/.exec(s):/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
     if(!m||!ports[m[1]]||/RESET/.test(s)||refs.get(base.result.pinNet[a])<2)return
     pins.push({port:ports[m[1]],bit:+m[2],pin:i,a,b:p.id+':'+g})
    })
@@ -67,7 +70,7 @@ const Parallel=(()=>{
      x.port.setPin(x.bit,voltage!==null&&voltage>=d.v*.6)
     }
    }
-   for(const d of devices)if(d.cpu.cycles<=t){AVR23.avrInstruction(d.cpu);d.cpu.tick()}
+   for(const d of devices)if(d.cpu.cycles<=t){if(d.cpu.step)d.cpu.step();else{AVR23.avrInstruction(d.cpu);d.cpu.tick()}}
    const drivers=[],key=[]
    for(const d of devices)for(const x of d.pins){
     const state=x.port.pinState(x.bit)
@@ -75,8 +78,9 @@ const Parallel=(()=>{
     if(state!==2)drivers.push({id:d.id,pin:x.pin,ref:d.g,volts:state?d.v:0,ohms:state===3?10000:33})
    }
    const code=key.join('')
-   if(!cache.has(code)){
-    const result=drivers.length?Rack.solve(q,drivers):base
+   if(state.active||!cache.has(code)){
+    const result=drivers.length||state.active?Rack.solve(state.graph,drivers,true):base
+    state.advance(result)
     if(result.outputs.some(s=>s.conflict))warnings.add('检测到输出争用')
     if(cache.size>=128)cache.delete(cache.keys().next().value)
     cache.set(code,{result,row:read(result)})
@@ -99,16 +103,16 @@ const Parallel=(()=>{
  function attach(devices,settings){
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
-  root.innerHTML='<details open><summary>AVR 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。仅 CPU 和数字口，不含定时器、串口及模拟瞬态。</p>'+
-   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">PB0 方波</option><option value="relay">PB1 → PB0 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
-   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路 PB0 测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><div role="status" id="summary23"></div></details>'
+  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，不含定时器与串口。</p>'+
+   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">PB0 / P1.0 方波</option><option value="relay">PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
+   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
   root.querySelectorAll('input[type=file]').forEach((el,i)=>el.onchange=()=>rows[i].value='file')
   $('#link23').onclick=()=>{
    const scope=Array.from($('#probes22').children)
    while($('#channels').children.length<Math.min(list.length,4))$('#addChannel').click()
    for(const [i,p] of list.slice(0,4).entries()){
-    const n=p.pins.findIndex(s=>/^PB0/.test(s)),ref=p.pins.indexOf('GND')
+    const n=p.pins.findIndex(s=>/^(PB0|P1\.0)/.test(s)),ref=p.pins.indexOf('GND')
     const [mode,a,b]=$('#channels').children[i].querySelectorAll('select')
     mode.value='V';mode.onchange()
     scope[i].value=a.value=p.id+':'+n
@@ -152,7 +156,7 @@ const Parallel=(()=>{
      ...scope.map(id=>r.diff(id,com)),...pairs.map(([m,a,b])=>{
       const x=m==='mA'?r.result.readings[a]?.current:m==='mW'?r.result.readings[a]?.power:r.diff(a,b)
       return Number.isFinite(x)?x*(m==='V'?1:1000):null
-     })],()=>stopped||!root.isConnected||!$('#modal').open)
+     })],()=>stopped||!root.isConnected||!$('#modal').open,hz)
     const ctx=$('#trace22').getContext('2d')
     ctx.clearRect(0,0,900,236)
     const max=Math.max(.001,...samples.map(a=>Math.max(...a.slice(0,4).map(Math.abs))))
@@ -173,7 +177,7 @@ const Parallel=(()=>{
       last=y
      });ctx.stroke()
     })
-    $('#range22').textContent='AVR · '+unit((samples.length-1)/hz/10,'s')+'/格 · 峰值 '+unit(max,'V')
+    $('#range22').textContent='MCU · '+unit((samples.length-1)/hz/10,'s')+'/格 · 峰值 '+unit(max,'V')
     csv.disabled=false
     csv.onclick=()=>{
      const head=['cycle','seconds','CH1_V','CH2_V','CH3_V','CH4_V',...pairs.map(([m],i)=>'DMM'+(i+1)+'_'+m)]

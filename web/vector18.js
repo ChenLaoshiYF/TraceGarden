@@ -105,7 +105,7 @@ const Vector18=(()=>{
     labels.push({...t,ref:t.s+sub.s,family:t.s,raw:val.s})
     marks.push(labels.at(-1))
    }
-   for(const t of text.filter(t=>/^(?:DAC|XTR|TPS|INA|SN65|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
+   for(const t of text.filter(t=>/^(?:DAC|XTR|TPS7A|TPS|INA|SN|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
     if(!text.some(s=>/^(?:VDD|GND|VOUT|OUT|EN|AVDD)$/.test(s.s)&&dist(point(s),point(t))<160))continue
     labels.push({...t,ref:'U'+(marks.length+1),family:'U',raw:t.s})
     marks.push(labels.at(-1))
@@ -421,6 +421,23 @@ const Vector18=(()=>{
    const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
+   const numbered=/^(?:TPS7A3901|SN6505B)$/i.test(t.raw)
+   if(numbered&&t.x>=b.l&&t.x<=b.r&&Math.abs(b.t-t.y)<15){
+    const names=/^SN/i.test(t.raw)?['D1','VCC','D2','GND','EN','CLK']:['INP','EN','NR/SS','GND','INN','OUTN','FBN','BUF','FBP','OUTP','PAD']
+    for(const [i,name] of names.entries()){
+     const label=text.find(s=>s.s===name&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
+     if(!label)continue
+     const number=text.find(s=>s.s===String(i+1)&&dist(point(s),point(label))<22)
+     if(!number)continue
+     const k=closest(lines.filter(l=>length(l)>6).flat().filter(p=>dist(p,point(number))<6),p=>dist(p,point(number)))
+     if(k){ports.push(k);pins.push(name)}
+    }
+    if(ports.length>=3){
+     add('ic',t,b,ports,pins,'',t.raw)
+     warnings.push(t.raw+' 已配对 '+pins.length+'/'+names.length+' 脚，需复核整流与隔离网络')
+     continue
+    }
+   }
    if(inferred&&(t.x<b.l||t.x>b.r||t.y<b.t-18||t.y>b.b+18)){used.delete(t);continue}
    const tol=inferred?7:1.3
    for(const l of lines)for(const p of l){
@@ -544,7 +561,16 @@ const Vector18=(()=>{
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
-  if(inferred)for(const p of parts)p.unverified23=true
+  if(inferred)for(const p of parts){
+   p.unverified23=true
+   if(p.model==='TPS7A3901'){
+    const a=p.pins.indexOf('INP'),b=p.pins.indexOf('INN')
+    if(a>=0&&b>=0&&p.nets[a]===p.nets[b]){
+     p.nets[a]=p.nets[b]=''
+     warnings.push('正负输入被追踪为同网，已清空，需复核整流支路')
+    }
+   }
+  }
   return {parts,warnings,labels,grounds}
  }
  return {capture,analyze}
