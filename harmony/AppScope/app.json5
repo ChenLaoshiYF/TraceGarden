@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "org.tracegarden.editor",
     "vendor": "TraceGarden",
-    "versionCode": 2700,
-    "versionName": "0.27.0",
+    "versionCode": 2800,
+    "versionName": "0.28.0",
     "icon": "$media:trace_mark",
     "label": "$string:app_name"
   }

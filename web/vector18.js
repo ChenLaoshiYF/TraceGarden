@@ -4,7 +4,7 @@ const Vector18=(()=>{
  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
  function capture(page,content,ops,O){
   const view=page.getViewport({scale:1}),stack=[],paths=[],words=[]
-  let m=view.transform
+  let m=view.transform,dashed=false
   function transform(a){
    const [x,y,u,v,p,q]=m
    return [x*a[0]+u*a[1],y*a[0]+v*a[1],x*a[2]+u*a[3],y*a[2]+v*a[3],x*a[4]+u*a[5]+p,y*a[4]+v*a[5]+q]
@@ -16,8 +16,9 @@ const Vector18=(()=>{
   }
   for(let i=0;i<ops.fnArray.length;i++){
    const code=ops.fnArray[i],args=ops.argsArray[i]
-   if(code===O.save||code===O.paintFormXObjectBegin){stack.push(m);if(code===O.paintFormXObjectBegin&&args[0])m=transform(args[0])}
-   else if(code===O.restore||code===O.paintFormXObjectEnd)m=stack.pop()||view.transform
+   if(code===O.save||code===O.paintFormXObjectBegin){stack.push([m,dashed]);if(code===O.paintFormXObjectBegin&&args[0])m=transform(args[0])}
+   else if(code===O.restore||code===O.paintFormXObjectEnd){[m,dashed]=stack.pop()||[view.transform,false]}
+   else if(code===O.setDash)dashed=!!args[0]?.length
    else if(code===O.transform)m=transform(args)
    else if(code===O.constructPath&&paths.length<12000){
     const data=args[1]?.[0]
@@ -38,7 +39,7 @@ const Vector18=(()=>{
      if(dist(from,to)>.01)(k===2||k===3?curves:lines).push([from,to])
      from=to
     }
-    if(lines.length||curves.length)paths.push({lines,curves,fill:args[0]!==O.stroke&&args[0]!==O.closeStroke})
+    if(lines.length||curves.length)paths.push({lines,curves,dashed,fill:args[0]!==O.stroke&&args[0]!==O.closeStroke})
    }
   }
   return {words,paths,width:view.width,height:view.height}
@@ -102,6 +103,16 @@ const Vector18=(()=>{
      (t.s==='C'?/F$/.test(s.s):!/[FVA]$/.test(s.s))),s=>dist(point(t),point(s)))
    labels.push({...t,ref:t.s+sub.s.toUpperCase().replace('−','-'),family:t.s,raw:val?.s||''})
   }
+  for(const w of text.filter(t=>/^AMC23C14$/i.test(t.s))){
+   if(['IN','REF','GND1','GND2','VDD1','VDD2','OUT1','OUT2'].every(name=>text.some(s=>s.s===name&&dist(point(w),point(s))<110))){
+    labels.push({...w,ref:'UISO',family:'U',raw:'AMC23C14'})
+   }
+  }
+  const isolated=labels.some(t=>t.raw==='AMC23C14')
+  if(isolated)for(const t of text.filter(w=>/^Z\d+$/.test(w.s))){
+   const value=text.find(w=>/^\d+(?:\.\d+)?\s*V$/.test(w.s)&&Math.abs(t.x-w.x)<t.h&&w.y>t.y&&w.y-t.y<t.h*2)
+   labels.push({...t,ref:t.s,family:'D',raw:value?.s||''})
+  }
   const marks=labels.filter(l=>'RCU'.includes(l.family))
   const inferred=!marks.length
   if(inferred){
@@ -129,6 +140,7 @@ const Vector18=(()=>{
   for(const p of v.paths){
    const bb=box([...p.lines,...p.curves].flat())
    if(!inside(bb)||bb.y<ymin||bb.y>ymax||bb.w>v.width*.95)continue
+   if(isolated&&p.dashed)continue
    const ls=p.lines
    if(p.curves.length>=3&&Math.abs(bb.w-bb.h)<1.5){
     if(p.fill&&bb.w<8)dots.push(Object.assign(point(bb),{radius:Math.min(bb.w,bb.h)/2}))
@@ -463,6 +475,23 @@ const Vector18=(()=>{
   }
   for(const b of rects){
    const timer=text.find(s=>/^TLC555(?:-Q1)?$/i.test(s.s)&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
+   if(isolated){
+    const iso=labels.find(t=>t.raw==='AMC23C14'&&!used.has(t)&&Math.abs(t.x-b.x)<b.w*.25&&Math.abs(t.y-b.t)<15)
+    if(iso){
+     const pins=['VDD1','IN','REF','GND1','GND2','OUT1','OUT2','VDD2']
+     const ports=pins.map((name,i)=>{
+      const x=i<4?b.l:b.r
+      const tag=text.find(w=>w.s===name&&w.x>b.l&&w.x<b.r&&w.y>b.t&&w.y<b.b)
+      if(!tag)return null
+      return lines.filter(horizontal).flat().find(p=>Math.abs(p[0]-x)<1&&Math.abs(p[1]-tag.y)<tag.h*.6)
+     })
+     if(ports.every(Boolean)&&new Set(ports.map(p=>p.join(','))).size===8){
+      used.add(iso)
+      add('ic',iso,b,ports,pins,'',iso.raw)
+      continue
+     }
+    }
+   }
    const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
@@ -498,12 +527,37 @@ const Vector18=(()=>{
    if(ports.length>=3&&ports.length<=32)add('ic',t,b,ports,pins,'',t.raw)
    else used.delete(t)
   }
+  if(isolated){
+   for(const tag of text){
+    const supply=tag.s.match(/^(\d+(?:\.\d+)?)\s*V field supply$/i)
+    if(!supply)continue
+    const plus=text.find(w=>w.s==='+'&&Math.abs(w.y-tag.y)<tag.h&&Math.abs(w.x-tag.x)<tag.w)
+    const minus=plus&&text.find(w=>/^[−–-]$/.test(w.s)&&Math.abs(w.x-plus.x)<1&&w.y>plus.y&&w.y-plus.y<tag.h*2)
+    if(!minus)continue
+    const stroke=lines.find(l=>vertical(l)&&Math.abs(center(l)[0]-plus.x)<1&&Math.abs(center(l)[1]-tag.y)<tag.h&&length(l)>2*tag.h&&length(l)<7*tag.h)
+    if(!stroke)continue
+    const [top,bottom]=[...stroke].sort((a,b)=>a[1]-b[1])
+    if(top[1]>=plus.y||bottom[1]<=minus.y)continue
+    excluded.add(stroke)
+    add('battery',{ref:'VFIELD'},box([top,bottom,[plus.x-length(stroke)/2,tag.y],[plus.x+length(stroke)/2,tag.y]]),[top,bottom],['+','−'],supply[1])
+   }
+   const low=text.find(w=>/^Low-side supply/i.test(w.s))
+   if(low)warnings.push(low.s+' 是范围，未指定低侧电源工作电压。')
+  }
   const wires=lines.filter(l=>!excluded.has(l))
   const parent=wires.map((_,i)=>i)
   function root(i){while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i]}return i}
   function link(a,b){parent[root(a)]=root(b)}
   for(let i=0;i<wires.length;i++)for(let j=0;j<i;j++){
    const a=wires[i],b=wires[j]
+   // Split strokes meeting across a perpendicular through-wire are crossings
+   // unless the drawing actually shows a filled junction dot.
+   if(isolated&&horizontal(a)!==horizontal(b)){
+    const pass=(l,m)=>l.some((p,k)=>on(p,m,.35)&&m.every(q=>dist(p,q)>2)&&!dots.some(d=>near(d,p,1))&&
+     wires.some(s=>s!==l&&vertical(s)===vertical(l)&&s.some((q,h)=>near(q,p,.35)&&
+      (s[1-h][vertical(l)?1:0]-p[vertical(l)?1:0])*(l[1-k][vertical(l)?1:0]-p[vertical(l)?1:0])<0)))
+    if(pass(a,b)||pass(b,a))continue
+   }
    if(a.some(p=>on(p,b))||b.some(p=>on(p,a)))link(i,j)
    else if(horizontal(a)===horizontal(b)&&Math.min(length(a),length(b))>4){
     const axis=horizontal(a)?1:0
@@ -621,7 +675,8 @@ const Vector18=(()=>{
    }
    warnings.push('请核对 DAC 参考源和运放通道，禁止按默认通道直接装配。')
   }
-  if(absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
+  if(isolated)warnings.push('隔离比较器的两侧电源与地必须分别核对，稳压管反向击穿未模拟。')
+  if(isolated||absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
   if(inferred)for(const p of parts){
    p.unverified23=true
    if(p.model==='TPS7A3901'){
