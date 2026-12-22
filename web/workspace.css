@@ -304,3 +304,7 @@ footer button{color:#cbd4df}
 #mcuList14{font:13px/1.6 'Segoe UI',sans-serif}
 #mcuList14 option{padding:4px}
 @media(max-width:600px){#pins14.rows13>div{font-size:11px;gap:3px;padding:3px}#pins14.rows13 b{min-width:20px}}
+.fitrow17{display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:3px}
+.fitrow17 input,#supply17 input{width:60px;padding:3px;margin-left:3px;background:var(--field);color:var(--text);border:1px solid var(--line)}
+.fitrow17 select{width:116px;background:var(--field);color:var(--text);border:1px solid var(--line);padding:3px}
+#supply17{padding:6px}

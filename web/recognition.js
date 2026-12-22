@@ -149,7 +149,7 @@ async function recognizeImage(file){
  if(!full)throw Error('未检测到有效图形')
  queue=[full]
  modal('本地识图 · 符号复核',`<div id="vision8" class="instrument">
- <button class="primary" id="tracePaper14">提取网络并转换面包板</button><div class="visionRow8"><div><canvas id="image8" aria-label="拖动框选符号区域"></canvas><small>拖动框选单个符号，或按行列切分排列整齐的符号表。原图不会随工程保存。</small></div>
+ <button class="primary" id="print17">AI 印刷图 → 紧凑排板</button><button id="tracePaper14">提取网络并转换面包板</button><div class="visionRow8"><div><canvas id="image8" aria-label="拖动框选符号区域"></canvas><small>拖动框选单个符号，或按行列切分排列整齐的符号表。原图不会随工程保存。</small></div>
  <div><div id="candidate8"></div><div id="scores8"></div></div></div>
  <div class="iband"><label>行 <input id="rows8" type="number" min="1" max="6" value="1"></label>
  <label>列 <input id="cols8" type="number" min="1" max="6" value="1"></label><button id="slice8">重新切片</button>
@@ -159,6 +159,7 @@ async function recognizeImage(file){
  <label>纠偏 ° <input id="tilt8" type="number" step="1" min="-45" max="45" value="0"></label><button id="accept8">确认此片</button><button id="place8" class="primary">放置已确认项</button></div>
  <div class="iband"><button id="learn8">用当前纠正训练</button><button id="compare8">留一评测</button><label><input type="checkbox" id="personal8"> 使用本机模型</label><button id="undo8">移除上次训练样本</button></div>
  <small id="report8" role="status"></small><small>仅点训练才在本设备保存 16×16 灰度和标签，最多 48 份。识别分数用于排序，不代表概率。方向和极性需要人工核对。放置采用默认参数，不推断线路。</small></div>`)
+ $('#print17').onclick=()=>review17(c)
  $('#tracePaper14').onclick=()=>paperEditor(c,queue.filter(t=>t!==full))
  const canvas8=$('#image8'),g=canvas8.getContext('2d'),weak=$('#weak8'),report=$('#report8'),personal=$('#personal8')
  canvas8.width=c.width;canvas8.height=c.height

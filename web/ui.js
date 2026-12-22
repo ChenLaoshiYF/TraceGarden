@@ -142,6 +142,12 @@ function details(){
    const code=rings15(p.value)
    html+='<div class="rescode15">'+(code?code.names.length+' 环示意　'+code.names.join(' · ')+'<small>倍率 × '+10**code.exponent+'　末环金色仅作示意</small>':'该数值没有精确的常用四色环或五色环表示')+'</div>'
   }
+  if(v==='bb'&&LeadFit.packages[p.type]&&p.pins.length===2){
+   const [body,limit]=LeadFit.packages[p.type],span=p.span17||6
+   html+=field('跨距 · 格','span17',span,'type="number" min="1" max="19" step="1"')+
+    field('单侧引线 mm','lead17',p.lead17??limit,'type="number" min="1" max="'+limit+'" step="0.1"')+
+    '<small>固定首脚，移动末脚 · '+(span*2.54).toFixed(2)+' mm · '+(span<=2?'立装':'平放')+'<br>参考 '+(p.type==='resistor'?'MRS25':'1N4148 DO-35')+'，本体 '+body+' mm。改孔会改变连接。</small>'
+  }
   html+=Catalog.enter(p)
   if(p.pins.length&&!p.generator&&!p.scope&&p.type!=='junction')html+='<button data-do="substitute" class="wide">选型替代 · 库存与实测</button>'
   if(view==='pcb'&&Room.type(p))html+='<button class="wide" data-do="room11">外形与装配约束</button><button class="wide" data-do="datum">封装原点与开孔</button>'
@@ -274,6 +280,15 @@ function changeField(key,input){
    if(p.name===meta[p.type][0])p.name=next.name
    p.type=text;p.value=next.value;running=false
   }
+  if((key==='span17'||key==='lead17')&&p&&LeadFit.packages[p.type]){
+   const old=p.span17||6
+   p.span17=old;p[key]=Number(text)
+   if(!LeadFit.valid(p))throw Error('超出引线长度或本体限制。电阻可立装 1–2 格或平放至少 4 格，二极管至少 3 格。')
+   const d=(p.span17-old)*8,angle=p.bb.r*Math.PI/180
+   p.bb.x+=Math.round(Math.cos(angle)*d);p.bb.y+=Math.round(Math.sin(angle)*d)
+   const plan=Benches.plan(project)
+   if(plan.issues.length)throw Error(plan.issues[0].message)
+  }
   if(key==='breadboard')project.breadboard=input.checked;
   if(key.startsWith('rail')){
    const y=Number(key.slice(4))
@@ -337,7 +352,7 @@ function openInput(title,value=''){
  $('#entry').select()
 }
 function help(){
- modal('迹光 TraceGarden · 0.16.1 · 工作区指南',`<h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
+ modal('迹光 TraceGarden · 0.17.0 · 工作区指南',`<h3>印刷电路图转面包板</h3><p>打开 PDF，或打开图片后选择 AI 印刷图。核对阻值、管型和网络编号后生成零跳线板。仅支持小型电阻、二极管及直立三极管组合。元件有遗漏时请勿照图通电。</p><h3>器件与视图</h3><p>右键元件或导线可直接删除，空白处右键可撤销。接线过程中右键先取消接线。键盘使用 Shift+F10。触屏可从属性底部删除。在元件库标题栏切换图形与列表。检查器内可切换实物、符号和焊盘。引脚列表显示已匹配的插孔。手选跳线孔默认固定，选中导线可分别解除两端固定。底栏可隐藏其他位号。按 F8 临时铺满画布，再按 F8 或 Esc 恢复。视图菜单可启用导线纹理。大画布提供刻度，面包板和 PCB 使用毫米，原理图使用绘图单位。</p><p>PCB 底栏的装配预览只为部分元件绘制近似外形，外接电源以接线端子表示。SVG 和 PNG 遵循所选显示方式，预览不会改动制板文件。</p><h3>制造与装配</h3><p>在制造菜单设置安装孔与外形，插拔和弯折按矩形包围框检查，限高以录入尺寸为准。打开矩形 DXF 后可预演板框尺寸。治具和拼板支持导出独立的 DXF 图纸。</p><h3>从一盏灯开始</h3>
  <p>点击或拖动左侧元件加入画布。可从引脚直接拖到另一引脚，拖到线中间建立分支。也可逐点连线，空白处添加折点，空格切换拐向，退格撤回一段。拖动已有线段改形。双击开关切换通断，双击导线增加折点。按 Esc 取消。</p>
  <p>面包板会合并同一孔组内的引脚。原理图与 PCB 共享连通关系，三种布局可独立移动。虚线表示孔组连接或待布线网络。PCB 视图点闪电图标自动布线。右侧勾选框控制铜线显示，点击层名选择新走线所在层。坐标以板框左下角为原点，单位为毫米。</p>
  <p>使用滚轮或双指缩放，空格拖动平移。窄屏点左上打开元件库，点右上打开检查器，点画布收起。点工程名可切换示例。草稿仅存本设备，重要工程请另存 .tgarden。</p>

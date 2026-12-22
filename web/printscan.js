@@ -1,0 +1,140 @@
+// Offline PDF extraction and geometry checks for upright printed symbols.
+const PrintScan=(()=>{
+ let modules
+ async function extract(file,num=1){
+  if(!modules)modules=PDF_MODULES.map(s=>URL.createObjectURL(new Blob([Uint8Array.from(atob(s),x=>x.charCodeAt(0))],{type:'text/javascript'})))
+  const pdf=await import(modules[0])
+  pdf.GlobalWorkerOptions.workerSrc=modules[1]
+  const task=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWasm:false,maxImageSize:16000000})
+  try{
+   const doc=await task.promise,page=await doc.getPage(num),view=page.getViewport({scale:1})
+   const c=document.createElement('canvas'),ctx=c.getContext('2d')
+   const viewport=page.getViewport({scale:1500/Math.max(view.width,view.height)})
+   c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height)
+   await page.render({canvasContext:ctx,viewport}).promise
+   const text=(await page.getTextContent()).items.map(a=>a.str).join('').replace(/\s/g,'')
+   const ops=await page.getOperatorList(),images=[]
+   for(let i=0;i<ops.fnArray.length;i++)if(ops.fnArray[i]===pdf.OPS.paintImageXObject){
+    const [key,w,h]=ops.argsArray[i]
+    if(w<130||h<130||Math.max(w,h)>1800||!page.objs.has(key))continue
+    const img=page.objs.get(key)
+    if(!img?.bitmap&&!img?.data)continue
+    const a=document.createElement('canvas');a.width=w;a.height=h
+    const g=a.getContext('2d');g.fillStyle='white';g.fillRect(0,0,w,h)
+    if(img.bitmap)g.drawImage(img.bitmap,0,0)
+    else if(img.data.length===w*h*3||img.data.length===w*h*4){
+     const d=g.createImageData(w,h),n=img.data.length/(w*h)
+     for(let j=0;j<w*h;j++)d.data.set([img.data[j*n],img.data[j*n+1],img.data[j*n+2],255],4*j)
+     g.putImageData(d,0,0)
+    }else continue
+    images.push(a)
+    if(images.length===4)break
+   }
+   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c}
+  }finally{await task.destroy()}
+ }
+ async function open(file,num=1){
+  const {c,text,pages,full}=await extract(file,num)
+  const options={text,num,pages,go:n=>open(file,n).catch(failure)}
+  review17(c,{...options,full:c!==full?()=>review17(full,options):null})
+ }
+ function scan(im){
+  const {mask:m,w,h}=im,out=Paper.printed(im).map(b=>({...b,type:'resistor'}))
+  const ink=(x,y)=>m[Math.round(x)+Math.round(y)*w]||0
+  const unique=(x,y,r)=>!out.some(b=>Math.hypot(b.x+b.w/2-x,b.y+b.h/2-y)<r)
+  // Additional threshold passes recover narrow gaps filled by JPEG ringing.
+  if(Math.max(w,h)<1000)for(const cutoff of [186,150,215]){
+   const mask=im.g.map(v=>Number(v<cutoff))
+   for(const b of Paper.printed({...im,mask})){
+    if(unique(b.x+b.w/2,b.y+b.h/2,Math.max(b.w,b.h)*.5))
+     out.push({...b,type:'resistor'})
+   }
+  }
+  // Horizontal base conductor ending at a vertical bar inside a circle.
+  for(let y=10;y<h-10;y++)for(let i=1;i<w-1;i++){
+   if(!ink(i,y))continue
+   const l=i
+   while(i+1<w&&ink(i+1,y))i++
+   if(i-l<14)continue
+   for(const dir of [1,-1]){
+    const x=dir===1?i:l
+    if(!ink(x,y-6)||!ink(x,y+6))continue
+    for(let d=17;d<Math.min(120,i-l+24);d++){
+     if(!ink(x+d*dir,y))continue
+     const r=Math.round(d*.66),cx=x+dir*(d-r)
+     if(cx-r<2||cx+r>=w-2||y<r+4||y+r+4>=h||!unique(cx,y,r))continue
+     let fit=0
+     for(let a=0;a<32;a++){
+      const u=Math.cos(a*Math.PI/16),v=Math.sin(a*Math.PI/16)
+      if([-1,0,1].some(k=>ink(cx+(r+k)*u,y+(r+k)*v)))fit++
+     }
+     if(fit<27)continue
+     const arms=[-1,1].map(s=>{
+      let count=0,sum=0,best=0,pin
+      for(let j=1;j<r*.83;j++){
+       for(let k=Math.ceil(.31*r);k<.83*r;k++)if(ink(x+j*dir,y+s*k)){count++;sum+=j}
+       let n=0
+       for(let k=r+2;k<=r+7;k++)n+=ink(x+j*dir,y+s*k)
+       if(n>best){pin=x+j*dir;best=n}
+      }
+      return {count,mean:sum/count,pin,best,s}
+     }).sort((a,b)=>b.count-a.count)
+     const [e,c]=arms
+     if(e.count<c.count*1.22||Math.min(e.best,c.best)<4)continue
+     // Compare the two wings of the arrow relative to the diagonal emitter.
+     let wing=0
+     for(let j=Math.round(.25*r);j<=Math.round(.49*r);j++)
+      for(let k=Math.round(.52*r);k<=Math.round(.94*r);k++)
+       wing+=(ink(x+j*dir,y+e.s*k)-ink(x+j*dir,y-e.s*k))*(k-r*.55-j*.5)
+     const type=wing>0?'pnp':'npn'
+     out.push({type,x:cx-r-1,y:y-r-1,w:2*r+3,h:2*r+3,axis:'y',ports:[[e.pin,y+e.s*(r+2)],[cx-dir*(r+2),y],[c.pin,y+c.s*(r+2)]]})
+     break
+    }
+   }
+  }
+  // Filled triangle taper and cathode bar. Test both orientations.
+  for(const hor of [false,true]){
+   const bit=(x,y)=>hor?ink(y,x):ink(x,y)
+   for(let y=6;y<(hor?w:h)-6;y++)for(let x=1;x<(hor?h:w)-1;x++){
+    if(!bit(x,y))continue
+    const a=x
+    while(x+1<(hor?h:w)&&bit(x+1,y))x++
+    const n=x-a+1,u=Math.round((a+x)/2)
+    if(n<10||n>80)continue
+    for(const s of [1,-1]){
+     const test=(f,g)=>bit(u+g*n,y+s*Math.round(n*f))
+     if(!test(-.25,0)||test(-.2,.21)||!test(.24,.21)||!test(.24,-.21)||!test(.5,0)||test(.68,.32))continue
+     for(let k=Math.round(n*.68);k<n*1.22;k++){
+      const z=y+s*k
+      if(!bit(u-n*.38,z)||!bit(u+n*.38,z)||!bit(u,z+4*s))continue
+      const b=Math.min(y,z)-1,len=k+3
+      if(!unique(hor?b+len/2:u,hor?u:b+len/2,n*.8))break
+      out.push({type:'diode',axis:hor?'x':'y',reverse:s<0,...(hor?{x:b,y:a-1,w:len,h:n+2}:{x:a-1,y:b,w:n+2,h:len})})
+      break
+     }
+    }
+   }
+  }
+  const items=out.slice(0,36)
+  // Unrecognized IC outlines must not conduct. In the straight-stroke
+  // mode cut all symbols and let the pin probes pick up the leads.
+  const nets=Paper.traces(im,items.map(b=>({...b,printed16:true})))
+  return items.map((b,i)=>({...b,ref:b.type==='resistor'?Ohm17(im,b,true):'',nets:b.reverse?nets[i].reverse():nets[i],value:b.type==='diode'?'0.7':b.ports?'100':Ohm17(im,b)}))
+ }
+ function read(c,text=''){
+  const rows=scan(Paper.grayscale(c))
+  for(const r of rows){
+   if(r.ports){
+    const m=text.match(new RegExp('(Q[0-9]{1,3})[^Q。]{0,10}'+r.type+'[^Q。]{0,8}?([A-Z]{1,4}[0-9]{3,6}[A-Z]?)','i'))
+    if(m){r.ref=m[1].toUpperCase();r.model=m[2]}
+   }
+   if(r.type==='diode')r.model=text.match(/\b1N\d{3,5}[A-Z]?/i)?.[0]
+  }
+  const supply=Number(text.match(/(?:正负|±)(\d+(?:\.\d+)?)V/i)?.[1])
+  const freq=text.match(/(\d+(?:\.\d+)?)(k?)Hz/i)
+  const hz=freq?Number(freq[1])*(freq[2]?1000:1):1000
+  const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
+  return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
+ }
+ return {scan,extract,open,read}
+})()

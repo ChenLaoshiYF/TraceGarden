@@ -30,7 +30,7 @@ def main():
     p.add_argument("--r8",type=Path,help="Optional standalone R8 jar for newer JDKs")
     p.add_argument("--editor",type=Path,default=HERE.parents[2]/"TraceGarden.html")
     p.add_argument("--wasm",type=Path,help="Optional Wasm with compact relocation encodings for old WebViews")
-    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.16.1-Android.apk")
+    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.17.0-Android.apk")
     p.add_argument("--work",type=Path,required=True,help="Private build directory, outside the source tree.")
     args = p.parse_args()
     if not args.sdk or not args.jdk:
@@ -119,10 +119,10 @@ def main():
     # grants compilation only inside this private, hash-pinned application.
     scripts = re.findall(r"<script>(.*?)</script>",html,re.S)
     hashes = " ".join("'sha256-"+base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()+"'" for s in scripts)
-    rule = "script-src 'unsafe-inline' 'wasm-unsafe-eval'"
+    rule = "script-src blob: 'unsafe-inline' 'wasm-unsafe-eval'"
     if not scripts or rule not in html or "<style>" not in html:
         p.error("Missing expected CSP rule, review the packaged editor.")
-    html = html.replace(rule,"script-src "+hashes+" 'wasm-unsafe-eval'",1)
+    html = html.replace(rule,"script-src blob: "+hashes+" 'wasm-unsafe-eval'",1)
     head=html[:html.index("<style>")]
     legacy=head.replace("'wasm-unsafe-eval'","'unsafe-eval'     ",1)
     assert len(legacy)==len(head)

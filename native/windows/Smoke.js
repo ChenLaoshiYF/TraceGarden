@@ -8,6 +8,16 @@
       check(window.location.href==="https://tracegarden.invalid/editor","origin");
       check(document.querySelector("#canvas"),"drawing surface");
       check(document.querySelector("#part15-meter")&&document.querySelectorAll("#models15 image").length>=41,"offline materials");
+      // Render an offline, generated one-page PDF through the native WebView.
+      let pdfData="%PDF-1.4\n",offsets=[]
+      const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << >> /Contents 4 0 R >>",
+         "<< /Length 15 >>\nstream\n0 0 80 80 re f\nendstream"]
+      objects.forEach((obj,i)=>{offsets.push(pdfData.length);pdfData+=(i+1)+" 0 obj\n"+obj+"\nendobj\n"})
+      const xref=pdfData.length
+      pdfData+="xref\n0 5\n0000000000 65535 f \n"+offsets.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n"+xref+"\n%%EOF\n"
+      const page17=await PrintScan.extract(new Blob([pdfData]))
+      check(page17.pages===1 && page17.c.width===1500 && page17.c.getContext("2d").getImageData(40,500,1,1).data[0]<10,"PDF render")
       if (typeof demo==="function") {
         const result=Engine.analyze(demo(1));
         check(result.ok && result.nets.length>0,"WASM working point");

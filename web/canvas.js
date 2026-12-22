@@ -177,6 +177,7 @@ function paintPart(p,v,clean){
  const hi=!clean&&p.id===selected,runningLED=running&&analysis.readings[p.id]?.current>0.00005;
  let w=isPCB?Math.max(16,...a.map(t=>Math.abs(t.x)+5)):p.type==='battery'&&isBB?120:!isBB&&p.type==='custom'?78:isNote?66:Math.max(31,...a.map(t=>Math.abs(t.x)+6));
  let h=isPCB?Math.max(14,...a.map(t=>Math.abs(t.y)+4)):p.type==='battery'&&isBB?50:p.type==='custom'?Math.max(37,...a.map(t=>Math.abs(t.y)+12)):isBB&&isLED?35:29;
+ if(isBB&&p.span17){w=p.span17*8+3;h=8}
  if(isBB&&Meter.test(p)){w=70;h=110}
  if(isBB&&(p.scope||p.generator)){w=82;h=46}
  const shift=isBB&&isLED?-24:isBB&&p.type==='ground'?15:0;
@@ -194,12 +195,17 @@ function paintPart(p,v,clean){
   s+=rect(-w,shift-h,2*w,h*2,5,'#16b0870e',`stroke="${isPCB?'#abffe3':'#179e88'}" stroke-width="${isPCB?1:1.7}" stroke-dasharray="5 3"`);
   for(let ax of [-w,w])for(let ay of [shift-h,shift+h])s+=rect(ax-2.8,ay-2.8,5.6,5.6,1,'white','stroke="#168976" stroke-width="1.2"')
  }
- if(isBB)s+=`<g filter="url(#lift)">${bodyArt(p,runningLED)}</g>`;
+ if(isBB)s+=`<g filter="url(#lift)">${(p.span17?LeadFit.art(p):bodyArt(p,runningLED))}</g>`;
  else if(isPCB&&!isNote)s+=footprint(p);
  else s+=symbolArt(p);
  if(!isNote&&p.type!=='junction'){
   if(isBB&&p.dip14){
    s+=label(0,p.dip14===6?19:13,p.id.slice(0,12),8,'#bfced5')
+   }else if(isBB&&(p.span17||p.compact17)&&!hi){
+   if(!hideReferences15){
+    const dy=p.span17?0:-43,dx=p.span17?(p.span17*8+12)*(p.span17<=2?-1:p.type==='diode'&&p.span17>6?-1:1):0
+    s+='<g pointer-events="none" transform="translate('+dx+' '+dy+') rotate('+(-r)+')">'+rect(-9,-6,18,12,2,'#172731')+label(0,3,p.id,9,'white')+'</g>'
+   }
   }else if(isBB&&(!hideReferences15||hi)){
    let yy=isLED?-61:Meter.test(p)?-117:shift+h+15;
    const width=Math.max(34,Math.min(120,p.id.length*7+10));

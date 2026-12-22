@@ -76,6 +76,37 @@ const Paper=(()=>{
   if(boxes.some(b=>b.printed16)){
    // Suppress glyphs, outlines and slanted symbol edges. At a bare T or
    // crossing, avoid following a stroke into another symbol unless a dot is present.
+   // A triangular amplifier outline is insulating, even where the
+   // sloping edges are thick enough to look like horizontal runs.
+   for(let x=2;x<w-2;x++)for(let y=1;y<h;y++){
+    if(!bits[x+w*y])continue
+    const start=y
+    while(y+1<h&&bits[x+w*(y+1)])y++
+    const len=y-start
+    if(len<30||len>350)continue
+    for(const sign of [-1,1]){
+     const cx=Math.round((start+y)/2)
+     for(let dx=Math.round(len*.72);dx<len*1.35;dx++){
+      const tip=x+sign*dx
+      if(tip<1||tip>=w||!bits[tip+w*cx])continue
+      let match=0
+      for(let k=1;k<10;k++){
+       const col=x+sign*Math.round(dx*k/10)
+       for(const s of [-1,1]){
+        const j=col+Math.round(cx+s*(10-k)*len/20)*w
+        if([-2,-1,0,1,2].some(d=>bits[j+d*w]))match++
+       }
+      }
+      if(match<16)continue
+      const margin=Math.ceil(len*.06)
+      for(let j=start;j<=y;j++){
+       const end=x+sign*Math.round(dx*(1-Math.abs(j-cx)*2/len))
+       bits.fill(0,j*w+Math.max(0,Math.min(x,end)-margin),j*w+Math.min(w,Math.max(x,end)+margin+1))
+      }
+      break
+     }
+    }
+   }
    const runs=new Uint8Array(bits.length)
    const min=Math.max(7,Math.round(Math.max(w,h)*.007))
    for(const hor of [true,false]){
@@ -90,12 +121,34 @@ const Paper=(()=>{
      }
     }
    }
+   // Repair sub-stroke raster seams only between long collinear traces.
+   for(let y=14;y<h-14;y++)for(let x=14;x<w-14;x++){
+    const i=y*w+x
+    if(runs[i]||im.mask[i])continue
+    for(const d of [1,w]){
+     const k=d===1?1:2
+     if(!(runs[i-d]&runs[i-12*d]&runs[i+3*d]&runs[i+12*d]&k))continue
+     if(runs[i+d]&&!(runs[i+d]&k))continue
+     runs[i]|=k;runs[i+d]|=k
+    }
+   }
+   // A large junction disk can have overlapping X and Y runs at its rim.
+   // Protect the entire disk, including the rim, when a solid core exists.
+   const dots=new Uint8Array(bits.length)
+   for(let y=10;y<h-10;y++)for(let x=10;x<w-10;x++){
+    const i=y*w+x
+    if(runs[i]!==3)continue
+    let solid=true
+    for(let v=-4;v<=4&&solid;v++)for(let u=-4;u<=4;u++)if(!im.mask[i+v*w+u]){solid=false;break}
+    if(solid)for(let v=-9;v<=9;v++)dots.fill(1,i+v*w-9,i+v*w+10)
+   }
    bits.set(runs)
    for(let y=12;y<h-12;y++)for(let x=12;x<w-12;x++){
     const i=y*w+x
-    if(runs[i]!==3)continue
+    if(runs[i]!==3||dots[i])continue
     const throughX=(runs[i-5]&runs[i+5]&1),throughY=(runs[i-5*w]&runs[i+5*w]&2)
     if(!throughX&&!throughY)continue
+    if(boxes.some(b=>b.ports)&&(!throughX||!throughY))continue
     // Dots expand in both directions relative to the incoming line.
     let width=0
     for(let v=-4;v<=4;v++){
@@ -130,7 +183,18 @@ const Paper=(()=>{
    }
   }
   const labels=new Map()
-  return boxes.map(b=>[0,1].map(side=>{
+  function name(id){
+   if(!id)return ''
+   if(!labels.has(id))labels.set(id,'N'+(labels.size+1))
+   return labels.get(id)
+  }
+  return boxes.map(b=>b.ports?b.ports.map(([x,y])=>{
+   for(let t=0;t<=2;t++)for(let v=-t;v<=t;v++)for(let u=-t;u<=t;u++){
+    const id=groups[x+u+(y+v)*w]
+    if(id)return name(id)
+   }
+   return ''
+  }):[0,1].map(side=>{
    const hor=b.axis==='x',n=hor?b.h:b.w
    let weight=Infinity,best
    for(let i=0;i<n;i++)for(let j=0;j<7;j++){

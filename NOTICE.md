@@ -23,3 +23,5 @@ The bundled editor contains [qrcode-generator 1.4.4](https://www.npmjs.com/packa
 ## 手绘符号与定位模型
 
 离线权重基于 Felix Thoma、Johannes Bayer、Yakun Li、Andreas Dengel 的 [A Public Ground-Truth Dataset for Handwritten Circuit Diagram Images](https://zenodo.org/records/10056817)（2023，CGHD，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。训练对原照片和标注进行了裁剪、重采样、灰度归一化、类别合并与旋转等变换。发布内容为独立训练得到的两组参数及实现，不含原照片。原作者未对本软件提供背书。
+
+PDF.js 5.7.284, Mozilla and contributors, Apache License 2.0. Unmodified minified modules from pdfjs-dist. See data/vendor/pdfjs.LICENSE and the embedded license in the editor.
