@@ -233,6 +233,8 @@
       const node=map.get(partId(pin)), p=pins[pin], type=node.p.type;
       if (type==='ground'||(v==='bb'&&type==='battery')) return {x:p.x,y:node.t};
       if(v==='bb'&&type==='custom') return {x:p.x,y:p.y>node.y?node.b:node.t};
+      if(v==='sch'&&Math.abs(p.y-node.y)/node.h>Math.abs(p.x-node.x)/node.w)
+        return {x:p.x,y:p.y>node.y?node.b:node.t};
       return {x:p.x>node.x?node.r:node.l,y:p.y};
     }
     const left=Math.min(...items.map(a=>a.l)),right=Math.max(...items.map(a=>a.r));
@@ -386,5 +388,9 @@
     delete q.busRoutes
     return '按非电源网络分成 '+clusters.length+' 簇，请复核板框并重新布线。'
   }
-  window.Layout={arrange,edgeSnap,frozen,partition,zones};
+  function routeSchematic(q){
+    const items=graph(q,'sch',false)
+    if(items.length&&q.wires.length)traces(q,items,'sch')
+  }
+  window.Layout={arrange,edgeSnap,frozen,partition,zones,routeSchematic};
 })();

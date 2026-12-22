@@ -3,7 +3,7 @@
 param([string]$Package,[string]$Work)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-if (!$Package) { $Package=Join-Path $root '../TraceGarden-0.29.0-Windows-x64-Setup.msi' }
+if (!$Package) { $Package=Join-Path $root '../TraceGarden-0.30.0-Windows-x64-Setup.msi' }
 if (!$Work) { $Work=Join-Path $root 'build/windows' }
 $Work=[IO.Path]::GetFullPath($Work)
 $Package=(Resolve-Path -LiteralPath $Package).Path

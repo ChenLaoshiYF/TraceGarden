@@ -53,6 +53,32 @@ const PrintScan=(()=>{
   }
   return rows
  }
+ function regulatorValues(vector,diagram){
+  const words=vector.words,targets=new Map(),values=[]
+  for(const w of diagram.words){
+   const m=w.s.match(/^V(POS|NEG)\s+([+−–-]?\d+(?:\.\d+)?)\s*V$/i)
+   if(m)targets.set(m[1].toUpperCase()[0],Number(m[2].replace(/[−–]/g,'-')))
+  }
+  if(targets.size!==2)return values
+  for(const header of words.filter(w=>/^Desired Output$/i.test(w.s))){
+   const r1=words.find(w=>w.s==='R1'&&w.x>header.x&&Math.abs(w.y-header.y)<2)
+   const r2=r1&&words.find(w=>w.s==='R2'&&w.x>r1.x&&Math.abs(w.y-header.y)<2)
+   if(!r2)continue
+   for(const row of words.filter(w=>w.y>header.y&&w.y-header.y<header.h*6&&Math.abs(w.x-header.x)<header.w/3)){
+    const m=row.s.match(/^([+−–-]?\d+(?:\.\d+)?)\s*(m?)V$/)
+    if(!m)continue
+    const voltage=Number(m[1].replace(/[−–]/g,'-'))*(m[2]?1e-3:1)
+    const rail=[...targets].find(([,v])=>Math.abs(v-voltage)<1e-8)?.[0]
+    if(!rail)continue
+    for(const h of [r1,r2]){
+     const entry=words.find(w=>Math.abs(w.y-row.y)<2&&Math.abs(w.x-h.x)<header.w/3)
+     const v=entry?.s.match(/^(\d+(?:\.\d+)?)\s*([kM]?)\s*[ΩΩ]$/)
+     if(v)values.push({ref:h.s+rail,number:v[1],value:Number(v[1])*({'':1,k:1000,M:1e6}[v[2]])})
+    }
+   }
+  }
+  return values
+ }
  async function analyze(file,num=1){
   const page=await extract(file,num),a=Vector18.analyze(page.vector)
   const fallback={...page,a}
@@ -80,6 +106,27 @@ const PrintScan=(()=>{
      continue
     }
     a.warnings.push(p.ref+' 跨页赋值 '+choices+'。请核对增益档位与图号后填写。')
+   }
+  }
+  if(a.parts.some(p=>p.ref==='ULDO')&&a.parts.some(p=>p.printedNumber)&&page.pages>1){
+   const matches=new Map()
+   for(let k=1;k<=Math.min(6,page.pages);k++){
+    if(k===num)continue
+    let other
+    try{other=await extract(file,k)}catch{continue}
+    for(const v of regulatorValues(other.vector,page.vector)){
+     const r=a.parts.find(p=>p.ref===v.ref&&p.printedNumber!==undefined&&Number(p.printedNumber)===Number(v.number))
+     if(!r)continue
+     if(!matches.has(r.ref))matches.set(r.ref,new Map())
+     matches.get(r.ref).set(v.value,k)
+    }
+   }
+   for(const p of a.parts){
+    const m=matches.get(p.ref)
+    if(m?.size!==1)continue
+    p.value=String(m.keys().next().value)
+    p.sourcePage=m.values().next().value
+    a.warnings.push(p.ref+' 阻值 '+p.value+' Ω，图中数字与第 '+p.sourcePage+' 页对应输出电压表一致。')
    }
   }
   if(page.c===page.full||a.parts.length)return fallback
@@ -233,5 +280,5 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {scan,extract,assignments,analyze,locate,open,read}
+ return {scan,extract,assignments,regulatorValues,analyze,locate,open,read}
 })()

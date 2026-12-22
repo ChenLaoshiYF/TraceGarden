@@ -114,7 +114,9 @@ const Vector18=(()=>{
    labels.push({...t,ref:t.s,family:'D',raw:value?.s||''})
   }
   // A family-labelled level translator can be built with separate single-channel devices.
-  const translator=text.some(t=>/^(?:U\d+\s+)?OPA[xX]206A?$/.test(t.s))&&text.some(t=>/^[-−]15\s*V$/i.test(t.s))
+  const adc=text.some(w=>w.s==='ADS8319')&&text.some(w=>w.s==='INP')&&text.some(w=>w.s==='INM')&&text.some(w=>/OPA365$/.test(w.s))
+  const translator=adc||text.some(t=>/^(?:U\d+\s+)?OPA[xX]206A?$/.test(t.s))&&text.some(t=>/^[-−]15\s*V$/i.test(t.s))
+  const ldo=text.some(w=>w.s==='TPS7A3901')&&['INP','INN','OUTP','OUTN','GND','FBP','FBN','BUF'].every(name=>text.some(w=>w.s===name))
   const marks=labels.filter(l=>'RCU'.includes(l.family))
   const inferred=!marks.length
   if(inferred){
@@ -138,20 +140,25 @@ const Vector18=(()=>{
   }
   if(!marks.length)return {parts,warnings:['未找到带位号的矢量电路'],labels}
   const ymin=Math.min(...labels.map(a=>a.y))-125,ymax=inferred?high:Math.max(...labels.map(a=>a.y))+125
-  const dacShapes=[],lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
+  const adcShapes=[],dacShapes=[],lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
   for(const p of v.paths){
    const bb=box([...p.lines,...p.curves].flat())
    if(!inside(bb)||bb.y<ymin||bb.y>ymax||bb.w>v.width*.95)continue
    if(isolated&&p.dashed)continue
    const ls=p.lines
    if(p.curves.length>=3&&(Math.abs(bb.w-bb.h)<1.5||
-      translator&&!p.fill&&p.curves.length===6&&Math.abs(bb.w-bb.h)<Math.max(bb.w,bb.h)*.13)){
+      translator&&!p.fill&&(p.curves.length===6||adc&&p.curves.length===4)&&Math.abs(bb.w-bb.h)<Math.max(bb.w,bb.h)*.18)){
 
     if(p.fill&&bb.w<8)dots.push(Object.assign(point(bb),{radius:Math.min(bb.w,bb.h)/2}))
     if(bb.w>6&&bb.w<48&&!p.fill)round.push(bb)
     continue
    }
    if(!ls.length||p.curves.length)continue
+   if(adc&&ls.length===5&&near(ls[0][0],ls[4][1],.35)&&bb.h>20&&
+     ls.filter(vertical).length===1&&ls.filter(horizontal).length===2&&text.some(w=>w.s==='ADS8319'&&w.x>bb.l&&w.x<bb.r&&w.y>bb.t&&w.y<bb.b)){
+    if(!adcShapes.some(a=>near(point(a),point(bb))))adcShapes.push(bb)
+    continue
+   }
    if(ls.length===5&&near(ls[0][0],ls[4][1],.35)&&bb.h>15&&ls.filter(vertical).length===1&&ls.filter(horizontal).length===2&&
       text.some(w=>w.s==='DAC'&&w.x>bb.l&&w.x<bb.r&&w.y>bb.t&&w.y<bb.b)){
     dacShapes.push(bb);continue
@@ -220,6 +227,18 @@ const Vector18=(()=>{
    if(!ports.every(Boolean))continue
    add('ic',{ref:'UDAC'},b,ports,['VA','VOUT','GND'],'',model.s)
    warnings.push('DAC 仅画出模拟端，需补齐 SYNC、SCLK、DIN 和电源去耦。')
+  }
+  for(const b of adcShapes){
+   const names=['INP','INM']
+   const ports=names.map(name=>{
+    const tag=text.find(w=>w.s===name&&w.x>b.l&&w.x<b.r&&w.y>b.t&&w.y<b.b)
+    if(!tag)return null
+    return closest(lines.filter(horizontal).flat().filter(p=>p[0]>=b.l&&p[0]<b.x&&Math.abs(p[1]-tag.y)<tag.h*.75),p=>dist(p,point(tag)))
+   })
+   if(ports.every(Boolean)&&!near(ports[0],ports[1])){
+    add('ic',{ref:'UADC'},b,ports,names,'','ADS8319')
+    warnings.push('ADS8319 图中仅有模拟输入，需补齐供电、参考、数字接口和去耦。')
+   }
   }
   // A component outline does not carry current. Find isolated zigzag chains.
   const pending=new Set(diags)
@@ -297,7 +316,13 @@ const Vector18=(()=>{
     if(Math.abs(length(b)/n-1)>.06||excluded.has(b)||excluded.has(a))continue
     const bb=box([...a,...b]),ports=[x,y].sort((l,r)=>l[hor?1:0]-r[hor?1:0])
     if(d>.27&&touched(y,hor)){
-     const t=bind('C',bb,n*2.7)
+     let t=bind('C',bb,n*2.7)
+     if(!t&&ldo){
+      const value=closest(text.filter(w=>/^\d+(?:\.\d+)?\s*[pnuµμm]?F$/.test(w.s)&&!used.has(w)),w=>dist(point(w),point(bb)))
+      if(value&&dist(point(value),point(bb))<n*2.6){
+       used.add(value);t={ref:'C',raw:value.s}
+      }
+     }
      if(!t)continue
      add('capacitor',t,bb,ports,['1','2'],num(t.raw))
     }else if(d<.535&&hor){
@@ -509,6 +534,23 @@ const Vector18=(()=>{
      }
     }
    }
+   if(ldo){
+    const model=text.find(w=>w.s==='TPS7A3901'&&w.x>b.l&&w.x<b.r&&w.y>b.t&&w.y<b.t+20)
+    if(model){
+     const names=['INP','GND','INN','OUTP','FBP','OUTN','FBN','BUF']
+     const ports=names.map((name,i)=>{
+      const x=i<3?b.l:b.r
+      const tag=text.find(w=>w.s===name&&w.x>b.l&&w.x<b.r&&w.y>b.t&&w.y<b.b)
+      if(!tag)return null
+      return closest(lines.filter(horizontal).flat().filter(p=>Math.abs(p[0]-x)<1&&Math.abs(p[1]-tag.y)<tag.h*.65),p=>Math.abs(p[1]-tag.y))
+     })
+     if(ports.every(Boolean)&&new Set(ports.map(p=>p.join(','))).size===8){
+      add('ic',{ref:'ULDO'},b,ports,names,'','TPS7A3901')
+      warnings.push('TPS7A3901 图中未画出 EN、NR/SS、散热焊盘，请按实际封装复核。')
+      continue
+     }
+    }
+   }
    const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
@@ -641,6 +683,11 @@ const Vector18=(()=>{
    const contact=center(j.side)
    if(touched(contact,true)&&!touched(j.tip,true))grounds.push(contact)
   }
+  if(adc)for(const tag of text.filter(t=>t.s==='GND')){
+   const bar=closest(bars.filter(l=>horizontal(l)&&length(l)<12&&touched(center(l),true)&&
+    Math.abs(center(l)[0]-tag.x)<tag.h&&Math.abs(center(l)[1]-tag.y)<tag.h*2),l=>dist(center(l),point(tag)))
+   if(bar)grounds.push(center(bar))
+  }
   const g=grounds.map(at).filter(i=>i>=0)
   for(const i of g)link(i,g[0])
   const groups=new Map()
@@ -667,6 +714,28 @@ const Vector18=(()=>{
    parts.at(-1).nets=[net,'GND']
    used.add(t)
   }
+  if(ldo&&g.length){
+   const regulator=parts.find(p=>p.ref==='ULDO')
+   if(regulator){
+    for(const [name,index] of [['VIN+',0],['VIN-',2]]){
+     const tag=labels.find(t=>t.ref===name&&num(t.raw))
+     if(!tag)continue
+     const bar=closest(bars.filter(l=>horizontal(l)&&length(l)<12&&touched(center(l),true)&&at(center(l))>=0&&Math.abs(center(l)[0]-tag.x)<tag.w/2+4),l=>dist(center(l),point(tag)))
+     if(!bar||dist(center(bar),point(tag))>tag.h*2)continue
+     const net=groups.get(root(at(center(bar)))),value=Number(num(tag.raw))
+     if(net!==regulator.nets[index]||net==='GND'||!value)continue
+     add('battery',{ref:value>0?'VINP':'VINN'},box(bar),[center(bar),grounds[0]],['+','−'],String(Math.abs(value)))
+     const p=parts.at(-1)
+     p.nets=value>0?[net,'GND']:['GND',net]
+     if(value<0)p.ports.reverse()
+    }
+    for(const r of parts.filter(p=>p.type==='resistor'&&/^R[12][PN]$/.test(p.ref))){
+     const tag=text.find(t=>t.s===r.ref)
+     const bad=tag&&text.find(t=>/^[Nn][üŸ]\x03?$/.test(t.s)&&t.x>tag.x&&Math.abs(t.y-tag.y)<tag.h*.6&&t.x-tag.x<tag.h*8)
+     if(bad){r.printedNumber=r.value;r.value='';warnings.push(r.ref+' 阻值单位乱码，按跨页表格核对。')}
+    }
+   }
+  }
   if(translator&&g.length){
    // A signed voltage next to a terminal bar refers to a DC supply relative to the drawn ground.
    const supplies=new Map()
@@ -675,7 +744,7 @@ const Vector18=(()=>{
     if(!m)continue
     const value=Number(m[1].replace(/[−–]/g,'-'))
     if(!Number.isFinite(value)||value===0)continue
-    const candidates=bars.filter(l=>horizontal(l)&&length(l)<18&&touched(center(l),true)&&at(center(l))>=0&&
+    const candidates=bars.filter(l=>length(l)<18&&(horizontal(l)&&touched(center(l),true)||adc&&vertical(l)&&touched(center(l),false))&&at(center(l))>=0&&
       Math.abs(center(l)[0]-t.x)<t.w/2+t.h*.5&&Math.abs(center(l)[1]-t.y)<t.h*1.8)
     const bar=closest(candidates,l=>dist(center(l),point(t)))
     if(!bar)continue
@@ -688,6 +757,23 @@ const Vector18=(()=>{
     const p=parts.at(-1)
     p.nets=value>0?[net,'GND']:['GND',net]
     if(value<0)p.ports.reverse()
+   }
+   if(adc&&v.words.some(w=>w.s==='Power Supplies')){
+    const header=v.words.find(w=>w.s.toLowerCase()==='cc'&&v.words.some(t=>t.s==='V'&&Math.abs(w.x-t.x)<10&&Math.abs(w.y-t.y)<5))
+    const value=header&&v.words.find(w=>/^\d+(?:\.\d+)?V$/.test(w.s)&&w.y>header.y&&w.y-header.y<20&&Math.abs(w.x-header.x)<20)
+    const cc=value&&Number(value.s.slice(0,-1))
+    const rails=parts.filter(p=>p.type==='amp').flatMap(p=>p.nets.slice(2,4)).filter(net=>supplies.get(net)===cc)
+    const distinct=[...new Set(rails)]
+    if(distinct.length>1&&cc>0){
+     const shared=distinct[0]
+     for(const net of distinct.slice(1)){
+      const i=parts.findIndex(p=>p.type==='battery'&&p.nets[0]===net&&p.nets[1]==='GND'&&Number(p.value)===cc)
+      if(i<0)continue
+      parts.splice(i,1)
+      for(const p of parts)p.nets=p.nets.map(n=>n===net?shared:n)
+     }
+     warnings.push('供电表的 VCC '+cc+' V 对应两颗运放，已合并公共供电。')
+    }
    }
    for(const p of parts.filter(p=>p.type==='amp')){
     const voltage=n=>n==='GND'?0:supplies.get(n)
@@ -712,7 +798,7 @@ const Vector18=(()=>{
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
   // Match isolated device labels only. A missing active part can leave a plausible passive network.
-  const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705)[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
+  const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705|TPS7A3901|ADS8319)[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
   for(const name of absent)warnings.push(name+' 型号有标注但无匹配器件，请补全芯片及脚序')
   if(dacShapes.length){
    for(const p of parts.filter(p=>p.type==='amp'&&!p.model)){
@@ -722,7 +808,7 @@ const Vector18=(()=>{
    warnings.push('请核对 DAC 参考源和运放通道，禁止按默认通道直接装配。')
   }
   if(isolated)warnings.push('隔离比较器的两侧电源与地必须分别核对，稳压管反向击穿未模拟。')
-  if(isolated||absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
+  if(isolated||ldo||adc||absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
   if(inferred)for(const p of parts){
    p.unverified23=true
    if(p.model==='TPS7A3901'){

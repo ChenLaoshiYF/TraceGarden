@@ -36,6 +36,13 @@ const cases=[
     for(const [ref,v] of Object.entries(c.values)){
      if(Math.abs(q.parts.find(p=>p.id===ref).value-v)>1e-12*Math.max(1,v))throw Error(ref+' incorrect value')
     }
+    const pins=pinPositions(q,'sch')
+    for(const w of q.wires){
+     const path=[pins[w.a],...w.sch,pins[w.b]]
+     if(path.some((p,i)=>i&&Math.abs(p.x-path[i-1].x)>1e-8&&Math.abs(p.y-path[i-1].y)>1e-8))throw Error(w.id+' diagonal schematic segment')
+    }
+    const ground=q.parts.find(p=>p.reference21)
+    if(ground&&Math.hypot(pins[ground.id+':0'].x-pins[ground.reference21].x,pins[ground.id+':0'].y-pins[ground.reference21].y)>150)throw Error('Ground anchor distance')
     const run=Signals.network(graph,result.pinNet[c.output])
     return {results:c.levels.map(level=>{
      let v

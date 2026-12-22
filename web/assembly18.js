@@ -36,7 +36,8 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=model==='AMC23C14'?{count:8,name:'AMC23C14 · DWV 直序转接',lookup:{VDD1:1,IN:2,REF:3,GND1:4,GND2:5,OUT1:6,OUT2:7,VDD2:8}}:
+  const ic=model==='ADS8319'?{count:10,name:'ADS8319 · DGS 直序转接',lookup:{REFIN:1,VA:2,'+IN':3,INP:3,'-IN':4,INM:4,GND:5,CONVST:6,SDO:7,SCLK:8,SDI:9,VBD:10}}:
+   model==='AMC23C14'?{count:8,name:'AMC23C14 · DWV 直序转接',lookup:{VDD1:1,IN:2,REF:3,GND1:4,GND2:5,OUT1:6,OUT2:7,VDD2:8}}:
    model==='DAC121S101QML-SP'?{count:10,name:'DAC121S101QML-SP · 10 脚直序转接',lookup:{VA:1,VOUT:4,SYNC:7,SCLK:8,DIN:9,GND:10}}:
    model==='SN6505B'?{count:8,name:'SN6505B · 6 脚直序转接',lookup:{D1:1,VCC:2,D2:3,GND:4,EN:5,CLK:6}}:
    model==='TPS7A3901'?{count:12,name:'TPS7A3901 · 11 为散热焊盘',lookup:{INP:1,EN:2,'NR/SS':3,GND:4,INN:5,OUTN:6,FBN:7,BUF:8,FBP:9,OUTP:10,PAD:11}}:
@@ -96,6 +97,15 @@ const Assembly18=(()=>{
    }catch(e){error=e}
   }
   if(!best)throw error
+  const q=best.q
+  // Keep original diagram geometry but avoid an arbitrary page origin and route
+  // editable explicit connections orthogonally.
+  if(typeof Layout!=='undefined'){
+   const x=Math.min(...q.parts.map(p=>p.sch.x)),y=Math.min(...q.parts.map(p=>p.sch.y))
+   for(const p of q.parts){p.sch.x-=x-100;p.sch.y-=y-100}
+   Layout.routeSchematic(q)
+  }
+  validate(q)
   return best
  }
  function place(rows,penalty,compactCaps){
@@ -213,6 +223,8 @@ const Assembly18=(()=>{
    q.parts.push({...template('ground'),id:'GND18',reference21:nets.get('GND')[0],bb:pos(80,310),sch:pos(70,530),pcb:pos(70,430)})
    const g=q.parts.at(-1),anchor=pinPositions(q,'bb')[g.reference21]
    g.bb=pos(anchor.x,anchor.y)
+   const schematic=pinPositions(q,'sch')[g.reference21]
+   g.sch=pos(schematic.x,schematic.y+100)
   }
   const ps=pinPositions(q,'bb')
   const bare=Benches.plan(q)

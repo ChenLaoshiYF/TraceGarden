@@ -136,7 +136,9 @@ function paintWire(w,v,clean){
  if(v==='bb'&&w.derived)return ''
  if(w.derived&&v!=='pcb'&&w.a.split(':')[0]===w.b.split(':')[0])return '';
  const start=pins[w.a],end=pins[w.b];if(!start||!end)return '';
- const isBB=v==='bb',isPCB=v==='pcb',pts=isBB?Benches.points(w,plugs14,pins):[start,...w[v],end];
+ const isBB=v==='bb',isPCB=v==='pcb'
+ const bends=v==='sch'&&w.derived&&!w.sch.length?[{x:(start.x+end.x)/2,y:start.y},{x:(start.x+end.x)/2,y:end.y}]:w[v]
+ const pts=isBB?Benches.points(w,plugs14,pins):[start,...bends,end];
  if(!pts.length)return clean?'':label(start.x,start.y-10,'未落孔 '+w.id,10,'#c93527')
  const d=curve(pts,isBB?16:(isPCB?0:2)),hot=!clean&&(w.id===selected||analysis.pinNet[w.a]===focusNet),fly=w.implicit||isPCB&&w.unrouted;
  const dim=!clean&&focusNet&&analysis.pinNet[w.a]!==focusNet

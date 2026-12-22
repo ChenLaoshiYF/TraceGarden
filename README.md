@@ -1,10 +1,10 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**0.29.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.30.0**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.29.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.29.0 通用 DMG](packages/TraceGarden-0.29.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.29.0-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.30.0-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.29.0 通用 DMG](packages/TraceGarden-0.29.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.30.0-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
 
-[电压转换器识图及 MCU/运放联合仿真](docs/29.md) · [隔离比较器与跨线复核](docs/28.md) · [DAC 模拟端与反馈复核](docs/27.md) · [跨页阻值预填和独立盲测](docs/26.md)
+[跨页供电表、ADC 与直角布线](docs/30.md) · [电压转换器识图及 MCU/运放联合仿真](docs/29.md) · [隔离比较器与跨线复核](docs/28.md) · [DAC 模拟端与反馈复核](docs/27.md) · [跨页阻值预填和独立盲测](docs/26.md)
 
 ## 三架构联合采样
 
