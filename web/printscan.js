@@ -37,6 +37,22 @@ const PrintScan=(()=>{
    return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Vector18.capture(page,content,ops,pdf.OPS)}
   }finally{await task.destroy()}
  }
+ function assignments(text){
+  const rows=[]
+  const save=(ref,n,u)=>{const v=Number(n)*({'':1,k:1000,M:1e6}[u]);if(Number.isFinite(v)&&v>0)rows.push([ref,v])}
+  for(const m of text.matchAll(/(R\d+)\s*=\s*(\d+(?:\.\d+)?)\s*([kM]?)\s*[ΩΩ]/g))save(m[1],m[2],m[3])
+  const compact=text.replace(/\s/g,'')
+  for(const m of compact.matchAll(/(?:choo?se|select)both(R\d+)and(R\d+)(?:as|tobe)(\d+(?:\.\d+)?)([kM]?)[ΩΩ]/gi)){
+   if(m[4]==='m')continue
+   for(const r of [m[1],m[2]])save(r.toUpperCase(),m[3],m[4].replace('K','k'))
+  }
+  for(const m of compact.matchAll(/(R\d+)(?:canbe|is)calculatedtoequal(\d+(?:\.\d+)?)([kM]?)[ΩΩ]/g))save(m[1],m[2],m[3])
+  for(const m of compact.matchAll(/(R\d+)is(\d+(?:\.\d+)?)[×*](\d+(?:\.\d+)?)([kM]?)[ΩΩ]=(\d+(?:\.\d+)?)([kM]?)[ΩΩ]/g)){
+   const units={'':1,k:1000,M:1e6}
+   if(Math.abs(+m[2]*+m[3]*units[m[4]]-m[5]*units[m[6]])<1e-6)save(m[1],m[5],m[6])
+  }
+  return rows
+ }
  async function analyze(file,num=1){
   const page=await extract(file,num),a=Vector18.analyze(page.vector)
   const fallback={...page,a}
@@ -48,16 +64,21 @@ const PrintScan=(()=>{
     let pageData
     try{pageData=await extract(file,k)}catch{continue}
     const text=pageData.vector.words.map(t=>t.s).join(' ')+' '+pageData.text
-    for(const m of text.matchAll(/(R\d+)(?:,(?:min|max))?\s*=\s*(\d+(?:\.\d+)?)\s*([kM]?)\s*[ΩΩ]/g)){
-     const value=Number(m[2])*({'':1,k:1000,M:1e6}[m[3]])
-     if(!sources.has(m[1]))sources.set(m[1],new Map())
-     sources.get(m[1]).set(value,k)
+    for(const [ref,value] of assignments(text)){
+     if(!sources.has(ref))sources.set(ref,new Map())
+     sources.get(ref).set(value,k)
     }
    }
    for(const p of missing){
     const values=sources.get(p.ref)
     if(!values)continue
     const choices=[...values].map(([v,k])=>v+' Ω（第 '+k+' 页）').join('、')
+    if(values.size===1&&p.unverified23&&a.parts.filter(t=>t.ref===p.ref).length===1){
+     p.value=String(values.keys().next().value)
+     p.sourcePage=values.values().next().value
+     a.warnings.push(p.ref+' 预填 '+choices+'，待核对同一电路和增益档位。')
+     continue
+    }
     a.warnings.push(p.ref+' 跨页赋值 '+choices+'。请核对增益档位与图号后填写。')
    }
   }
@@ -212,5 +233,5 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {scan,extract,analyze,locate,open,read}
+ return {scan,extract,assignments,analyze,locate,open,read}
 })()

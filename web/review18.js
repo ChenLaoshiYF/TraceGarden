@@ -129,7 +129,7 @@ function review18(source,data,opt={}){
     render()
    }
    if(['ic','amp','npn','pnp'].includes(r.type))field('型号',r.model,s=>r.model=s,true)
-   if(!['ic','amp','input','ground'].includes(r.type))field(['npn','pnp'].includes(r.type)?'β':'数值',r.value,s=>r.value=s,true)
+   if(!['ic','amp','input','ground'].includes(r.type))field(['npn','pnp'].includes(r.type)?'β':r.sourcePage?'数值 · P'+r.sourcePage:'数值',r.value,s=>r.value=s,true)
    if(['amp','ic','npn','pnp'].includes(r.type)){
     const small=document.createElement('small')
     updatePins=()=>{
