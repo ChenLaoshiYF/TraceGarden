@@ -136,6 +136,9 @@ function front(q,ports){
  #faces footer:before{content:"";margin-right:auto;width:26%;height:26px;background:radial-gradient(#505a62 1px, transparent 1.8px) 0 0/5px 5px;opacity:.72}
  #faces footer span i{background:radial-gradient(circle at 55% 60%,#020609 23%,#454b50 33%,#0e1215 46%,#c3c8ca 57%,#656c70 67%)!important;box-shadow:-1px -2px 2px #fff,1px 3px 3px #15191cc9,inset 1px 1px 1px #000!important}
  #faces button{border-radius:4px;margin:6px 2px;background:linear-gradient(#fffefa,#c7ccce);box-shadow:0 2px 1px #555c62,inset 0 0 1px #fff}
+ #faces section{border-top:2px solid #b6bdc1;border-bottom:4px solid #373f44;box-shadow:inset 0 2px 1px #ffffff99,inset 0 -5px 6px #1a242a55,0 7px 9px #0009}
+ #faces .screen{border:3px solid #293238;border-top-color:#151d23;border-bottom-color:#65717a;box-shadow:inset 1px 4px 8px #000b,0 1px 1px #fff9}
+ #faces footer span i{outline:1px solid #24282d;outline-offset:1px;filter:drop-shadow(1px 3px 1px #0006)}
  #faces button:active{transform:translateY(2px);box-shadow:inset 0 2px 3px #363a3f77}
  #faces #digital{text-shadow:0 0 7px #ffd34d44;font-variant-numeric:tabular-nums}
  #rack #parallel23{margin:12px 0;padding:10px;border:1px solid #77859666}

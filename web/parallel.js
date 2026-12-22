@@ -1,6 +1,6 @@
 // Synchronous GPIO co-simulation. Advance each AVR from the same sampled nets.
 const Parallel=(()=>{
- const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52)$/i.test(p.moduleId)
+ const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52|pic16f84a)$/i.test(p.moduleId)
  function decode(text,size){
   const bytes=new Uint8Array(size),used=new Set()
   let base=0,end=false
@@ -41,16 +41,16 @@ const Parallel=(()=>{
   const devices=configs.map(c=>{
    const p=q.parts.find(p=>p.id===c.id)
    if(!p||!supported(p))throw Error('不支持此处理器')
-   const tiny=/tiny/i.test(p.moduleId),g=p.pins.indexOf('GND'),power=p.pins.indexOf('VCC')
+   const pic=/pic16/i.test(p.moduleId),tiny=/tiny/i.test(p.moduleId),g=p.pins.indexOf(pic?'VSS':'GND'),power=p.pins.indexOf(pic?'VDD':'VCC')
    const v=base.diff(p.id+':'+power,p.id+':'+g)
    if(!(v>=1.8&&v<=5.5))throw Error(p.id+' 请接好 VCC 和 GND，并核对供电')
-   const mcs=/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
+   const mcs=pic?Mixed.pic16(p,c.mode,decode):/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
    const cpu=mcs?.cpu||new AVR23.CPU(program(p,c.mode),tiny?352:2048)
    const ports=mcs?mcs.ports:tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
     Object.fromEntries(['B','C','D'].map(k=>[k,new AVR23.AVRIOPort(cpu,AVR23['port'+k+'Config'])]))
    const pins=[]
    p.pins.forEach((s,i)=>{
-    const m=mcs?/^P([0-3])\.([0-7])/.exec(s):/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
+    const m=pic?/^R([AB])([0-7])/.exec(s):mcs?/^P([0-3])\.([0-7])/.exec(s):/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
     if(!m||!ports[m[1]]||/RESET/.test(s)||refs.get(base.result.pinNet[a])<2)return
     pins.push({port:ports[m[1]],bit:+m[2],pin:i,a,b:p.id+':'+g})
    })
@@ -100,19 +100,31 @@ const Parallel=(()=>{
   const fmt=x=>Number(x.toPrecision(5))
   return '均值 '+fmt(a.reduce((s,x)=>s+x,0)/a.length)+'　RMS '+fmt(Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length))+'　峰峰 '+fmt(hi-lo)+(f?'　'+fmt(f)+' Hz　高 '+fmt(100*a.filter(x=>x>=mid).length/a.length)+'%':'')+(a.length<values.length?'　含悬空':'')
  }
+ function pwl(samples,hz){
+  const lines=['* TraceGarden sampled voltage replay. Common reference, no feedback.']
+  for(let j=0;j<4;j++){
+   if(samples.some(row=>!Number.isFinite(row[j])))continue
+   lines.push('VCH'+(j+1)+' ch'+(j+1)+' 0 PWL(0 '+samples[0][j])
+   for(let i=1;i<samples.length;i++)if(samples[i][j]!==samples[i-1][j])
+    lines.push('+ '+((i-.001)/hz)+' '+samples[i-1][j]+' '+(i/hz)+' '+samples[i][j])
+   lines.push('+ )')
+  }
+  if(lines.length===1)throw Error('没有连续有效的探头电压')
+  return lines.concat('.tran '+(1/hz)+' '+((samples.length-1)/hz),'.end','').join('\n')
+ }
  function attach(devices,settings){
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
-  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，不含定时器与串口。</p>'+
-   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">PB0 / P1.0 方波</option><option value="relay">PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
-   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><div role="status" id="summary23"></div></details>'
+  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
+   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
+   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
   root.querySelectorAll('input[type=file]').forEach((el,i)=>el.onchange=()=>rows[i].value='file')
   $('#link23').onclick=()=>{
    const scope=Array.from($('#probes22').children)
    while($('#channels').children.length<Math.min(list.length,4))$('#addChannel').click()
    for(const [i,p] of list.slice(0,4).entries()){
-    const n=p.pins.findIndex(s=>/^(PB0|P1\.0)/.test(s)),ref=p.pins.indexOf('GND')
+    const n=p.pins.findIndex(s=>/^(RB0|PB0|P1\.0)/.test(s)),ref=p.pins.indexOf(/pic16/i.test(p.moduleId)?'VSS':'GND')
     const [mode,a,b]=$('#channels').children[i].querySelectorAll('select')
     mode.value='V';mode.onchange()
     scope[i].value=a.value=p.id+':'+n
@@ -121,14 +133,14 @@ const Parallel=(()=>{
    }
    $('#link23').dispatchEvent(new Event('input',{bubbles:true}))
   }
-  const csv=$('#csv23')
+  const csv=$('#csv23'),deck=$('#pwl25')
   let stopped=false
-  $('#rack').addEventListener('input',()=>{stopped=true;message.textContent='';csv.disabled=true})
+  $('#rack').addEventListener('input',()=>{stopped=true;message.textContent='';deck.disabled=csv.disabled=true})
   $('#rack').addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#run23'))stopped=true},true)
   const button=$('#run23'),message=$('#summary23')
   $('#stop23').onclick=()=>{stopped=true}
   button.onclick=async()=>{
-   stopped=false;button.disabled=true;csv.disabled=true;
+   stopped=false;button.disabled=true;deck.disabled=csv.disabled=true;
    $('#digital').textContent='HOLD'
    $('#rack').querySelectorAll('output').forEach(o=>o.textContent='—')
    $('#trace22').getContext('2d').clearRect(0,0,900,236)
@@ -178,7 +190,11 @@ const Parallel=(()=>{
      });ctx.stroke()
     })
     $('#range22').textContent='MCU · '+unit((samples.length-1)/hz/10,'s')+'/格 · 峰值 '+unit(max,'V')
-    csv.disabled=false
+    deck.disabled=csv.disabled=false
+    deck.onclick=async()=>{
+     try{await saveFile('scope-replay.cir',new Blob([pwl(samples,hz)],{type:'text/plain'}))}
+     catch(e){failure(e)}
+    }
     csv.onclick=()=>{
      const head=['cycle','seconds','CH1_V','CH2_V','CH3_V','CH4_V',...pairs.map(([m],i)=>'DMM'+(i+1)+'_'+m)]
      const data=[head.join(','),...samples.map((s,i)=>[i,i/hz,...s].join(','))].join('\r\n')
@@ -194,5 +210,5 @@ const Parallel=(()=>{
    }catch(e){message.textContent=e.message}finally{button.disabled=false}
   }
  }
- return {run,decode,attach,stats}
+ return {run,decode,attach,stats,pwl}
 })()

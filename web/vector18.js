@@ -101,8 +101,11 @@ const Vector18=(()=>{
     const sub=closest(text.filter(s=>/^(?:\d{1,3}|[A-Z]{1,6})$/.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*2.7&&s.y>t.y&&s.y-t.y<t.h*.75&&s.h<t.h),s=>dist(point(s),point(t)))
     if(!sub)continue
     const val=closest(text.filter(s=>/^\d+(?:\.\d+)?\s*[kmMµμunp]?[FΩ]?$/.test(s.s)&&dist(point(t),point(s))<t.h*5&&s!==sub&&s.h>=t.h*.95),s=>dist(point(s),point(t))+(Math.abs(s.y-t.y)<2?0:Math.abs(s.x-t.x)*.9))
-    if(!val)continue
-    labels.push({...t,ref:t.s+sub.s,family:t.s,raw:val.s})
+    // A numbered subscript can be valid even when the value is on another page.
+    const numbered=/^\d{1,3}$/.test(sub.s)&&Math.abs(sub.x-sub.w/2-t.x-t.w/2)<t.h*.35
+    const below=numbered&&text.find(s=>s!==sub&&s.h>=t.h*.8&&s.y>t.y+t.h*.7&&s.y<t.y+t.h*1.7&&Math.abs(t.x-s.x)<t.h&&num(s.s)!=='')
+    if(!val&&!numbered)continue
+    labels.push({...t,ref:t.s+sub.s,family:t.s,raw:below?.s||val?.s||''})
     marks.push(labels.at(-1))
    }
    for(const t of text.filter(t=>/^(?:DAC|XTR|TPS7A|TPS|INA|SN|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
@@ -561,6 +564,10 @@ const Vector18=(()=>{
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
+  // Match isolated device labels only. A missing active part can leave a plausible passive network.
+  const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705)[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
+  for(const name of absent)warnings.push(name+' 型号有标注但无匹配器件，请补全芯片及脚序')
+  if(absent.size)for(const p of parts)p.unverified23=true
   if(inferred)for(const p of parts){
    p.unverified23=true
    if(p.model==='TPS7A3901'){

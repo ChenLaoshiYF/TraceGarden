@@ -85,8 +85,30 @@ const PrintScan=(()=>{
   }
   return match||fallback
  }
- async function open(file,num=1){
-  const {c,text,pages,full,vector,a,raster}=await analyze(file,num)
+ async function locate(file){
+  const first=await analyze(file,1)
+  if(first.a.parts.length)return {...first,selected:1}
+  let best=null,score=0
+  // Never mix endpoints across pages. Rank by connected symbols, not text volume.
+  for(let k=2;k<=Math.min(first.pages,10);k++){
+   try{
+    const page=await extract(file,k),a=Vector18.analyze(page.vector)
+    const counts=new Map()
+    for(const p of a.parts)for(const n of p.nets)if(n&&!/^\?/.test(n))counts.set(n,1+(counts.get(n)||0))
+    const joined=[...counts.values()].filter(n=>n>1).length
+    if(a.parts.length<2||!joined)continue
+    const rank=joined*3+a.parts.filter(p=>p.model||p.value).length
+    if(rank>score){score=rank;best=k}
+   }catch{continue}
+  }
+  if(!best)return {...first,selected:1}
+  const result=await analyze(file,best)
+  result.a.warnings.unshift('首页未定位器件，已按共用网络和标注选取第 '+best+' 页。请确认图号。')
+  return {...result,selected:best}
+ }
+ async function open(file,num){
+  const {c,text,pages,full,vector,a,raster,selected}=num?await analyze(file,num):await locate(file)
+  num=num||selected
   const options={text,num,pages,go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
@@ -190,5 +212,5 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {scan,extract,analyze,open,read}
+ return {scan,extract,analyze,locate,open,read}
 })()

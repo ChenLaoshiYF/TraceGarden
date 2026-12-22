@@ -4,7 +4,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd -P)"
 out="$(cd "$here/../../.." && pwd -P)"
 editor="${1:-$out/TraceGarden.html}"
-target="${2:-$out/TraceGarden-0.24.0-macOS.dmg}"
+target="${2:-$out/TraceGarden-0.25.0-macOS.dmg}"
 [[ -f "$editor" && -f "$here/../android/bridge.js" ]]
 [[ ! -e "$target" ]] || { echo "Choose a new DMG path to preserve $target." >&2; exit 1; }
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/TraceGarden.XXXXXXXX")"

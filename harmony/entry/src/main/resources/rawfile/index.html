@@ -5610,7 +5610,7 @@ const Mixed=(()=>{
   const next=()=>{if(pc>=bytes.length)throw Error(p.id+' 程序地址越界');return bytes[pc++]}
   function read(a){
    if(a>=128&&a<=176&&a%16===0)return mem[a]&input[(a-128)/16]
-   if(a>=128&&![208,224,240].includes(a))throw Error(p.id+' 未模拟 SFR '+a.toString(16))
+   if(a>=128&&![136,137,138,139,140,141,208,224,240].includes(a))throw Error(p.id+' 未模拟 SFR '+a.toString(16))
    return mem[a]
   }
   function write(a,v){read(a);mem[a]=v}
@@ -5635,6 +5635,19 @@ const Mixed=(()=>{
    }else if(op>=0x78&&op<=0x7f)mem[(mem[208]&24)+(op&7)]=next()
    else if(op>=0xd8&&op<=0xdf){const a=(mem[208]&24)+(op&7);mem[a]--;branch(mem[a]!==0);cost=2}
    else throw Error(p.id+' 8051 暂不支持指令 0x'+op.toString(16)+'，地址 '+(pc-1))
+   // Timers in internal-clock mode. External inputs and split mode require separate scheduling.
+   for(let i=0;i<2;i++){
+    if(!(mem[136]&(16<<(2*i))))continue
+    const cfg=(mem[137]>>(4*i))&15,lo=138+i,hi=140+i
+    if(cfg>2)throw Error(p.id+' 定时器仅支持内部时钟模式 0/1/2')
+    const mask=cfg===0?31:255
+    for(let n=0;n<cost;n++){
+     if((mem[lo]&mask)!==mask){mem[lo]++;continue}
+     mem[lo]=cfg===2?mem[hi]:0
+     if(cfg!==2)mem[hi]++
+     if(cfg===2||mem[hi]===0)mem[136]|=32<<(2*i)
+    }
+   }
    cpu.cycles+=12*cost
   }}
   return {cpu,ports}
@@ -5665,14 +5678,53 @@ const Mixed=(()=>{
    }
   }}
  }
- return {mcs51,transient}
+ // PIC16F84A, 14-bit program words, four oscillator clocks per instruction cycle.
+ function pic16(p,mode,decode){
+  const init=[0x1683,0x1006,0x1283]
+  const rom=mode==='clock'?[...init,0x1406,0x1006,0x2803]:
+    mode==='relay'?[...init,0x1c86,0x2807,0x1406,0x2803,0x1006,0x2803]:decode(mode,2048)
+  const mem=new Uint8Array(256),input=new Uint8Array(7),ports={}
+  mem[3]=24;mem[133]=31;mem[134]=255
+  for(const f of [5,6])ports[f===5?'A':'B']={
+   pinState:i=>(mem[128+f]&(1<<i))?2:!(mem[f]&(1<<i))?0:f===5&&i===4?2:1,
+   setPin(i,v){input[f]=(input[f]&~(1<<i))|(+v<<i)}
+  }
+  let pc=0,w=0
+  function addr(op){
+   const f=op&127
+   if(f===3||f>=12&&f<=79)return f
+   if(f===5||f===6)return f+((mem[3]&32)?128:0)
+   throw Error(p.id+' PIC16 未模拟寄存器 '+f)
+  }
+  function read(a){
+   if(a!==5&&a!==6)return mem[a]
+   const dir=mem[a+128]
+   return ((input[a]&dir)|(mem[a]&~dir))&(a===5?31:255)
+  }
+  const cpu={cycles:0,step(){
+   if(pc>=rom.length)throw Error(p.id+' PIC16 程序地址越界')
+   const op=rom[pc++];let cost=1
+   if(op===0){}
+   else if((op&0x7c00)===0x3000)w=op&255
+   else if((op&0x7f80)===128)mem[addr(op)]=w
+   else if((op&0x7800)===0x2800){pc=op&1023;cost=2}
+   else if(op>=0x1000&&op<0x2000){
+    const a=addr(op),v=read(a),mask=1<<((op>>7)&7)
+    if(op<0x1800)mem[a]=op&1024?v|mask:v&~mask
+    else if(!!(v&mask)===!!(op&1024)){pc++;cost=2}
+   }else throw Error(p.id+' PIC16 暂不支持指令 '+op.toString(16))
+   cpu.cycles+=4*cost
+  }}
+  return {cpu,ports}
+ }
+ return {mcs51,transient,pic16}
 })()
 
 </script>
 <script>
 // Synchronous GPIO co-simulation. Advance each AVR from the same sampled nets.
 const Parallel=(()=>{
- const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52)$/i.test(p.moduleId)
+ const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52|pic16f84a)$/i.test(p.moduleId)
  function decode(text,size){
   const bytes=new Uint8Array(size),used=new Set()
   let base=0,end=false
@@ -5713,16 +5765,16 @@ const Parallel=(()=>{
   const devices=configs.map(c=>{
    const p=q.parts.find(p=>p.id===c.id)
    if(!p||!supported(p))throw Error('不支持此处理器')
-   const tiny=/tiny/i.test(p.moduleId),g=p.pins.indexOf('GND'),power=p.pins.indexOf('VCC')
+   const pic=/pic16/i.test(p.moduleId),tiny=/tiny/i.test(p.moduleId),g=p.pins.indexOf(pic?'VSS':'GND'),power=p.pins.indexOf(pic?'VDD':'VCC')
    const v=base.diff(p.id+':'+power,p.id+':'+g)
    if(!(v>=1.8&&v<=5.5))throw Error(p.id+' 请接好 VCC 和 GND，并核对供电')
-   const mcs=/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
+   const mcs=pic?Mixed.pic16(p,c.mode,decode):/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
    const cpu=mcs?.cpu||new AVR23.CPU(program(p,c.mode),tiny?352:2048)
    const ports=mcs?mcs.ports:tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
     Object.fromEntries(['B','C','D'].map(k=>[k,new AVR23.AVRIOPort(cpu,AVR23['port'+k+'Config'])]))
    const pins=[]
    p.pins.forEach((s,i)=>{
-    const m=mcs?/^P([0-3])\.([0-7])/.exec(s):/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
+    const m=pic?/^R([AB])([0-7])/.exec(s):mcs?/^P([0-3])\.([0-7])/.exec(s):/^P([BCD])([0-7])/.exec(s),a=p.id+':'+i
     if(!m||!ports[m[1]]||/RESET/.test(s)||refs.get(base.result.pinNet[a])<2)return
     pins.push({port:ports[m[1]],bit:+m[2],pin:i,a,b:p.id+':'+g})
    })
@@ -5772,19 +5824,31 @@ const Parallel=(()=>{
   const fmt=x=>Number(x.toPrecision(5))
   return '均值 '+fmt(a.reduce((s,x)=>s+x,0)/a.length)+'　RMS '+fmt(Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length))+'　峰峰 '+fmt(hi-lo)+(f?'　'+fmt(f)+' Hz　高 '+fmt(100*a.filter(x=>x>=mid).length/a.length)+'%':'')+(a.length<values.length?'　含悬空':'')
  }
+ function pwl(samples,hz){
+  const lines=['* TraceGarden sampled voltage replay. Common reference, no feedback.']
+  for(let j=0;j<4;j++){
+   if(samples.some(row=>!Number.isFinite(row[j])))continue
+   lines.push('VCH'+(j+1)+' ch'+(j+1)+' 0 PWL(0 '+samples[0][j])
+   for(let i=1;i<samples.length;i++)if(samples[i][j]!==samples[i-1][j])
+    lines.push('+ '+((i-.001)/hz)+' '+samples[i-1][j]+' '+(i/hz)+' '+samples[i][j])
+   lines.push('+ )')
+  }
+  if(lines.length===1)throw Error('没有连续有效的探头电压')
+  return lines.concat('.tran '+(1/hz)+' '+((samples.length-1)/hz),'.end','').join('\n')
+ }
  function attach(devices,settings){
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
-  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，不含定时器与串口。</p>'+
-   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">PB0 / P1.0 方波</option><option value="relay">PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
-   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><div role="status" id="summary23"></div></details>'
+  root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
+   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
+   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
   root.querySelectorAll('input[type=file]').forEach((el,i)=>el.onchange=()=>rows[i].value='file')
   $('#link23').onclick=()=>{
    const scope=Array.from($('#probes22').children)
    while($('#channels').children.length<Math.min(list.length,4))$('#addChannel').click()
    for(const [i,p] of list.slice(0,4).entries()){
-    const n=p.pins.findIndex(s=>/^(PB0|P1\.0)/.test(s)),ref=p.pins.indexOf('GND')
+    const n=p.pins.findIndex(s=>/^(RB0|PB0|P1\.0)/.test(s)),ref=p.pins.indexOf(/pic16/i.test(p.moduleId)?'VSS':'GND')
     const [mode,a,b]=$('#channels').children[i].querySelectorAll('select')
     mode.value='V';mode.onchange()
     scope[i].value=a.value=p.id+':'+n
@@ -5793,14 +5857,14 @@ const Parallel=(()=>{
    }
    $('#link23').dispatchEvent(new Event('input',{bubbles:true}))
   }
-  const csv=$('#csv23')
+  const csv=$('#csv23'),deck=$('#pwl25')
   let stopped=false
-  $('#rack').addEventListener('input',()=>{stopped=true;message.textContent='';csv.disabled=true})
+  $('#rack').addEventListener('input',()=>{stopped=true;message.textContent='';deck.disabled=csv.disabled=true})
   $('#rack').addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#run23'))stopped=true},true)
   const button=$('#run23'),message=$('#summary23')
   $('#stop23').onclick=()=>{stopped=true}
   button.onclick=async()=>{
-   stopped=false;button.disabled=true;csv.disabled=true;
+   stopped=false;button.disabled=true;deck.disabled=csv.disabled=true;
    $('#digital').textContent='HOLD'
    $('#rack').querySelectorAll('output').forEach(o=>o.textContent='—')
    $('#trace22').getContext('2d').clearRect(0,0,900,236)
@@ -5850,7 +5914,11 @@ const Parallel=(()=>{
      });ctx.stroke()
     })
     $('#range22').textContent='MCU · '+unit((samples.length-1)/hz/10,'s')+'/格 · 峰值 '+unit(max,'V')
-    csv.disabled=false
+    deck.disabled=csv.disabled=false
+    deck.onclick=async()=>{
+     try{await saveFile('scope-replay.cir',new Blob([pwl(samples,hz)],{type:'text/plain'}))}
+     catch(e){failure(e)}
+    }
     csv.onclick=()=>{
      const head=['cycle','seconds','CH1_V','CH2_V','CH3_V','CH4_V',...pairs.map(([m],i)=>'DMM'+(i+1)+'_'+m)]
      const data=[head.join(','),...samples.map((s,i)=>[i,i/hz,...s].join(','))].join('\r\n')
@@ -5866,7 +5934,7 @@ const Parallel=(()=>{
    }catch(e){message.textContent=e.message}finally{button.disabled=false}
   }
  }
- return {run,decode,attach,stats}
+ return {run,decode,attach,stats,pwl}
 })()
 
 </script>
@@ -6009,6 +6077,9 @@ function front(q,ports){
  #faces footer:before{content:"";margin-right:auto;width:26%;height:26px;background:radial-gradient(#505a62 1px, transparent 1.8px) 0 0/5px 5px;opacity:.72}
  #faces footer span i{background:radial-gradient(circle at 55% 60%,#020609 23%,#454b50 33%,#0e1215 46%,#c3c8ca 57%,#656c70 67%)!important;box-shadow:-1px -2px 2px #fff,1px 3px 3px #15191cc9,inset 1px 1px 1px #000!important}
  #faces button{border-radius:4px;margin:6px 2px;background:linear-gradient(#fffefa,#c7ccce);box-shadow:0 2px 1px #555c62,inset 0 0 1px #fff}
+ #faces section{border-top:2px solid #b6bdc1;border-bottom:4px solid #373f44;box-shadow:inset 0 2px 1px #ffffff99,inset 0 -5px 6px #1a242a55,0 7px 9px #0009}
+ #faces .screen{border:3px solid #293238;border-top-color:#151d23;border-bottom-color:#65717a;box-shadow:inset 1px 4px 8px #000b,0 1px 1px #fff9}
+ #faces footer span i{outline:1px solid #24282d;outline-offset:1px;filter:drop-shadow(1px 3px 1px #0006)}
  #faces button:active{transform:translateY(2px);box-shadow:inset 0 2px 3px #363a3f77}
  #faces #digital{text-shadow:0 0 7px #ffd34d44;font-variant-numeric:tabular-nums}
  #rack #parallel23{margin:12px 0;padding:10px;border:1px solid #77859666}
@@ -9881,8 +9952,11 @@ const Vector18=(()=>{
     const sub=closest(text.filter(s=>/^(?:\d{1,3}|[A-Z]{1,6})$/.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*2.7&&s.y>t.y&&s.y-t.y<t.h*.75&&s.h<t.h),s=>dist(point(s),point(t)))
     if(!sub)continue
     const val=closest(text.filter(s=>/^\d+(?:\.\d+)?\s*[kmMµμunp]?[FΩ]?$/.test(s.s)&&dist(point(t),point(s))<t.h*5&&s!==sub&&s.h>=t.h*.95),s=>dist(point(s),point(t))+(Math.abs(s.y-t.y)<2?0:Math.abs(s.x-t.x)*.9))
-    if(!val)continue
-    labels.push({...t,ref:t.s+sub.s,family:t.s,raw:val.s})
+    // A numbered subscript can be valid even when the value is on another page.
+    const numbered=/^\d{1,3}$/.test(sub.s)&&Math.abs(sub.x-sub.w/2-t.x-t.w/2)<t.h*.35
+    const below=numbered&&text.find(s=>s!==sub&&s.h>=t.h*.8&&s.y>t.y+t.h*.7&&s.y<t.y+t.h*1.7&&Math.abs(t.x-s.x)<t.h&&num(s.s)!=='')
+    if(!val&&!numbered)continue
+    labels.push({...t,ref:t.s+sub.s,family:t.s,raw:below?.s||val?.s||''})
     marks.push(labels.at(-1))
    }
    for(const t of text.filter(t=>/^(?:DAC|XTR|TPS7A|TPS|INA|SN|LDO|LM|ADS|REF)\d{3,}[A-Z0-9-]*$/i.test(t.s))){
@@ -10341,6 +10415,10 @@ const Vector18=(()=>{
   for(const label of text){
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
+  // Match isolated device labels only. A missing active part can leave a plausible passive network.
+  const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705)[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
+  for(const name of absent)warnings.push(name+' 型号有标注但无匹配器件，请补全芯片及脚序')
+  if(absent.size)for(const p of parts)p.unverified23=true
   if(inferred)for(const p of parts){
    p.unverified23=true
    if(p.model==='TPS7A3901'){
@@ -11239,8 +11317,30 @@ const PrintScan=(()=>{
   }
   return match||fallback
  }
- async function open(file,num=1){
-  const {c,text,pages,full,vector,a,raster}=await analyze(file,num)
+ async function locate(file){
+  const first=await analyze(file,1)
+  if(first.a.parts.length)return {...first,selected:1}
+  let best=null,score=0
+  // Never mix endpoints across pages. Rank by connected symbols, not text volume.
+  for(let k=2;k<=Math.min(first.pages,10);k++){
+   try{
+    const page=await extract(file,k),a=Vector18.analyze(page.vector)
+    const counts=new Map()
+    for(const p of a.parts)for(const n of p.nets)if(n&&!/^\?/.test(n))counts.set(n,1+(counts.get(n)||0))
+    const joined=[...counts.values()].filter(n=>n>1).length
+    if(a.parts.length<2||!joined)continue
+    const rank=joined*3+a.parts.filter(p=>p.model||p.value).length
+    if(rank>score){score=rank;best=k}
+   }catch{continue}
+  }
+  if(!best)return {...first,selected:1}
+  const result=await analyze(file,best)
+  result.a.warnings.unshift('首页未定位器件，已按共用网络和标注选取第 '+best+' 页。请确认图号。')
+  return {...result,selected:best}
+ }
+ async function open(file,num){
+  const {c,text,pages,full,vector,a,raster,selected}=num?await analyze(file,num):await locate(file)
+  num=num||selected
   const options={text,num,pages,go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
@@ -11344,7 +11444,7 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {scan,extract,analyze,open,read}
+ return {scan,extract,analyze,locate,open,read}
 })()
 
 </script>

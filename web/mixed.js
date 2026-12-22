@@ -17,7 +17,7 @@ const Mixed=(()=>{
   const next=()=>{if(pc>=bytes.length)throw Error(p.id+' 程序地址越界');return bytes[pc++]}
   function read(a){
    if(a>=128&&a<=176&&a%16===0)return mem[a]&input[(a-128)/16]
-   if(a>=128&&![208,224,240].includes(a))throw Error(p.id+' 未模拟 SFR '+a.toString(16))
+   if(a>=128&&![136,137,138,139,140,141,208,224,240].includes(a))throw Error(p.id+' 未模拟 SFR '+a.toString(16))
    return mem[a]
   }
   function write(a,v){read(a);mem[a]=v}
@@ -42,6 +42,19 @@ const Mixed=(()=>{
    }else if(op>=0x78&&op<=0x7f)mem[(mem[208]&24)+(op&7)]=next()
    else if(op>=0xd8&&op<=0xdf){const a=(mem[208]&24)+(op&7);mem[a]--;branch(mem[a]!==0);cost=2}
    else throw Error(p.id+' 8051 暂不支持指令 0x'+op.toString(16)+'，地址 '+(pc-1))
+   // Timers in internal-clock mode. External inputs and split mode require separate scheduling.
+   for(let i=0;i<2;i++){
+    if(!(mem[136]&(16<<(2*i))))continue
+    const cfg=(mem[137]>>(4*i))&15,lo=138+i,hi=140+i
+    if(cfg>2)throw Error(p.id+' 定时器仅支持内部时钟模式 0/1/2')
+    const mask=cfg===0?31:255
+    for(let n=0;n<cost;n++){
+     if((mem[lo]&mask)!==mask){mem[lo]++;continue}
+     mem[lo]=cfg===2?mem[hi]:0
+     if(cfg!==2)mem[hi]++
+     if(cfg===2||mem[hi]===0)mem[136]|=32<<(2*i)
+    }
+   }
    cpu.cycles+=12*cost
   }}
   return {cpu,ports}
@@ -72,5 +85,44 @@ const Mixed=(()=>{
    }
   }}
  }
- return {mcs51,transient}
+ // PIC16F84A, 14-bit program words, four oscillator clocks per instruction cycle.
+ function pic16(p,mode,decode){
+  const init=[0x1683,0x1006,0x1283]
+  const rom=mode==='clock'?[...init,0x1406,0x1006,0x2803]:
+    mode==='relay'?[...init,0x1c86,0x2807,0x1406,0x2803,0x1006,0x2803]:decode(mode,2048)
+  const mem=new Uint8Array(256),input=new Uint8Array(7),ports={}
+  mem[3]=24;mem[133]=31;mem[134]=255
+  for(const f of [5,6])ports[f===5?'A':'B']={
+   pinState:i=>(mem[128+f]&(1<<i))?2:!(mem[f]&(1<<i))?0:f===5&&i===4?2:1,
+   setPin(i,v){input[f]=(input[f]&~(1<<i))|(+v<<i)}
+  }
+  let pc=0,w=0
+  function addr(op){
+   const f=op&127
+   if(f===3||f>=12&&f<=79)return f
+   if(f===5||f===6)return f+((mem[3]&32)?128:0)
+   throw Error(p.id+' PIC16 未模拟寄存器 '+f)
+  }
+  function read(a){
+   if(a!==5&&a!==6)return mem[a]
+   const dir=mem[a+128]
+   return ((input[a]&dir)|(mem[a]&~dir))&(a===5?31:255)
+  }
+  const cpu={cycles:0,step(){
+   if(pc>=rom.length)throw Error(p.id+' PIC16 程序地址越界')
+   const op=rom[pc++];let cost=1
+   if(op===0){}
+   else if((op&0x7c00)===0x3000)w=op&255
+   else if((op&0x7f80)===128)mem[addr(op)]=w
+   else if((op&0x7800)===0x2800){pc=op&1023;cost=2}
+   else if(op>=0x1000&&op<0x2000){
+    const a=addr(op),v=read(a),mask=1<<((op>>7)&7)
+    if(op<0x1800)mem[a]=op&1024?v|mask:v&~mask
+    else if(!!(v&mask)===!!(op&1024)){pc++;cost=2}
+   }else throw Error(p.id+' PIC16 暂不支持指令 '+op.toString(16))
+   cpu.cycles+=4*cost
+  }}
+  return {cpu,ports}
+ }
+ return {mcs51,transient,pic16}
 })()

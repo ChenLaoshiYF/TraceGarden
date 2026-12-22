@@ -17,10 +17,11 @@ fs.mkdirSync(dest)
    try{
     const bytes=fs.readFileSync(path.join(src,file))
     rec.sha256=crypto.createHash('sha256').update(bytes).digest('hex')
-    const {q,...status}=await p.evaluate(async ([d,num])=>{
-     const {a,raster}=await PrintScan.analyze(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))]),num)
+    const {q,...status}=await p.evaluate(async ([d,num,auto])=>{
+     const file=new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))])
+     const {a,raster,selected}=auto?await PrintScan.locate(file):await PrintScan.analyze(file,num)
      const {parts,warnings}=a
-     const r={parts,warnings,raster}
+     const r={parts,warnings,raster,num:selected||num}
      if(!parts.length)return {...r,error:'no candidates'}
      try{
       const {q,jumpers}=Assembly18.build(parts)
@@ -29,13 +30,13 @@ fs.mkdirSync(dest)
       if(issues.length)return {...r,issues,error:'physical conflict'}
       return {...r,q:copy,jumpers}
      }catch(e){return {...r,error:e.message}}
-    },[bytes.toString('base64'),num])
+    },[bytes.toString('base64'),num,process.argv.includes('--auto')])
     Object.assign(rec,status)
-    if(q)fs.writeFileSync(path.join(dest,file+'.p'+num+'.tgarden'),JSON.stringify(q))
+    if(q)fs.writeFileSync(path.join(dest,file+'.p'+rec.num+'.tgarden'),JSON.stringify(q))
    }catch(e){rec.error=e.message}
    results.push(rec)
    fs.writeFileSync(path.join(dest,'results.json'),JSON.stringify(results,null,2))
-   console.log(file,num,rec.error||('candidate, jumpers '+rec.jumpers))
+   console.log(file,rec.num,rec.error||('candidate, jumpers '+rec.jumpers))
   }
  }finally{await browser.close()}
 })()
