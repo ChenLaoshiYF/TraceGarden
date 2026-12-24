@@ -61,19 +61,19 @@ with ZipFile(apk) as z:
             module=module.replace('(project.busRoutes??={})','(project.busRoutes = project.busRoutes ?? {})')
         assert module in editor,name
 assert len(set(re.findall(r'^- \[[ x]\] (\d+)',(root/'docs/ideas.md').read_text('utf8'),re.M)))==150
-with ZipFile(root/'packages/TraceGarden-0.16-MCU.zip') as projects:
+with ZipFile(root/'packages/TraceGarden-0.32.1-MCU.zip') as projects:
     fixtures=root/'examples/controllers'
-    assert len(list(fixtures.glob('*.tgarden')))==23
-    assert len(projects.namelist())==25
+    assert len(list(fixtures.glob('*.tgarden')))==24
+    assert len(projects.namelist())==26
     assert projects.testzip() is None
     for file in fixtures.iterdir():
         if file.suffix in ('.md','.tgarden','.json'):
             assert file.read_bytes().replace(b'\r\n',b'\n')==projects.read(file.name)
-with ZipFile(root/'packages/TraceGarden-0.31.1-OpenHarmony-unsigned.hap') as hap:
+with ZipFile(root/'packages/TraceGarden-0.32.1-OpenHarmony-unsigned.hap') as hap:
     assert hap.testzip() is None
     meta=json.loads(hap.read('module.json'))
     assert meta['app']['bundleName']=='org.tracegarden.editor'
-    assert meta['app']['versionCode']==3101 and '2in1' in meta['module']['deviceTypes']
+    assert meta['app']['versionCode']==3201 and '2in1' in meta['module']['deviceTypes']
     assert hap.read('resources/rawfile/index.html').decode().replace('\r\n','\n')==html
     assert hap.getinfo('ets/modules.abc').file_size>0
     assert not any(n.endswith(('.p7b','.p12','.jks','.pem')) for n in hap.namelist())

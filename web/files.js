@@ -109,7 +109,7 @@ async function pngBlob(){
   return await new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error('图像过大，请导出 SVG。'))))
  }finally{URL.revokeObjectURL(uri)}
 }
-async function exportFile(kind){
+async function exportFile(kind,returnBlob=false){
  let name=project.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,72),blob;
  switch(kind){
   case 'cleanCopy':{
@@ -140,6 +140,7 @@ async function exportFile(kind){
    name+=kind==='tht'?'-THT-CAM.zip':'-PCB-PREVIEW.zip';blob=await Fab.write(computed,positions,kind==='tht');break
   }
  }
+ if(returnBlob===true)return blob
  await saveFile(name,blob)
 }
 function exportsDialog(){

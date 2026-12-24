@@ -16,7 +16,7 @@ const Rack=(()=>{
    if(graph.parts.some(t=>t.id===v||t.id===r))throw Error('临时源位号冲突')
    graph.parts.push({...template('battery'),id:v,value:d.volts},{...template('resistor'),id:r,value:d.ohms})
    for(const [x,y] of [[v+':1',b],[v+':0',r+':0'],[r+':1',a]])graph.wires.push({id:id+'w'+graph.wires.length,a:x,b:y})
-   sources.push({a,b,r,volts:d.volts})
+   sources.push({a,b,r,volts:d.volts,pullup:d.pullup})
   }
   const result=Engine.analyze(graph)
   if(!result.ok)throw Error('直流求解失败，请检查供电和连接')
@@ -42,7 +42,7 @@ const Rack=(()=>{
    return Number.isFinite(volts(a))&&Number.isFinite(volts(b))?volts(a)-volts(b):null
   }
   const outputs=sources.map(s=>({...s,voltage:diff(s.a,s.b),current:result.readings[s.r]?.current,
-   conflict:sources.some(t=>t!==s&&result.pinNet[t.a]===result.pinNet[s.a]&&result.pinNet[t.b]===result.pinNet[s.b]&&t.volts!==s.volts)}))
+   conflict:!s.pullup&&sources.some(t=>!t.pullup&&t!==s&&result.pinNet[t.a]===result.pinNet[s.a]&&result.pinNet[t.b]===result.pinNet[s.b]&&t.volts!==s.volts)}))
   return {outputs,result,diff}
  }
  function open(){

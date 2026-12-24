@@ -1,0 +1,16 @@
+#canvas .plug32{cursor:grab;pointer-events:all}
+#canvas .plug32:hover{stroke:#00b995;stroke-width:2;fill:#00d6ac44}
+#canvas .plug32:active{cursor:grabbing}
+#liftHint32{position:absolute;pointer-events:none;background:#112330;color:#fff;border:1px solid #109986;padding:5px 9px;font:12px/1.4 'Microsoft YaHei UI',sans-serif;z-index:11;box-shadow:0 2px 6px #0004}
+#scope32{position:absolute;z-index:6;bottom:0;left:0;right:0;height:clamp(160px,25vh,254px);background:#101a23;border-top:1px solid #415260;display:flex;flex-direction:column;color:#d4e0ed}
+#scope32 header{display:flex;align-items:center;gap:12px;padding:4px 9px;border-bottom:1px solid #304351;background:#1c2b38;font-size:12px}
+#scope32 strong{min-width:76px;color:#92e8d1}
+#scope32 span{flex:1;white-space:pre;font:12px Consolas,monospace}
+#scope32 canvas{width:100%;min-height:0;flex:1;cursor:crosshair;touch-action:none}
+#scope32 button{height:25px;padding:1px 9px;font-size:12px;background:#263946;border:1px solid #42586a;color:#eff8ff;border-radius:3px}
+#scope32 button:hover{background:#356155}
+#scope32 #warn32{color:#ffce86}
+#scope32 #hide32{font-size:17px}
+#stage:has(#scope32) #lower{bottom:calc(var(--traceHeight,0px) + 7px)}
+#usb32 pre{white-space:pre-wrap;font:13px/1.8 Consolas,monospace}
+@media(max-width:640px){#scope32{height:clamp(214px,31vh,290px)}#scope32 span{display:none}#scope32 header{gap:5px}#scope32 strong{margin-right:auto}}

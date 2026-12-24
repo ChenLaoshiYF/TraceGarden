@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 if (!$Editor) { $Editor=Join-Path $root '../TraceGarden.html' }
-if (!$Output) { $Output=Join-Path $root '../TraceGarden-0.31.1-Windows-x64-Setup.msi' }
+if (!$Output) { $Output=Join-Path $root '../TraceGarden-0.32.2-Windows-x64-Setup.msi' }
 if (!$Work) { $Work=Join-Path $root 'build/windows' }
 $Editor=(Resolve-Path -LiteralPath $Editor).Path
 $Output=[IO.Path]::GetFullPath($Output)
@@ -40,6 +40,7 @@ try {
 foreach ($file in @('LICENSE.GPL3','LICENSE.CC-BY-SA','NOTICE.md','data/LICENSE.parts.txt')) {
     Copy-Item -LiteralPath (Join-Path $root $file) -Destination $pkg -Force
 }
+Copy-Item -LiteralPath "$root/mcp/live.cjs" -Destination "$pkg/live.cjs" -Force
 $csc=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $exe=Join-Path $pkg 'TraceGarden.exe'
 $icon=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'TraceGarden.ico')).Path
@@ -51,7 +52,7 @@ $compilerArgs=@(
     "/r:$pkg\Microsoft.Web.WebView2.Core.dll","/r:$pkg\Microsoft.Web.WebView2.WinForms.dll",
     "/resource:$Editor,Editor.html","/resource:$PSScriptRoot\bridge.js,Native.js",
     "/resource:$PSScriptRoot\Smoke.js,Smoke.js",
-    "$PSScriptRoot\App.cs","$PSScriptRoot\NativeFiles.cs","$PSScriptRoot\Cast.cs"
+    "$PSScriptRoot\Automation.cs","$PSScriptRoot\App.cs","$PSScriptRoot\NativeFiles.cs","$PSScriptRoot\Cast.cs"
 )
 & $csc @compilerArgs
 if ($LASTEXITCODE -ne 0) {throw 'Compilation failed'}

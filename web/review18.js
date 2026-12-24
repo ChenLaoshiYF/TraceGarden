@@ -1,12 +1,13 @@
 function review18(source,data,opt={}){
  const rows=data.parts
  modal('原图对照　/　多引脚网络与排板',`<div id="panel10" class="instrument"><div id="tool11">
- <div class="buttons13"><button id="alt18">返回图像识别</button><button id="prev18">上一页</button><span id="page18"></span><button id="next18">下一页</button><button id="frame18">整页 / 电路</button><button id="weak19" hidden></button><button id="more18">补器件</button><button id="region19" hidden>框选电路</button><button id="audit18">检查网络</button></div>
+ <div class="buttons13">${opt.sheets?'<button id="checkSheets32">芯片与跨页</button>':''}<button id="alt18">返回图像识别</button><button id="prev18">上一页</button><span id="page18"></span><button id="next18">下一页</button><button id="frame18">整页 / 电路</button><button id="weak19" hidden></button><button id="more18">补器件</button><button id="region19" hidden>框选电路</button><button id="audit18">检查网络</button></div>
  <div class="package19"><label><input type="checkbox" id="pair19"> 同型号共电源双运放合片</label>　<label><input type="checkbox" id="cap19"> ≤100 nF 采用 2.54 mm 脚距陶瓷电容</label></div>
  <div class="compare18"><canvas id="source18"></canvas><div id="rows18"></div></div>
  <div id="findings18" role="status"></div>
  <small>端点同名即连接。输入源默认 0，数值用 SI 基本单位。运放使用通用单极点模型。功能转接仅表示逻辑端点，实物需核脚序、供电、空闲通道及外接负载。</small>
  <div class="bottom10"><span id="notice18"></span><button id="make18" class="primary">核对后生成可编辑板</button></div></div></div>`)
+ if(opt.sheets&&$('#checkSheets32'))$('#checkSheets32').onclick=()=>opt.sheets().catch(failure)
  const canvas=$('#source18'),ctx=canvas.getContext('2d'),list=$('#rows18'),notice=$('#notice18')
  canvas.width=source.width;canvas.height=source.height
  const scale=opt.vector?source.width/opt.vector.width:1

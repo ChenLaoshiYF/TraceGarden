@@ -69,6 +69,7 @@ async function act(k){
    throw Error('附近没有合适的位置。请先腾出空间。')
   },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
+  trace32:Lab32.scope,usb32:Lab32.power,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
   mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
   run:()=>{
    if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');
@@ -210,6 +211,7 @@ function pinch(){
  return {mid:{clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2},d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 }
 function stopDrag(cancel=false){
+ if(drag?.kind==='plug32'){Replug32.finish(cancel);return}
  if(drag?.problem&&!cancel)show('已撤回移动 · '+drag.problem)
  if(drag?.moved&&drag.kind!=='pan'&&drag.prev){
   if(!cancel&&view==='bb'&&drag.kind==='move'){
@@ -236,7 +238,7 @@ canvas.addEventListener('pointerdown',e=>{
  if(touches.size>1){stopDrag(true);cancelWire();return}
  if(innerWidth<=1050&&(document.body.classList.contains('parts')||document.body.classList.contains('inspect'))){document.body.classList.remove('parts','inspect');return}
  const at=clientPt(e),el=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]'),d={...el?.dataset};
- if(d.wire)d.wire=Wiring.nearestWire(d.wire,at);
+ if(d.wire&&!d.plug32)d.wire=Wiring.nearestWire(d.wire,at);
  pointer=at;
  const now=performance.now(),key=d.part||d.wire||'',double=key&&key===lastTap.key&&now-lastTap.time<360&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<7;
  lastTap={key,time:now,x:e.clientX,y:e.clientY};
@@ -246,6 +248,7 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(tool==='ink'){Review.begin(at);return}
   if(tool==='box'){Modules.begin(at);return}
+  if(Replug32.start(d,at,e))return
   if(Wiring.down(e,d,at))return
   if(tool==='note'){noteAt=at;openInput('添加注释');return}
   if(d.bend!==undefined&&wire()){
@@ -293,6 +296,7 @@ canvas.onpointermove=e=>{
  }
  const a=clientPt(e);pointer=a;
  $('#coordinates').textContent=view==='pcb'?`X ${((a.x-project.board.x)*.254).toFixed(2)}   Y ${((project.board.h-a.y+project.board.y)*.254).toFixed(2)} mm`:`X ${Math.round(a.x)}   Y ${Math.round(a.y)}`;
+ if(drag?.kind==='plug32'){Replug32.move(a);return}
  if(!drag){if(routeStart)Wiring.move(e,a);return}
  if(drag.kind==='pan'){
   cx=drag.cx-(e.clientX-drag.x)/scale;cy=drag.cy-(e.clientY-drag.y)/scale;hasFit=false
@@ -317,6 +321,7 @@ canvas.onpointerup=e=>{
   touches.set(e.pointerId,e);Modules.move(clientPt(e));touches.clear();
   try{Modules.finish()}catch(err){failure(err)}return
  }
+ if(drag?.kind==='plug32'){touches.delete(e.pointerId);Replug32.finish(false,clientPt(e));return}
  touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
 canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(routeStart){cancelWire();tool='select';refresh()}if(drag)stopDrag(true)};
 // Right click targets the hit object, even when the previous selection was different.
@@ -396,6 +401,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if($('#modal').open){if(k==='enter'&&e.target.id==='entry')runAction('acceptText');return}
+ if(drag?.kind==='plug32'){if(k==='escape')stopDrag(true);e.preventDefault();return}
  if(ctrl&&k==='s'){e.preventDefault();runAction('save');return}
  if(view==='code'&&e.target.id==='editor'&&(k==='f8'||k==='escape'&&document.body.classList.contains('full15'))){e.preventDefault();Studio.toggle('focus15');return}
  if(e.target.matches('input,textarea,select')){if(k==='enter'&&e.target.tagName==='INPUT')e.target.blur();return}

@@ -24,7 +24,28 @@ if not cli.is_file() or not (modules / "@ohos/hvigor-ohos-plugin").is_dir():
 if opts.out.exists() or opts.out.suffix != ".hap":
     parser.error("Choose an unused .hap output path")
 opts.out.parent.mkdir(parents=True, exist_ok=True)
-with tempfile.TemporaryDirectory(dir=opts.out.parent.resolve()) as temp:
+# Hvigor leaves workers flushing a deep compiler cache on Windows.
+# Keep temp paths short and retry only removal of our own private build tree.
+from contextlib import contextmanager
+@contextmanager
+def stage_temp():
+    import time
+    temp = tempfile.mkdtemp(prefix="tg-hap-")
+    try:
+        yield temp
+    finally:
+        for retry in range(6):
+            try:
+                shutil.rmtree(temp)
+                break
+            except OSError:
+                if not Path(temp).exists():
+                    break
+                if retry == 5:
+                    raise
+                time.sleep(.5 * (retry + 1))
+
+with stage_temp() as temp:
     app = Path(temp) / "stage"
     shutil.copytree(ROOT / "harmony", app, ignore=shutil.ignore_patterns(
         "build", ".hvigor", "node_modules", "oh_modules", ".idea", "local.properties",

@@ -122,7 +122,7 @@ function library(){
 }
 function button(action,pic,title,active=false,disable=false){
  const toggle=['select','hand','wire','note','boxSelect','inkSettings','mesh'].includes(action)
- const label={select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
+ const label={trace32:'时序',usb32:'USB 试算',select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
  return `<button data-do="${action}" ${toggle?'aria-pressed="'+active+'"':''} class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}${label?'<span class="caption31">'+label+'</span>':''}</button>`
 }
 function row(a,b){return `<div class="line"><span>${esc(a)}</span>${b}</div>`}
@@ -234,6 +234,7 @@ function details(){
  $('#checker').innerHTML=`<button data-do="check" class="${num?'warn':''}">${icon('check')}${num?'检查 · '+num+' 项待处理':'检查 · 未发现异常'}${icon('right',15)}</button>`
 }
 function refresh(){
+ Lab32.sync()
  $('#title').textContent=project.name;document.title=project.name+' · 迹光 TraceGarden';
  $('#views').innerHTML=Object.entries(vNames).map(([k,t])=>`<button data-view="${k}" aria-pressed="${view===k}" class="${view===k?'active':''}" title="${t}">${icon(k)}<span>${t}</span></button>`).join('');
  $('#run').setAttribute('aria-pressed',String(running));$('#run').innerHTML=icon(running?'stop':'play',15,true)+'<span>'+(running?'停止':'仿真')+'</span>';$('#run').classList.toggle('active',running);
@@ -242,11 +243,11 @@ function refresh(){
  button('boxSelect','marquee','框选子电路 B',tool==='box')+button('inkSettings','pen','批注图层 P',tool==='ink')+sep+
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
- (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel();
+ (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel()+(project.lab32?sep+button('trace32','bolt','MCU 时序采样'):'')+(project.parts.some(Lab32.uno)?sep+button('usb32','bolt','Uno USB 负载试算'):'');
  $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid)+Studio.tools();
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';
- $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='ink'?'批注 · Esc 退出 · Ctrl+Z 撤笔':tool==='box'?'框选元件中心 · 双指指定对角':tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?(populated15?'装配示意 · 近似外形':'双层板 · 顶层红 / 底层蓝'):'拖引脚接线 · 拖线段改形 · 滚轮缩放';
+ $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?'直流工作点 · '+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='ink'?'批注 · Esc 退出 · Ctrl+Z 撤笔':tool==='box'?'框选元件中心 · 双指指定对角':tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?(populated15?'装配示意 · 近似外形':'双层板 · 顶层红 / 底层蓝'):'拖插头换孔 · 拖线身改形 · 滚轮缩放';
  details();Workspace.render();Studio.details();draw()
 }
 function action(key,ico,name,desc=''){

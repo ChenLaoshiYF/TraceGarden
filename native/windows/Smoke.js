@@ -109,7 +109,7 @@
       await exportFile('save');
       await exportFile('net');
       await exportFile('tht');
-      check(Benches.plan(demo(1)).used.size===22&&Controllers.library.length===23,'breadboard and MCU')
+      check(Benches.plan(demo(1)).used.size===22&&Controllers.library.length===24&&Controllers.library.some(p=>p.name==='ATtiny2313A')&&new Set(DUPLEX32.parts.filter(p=>p.mcu14).map(p=>p.moduleId)).size===6,'breadboard and MCU')
       check(LocatorNet.length===8&&PaperNet.layers.length===4,'paper models')
       const strips=Strip.plan(project,{cols:28,rows:18,locks:[]})
       check(Strip.audit(strips)===3,'stripboard verification')

@@ -1,6 +1,6 @@
 // Synchronous GPIO co-simulation. Advance each AVR from the same sampled nets.
 const Parallel=(()=>{
- const supported=p=>/^tg14-(attiny85|atmega328p|at89s51|at89s52|pic16f84a)$/i.test(p.moduleId)
+ const supported=p=>/^tg14-(attiny85|attiny2313a|atmega16a|atmega328p|at89s51|at89s52|pic16f84a)$/i.test(p.moduleId)
  function decode(text,size){
   const bytes=new Uint8Array(size),used=new Set()
   let base=0,end=false
@@ -23,7 +23,8 @@ const Parallel=(()=>{
   return new Uint16Array(bytes.buffer)
  }
  function program(p,mode){
-  const tiny=/tiny/i.test(p.moduleId),size=tiny?8192:32768,io=tiny?22:3
+  const size=/2313/i.test(p.moduleId)?2048:/mega16a/i.test(p.moduleId)?16384:/tiny/i.test(p.moduleId)?8192:32768,io=/328p/i.test(p.moduleId)?3:22
+  if(mode.startsWith(':')&&/mega16a|2313a/i.test(p.moduleId))throw Error('此型号目前仅验证内置 GPIO 固件')
   if(mode.startsWith(':'))return decode(mode,size)
   const words=new Uint16Array(size/2)
   // SBI DDRB,0. Toggle PINB0, or copy PINB1 to PORTB0.
@@ -46,8 +47,12 @@ const Parallel=(()=>{
    const v=base.diff(p.id+':'+power,p.id+':'+g)
    if(!(v>=1.8&&v<=5.5))throw Error(p.id+' 请接好 VCC 和 GND，并核对供电')
    const mcs=pic?Mixed.pic16(p,c.mode,decode):/at89s/i.test(p.moduleId)?Mixed.mcs51(p,c.mode,decode):null
-   const cpu=mcs?.cpu||new AVR23.CPU(program(p,c.mode),tiny?352:2048)
-   const ports=mcs?mcs.ports:tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
+   const legacy=/mega16a|2313a/i.test(p.moduleId)
+   const bytes=/mega16a/i.test(p.moduleId)?1024:/2313a/i.test(p.moduleId)?128:tiny?512:2048
+   // AVR23 reserves 256 bytes before SRAM. Classic devices start SRAM at 0x60.
+   const cpu=mcs?.cpu||new AVR23.CPU(program(p,c.mode),Math.max(2,bytes-((legacy||tiny)?160:0)))
+   if(legacy&&!mcs)cpu.SP=0x60+bytes-1
+   const ports=mcs?mcs.ports:legacy?Object.fromEntries(Object.entries({A:57,B:54,...(/mega16a/i.test(p.moduleId)?{C:51}:{}),D:48}).map(([k,r])=>[k,new AVR23.AVRIOPort(cpu,{PIN:r,DDR:r+1,PORT:r+2,externalInterrupts:[]})])):tiny?{B:new AVR23.AVRIOPort(cpu,{PIN:54,DDR:55,PORT:56,externalInterrupts:[]})}:
     Object.fromEntries(['B','C','D'].map(k=>[k,new AVR23.AVRIOPort(cpu,AVR23['port'+k+'Config'])]))
    const pins=[]
    p.pins.forEach((s,i)=>{
@@ -76,7 +81,7 @@ const Parallel=(()=>{
    for(const d of devices)for(const x of d.pins){
     const state=x.port.pinState(x.bit)
     key.push(state)
-    if(state!==2)drivers.push({id:d.id,pin:x.pin,ref:d.g,volts:state?d.v:0,ohms:state===3?10000:33})
+    if(state!==2)drivers.push({id:d.id,pin:x.pin,ref:d.g,volts:state?d.v:0,pullup:state===3,ohms:state===3?10000:33})
    }
    const code=key.join('')
    if(analog||state.active||!cache.has(code)){

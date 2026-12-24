@@ -1,0 +1,2667 @@
+{
+ "version": 1,
+ "name": "联调台 06   ·   双链路时序与 RC 响应",
+ "parts": [
+  {
+   "type": "battery",
+   "name": "直流电源",
+   "pins": [
+    "+ 正极",
+    "− 负极"
+   ],
+   "value": 5,
+   "color": "#e84844",
+   "id": "V1",
+   "bb": {
+    "x": -8,
+    "y": 461,
+    "r": 0
+   },
+   "pcb": {
+    "x": -8,
+    "y": 461,
+    "r": 0
+   },
+   "sch": {
+    "x": -8,
+    "y": 461,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "P0",
+   "bb": {
+    "x": 200,
+    "y": 92,
+    "r": 0
+   },
+   "pcb": {
+    "x": 200,
+    "y": 92,
+    "r": 0
+   },
+   "sch": {
+    "x": 200,
+    "y": 92,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "S0",
+   "bb": {
+    "x": 552,
+    "y": 92,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 92,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 92,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "B0",
+   "bb": {
+    "x": 552,
+    "y": 364,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 364,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 364,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "N0",
+   "bb": {
+    "x": 200,
+    "y": 108,
+    "r": 0
+   },
+   "pcb": {
+    "x": 200,
+    "y": 108,
+    "r": 0
+   },
+   "sch": {
+    "x": 200,
+    "y": 108,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "T0",
+   "bb": {
+    "x": 552,
+    "y": 108,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 108,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 108,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "G0",
+   "bb": {
+    "x": 552,
+    "y": 380,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 380,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 380,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "P1",
+   "bb": {
+    "x": 800,
+    "y": 92,
+    "r": 0
+   },
+   "pcb": {
+    "x": 800,
+    "y": 92,
+    "r": 0
+   },
+   "sch": {
+    "x": 800,
+    "y": 92,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "S1",
+   "bb": {
+    "x": 1152,
+    "y": 92,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 92,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 92,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "B1",
+   "bb": {
+    "x": 1152,
+    "y": 364,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 364,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 364,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "N1",
+   "bb": {
+    "x": 800,
+    "y": 108,
+    "r": 0
+   },
+   "pcb": {
+    "x": 800,
+    "y": 108,
+    "r": 0
+   },
+   "sch": {
+    "x": 800,
+    "y": 108,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "T1",
+   "bb": {
+    "x": 1152,
+    "y": 108,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 108,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 108,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "G1",
+   "bb": {
+    "x": 1152,
+    "y": 380,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 380,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 380,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "P2",
+   "bb": {
+    "x": 1400,
+    "y": 92,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1400,
+    "y": 92,
+    "r": 0
+   },
+   "sch": {
+    "x": 1400,
+    "y": 92,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "S2",
+   "bb": {
+    "x": 1752,
+    "y": 92,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 92,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 92,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "B2",
+   "bb": {
+    "x": 1752,
+    "y": 364,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 364,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 364,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "N2",
+   "bb": {
+    "x": 1400,
+    "y": 108,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1400,
+    "y": 108,
+    "r": 0
+   },
+   "sch": {
+    "x": 1400,
+    "y": 108,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "T2",
+   "bb": {
+    "x": 1752,
+    "y": 108,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 108,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 108,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "G2",
+   "bb": {
+    "x": 1752,
+    "y": 380,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 380,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 380,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "P3",
+   "bb": {
+    "x": 200,
+    "y": 494,
+    "r": 0
+   },
+   "pcb": {
+    "x": 200,
+    "y": 494,
+    "r": 0
+   },
+   "sch": {
+    "x": 200,
+    "y": 494,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "S3",
+   "bb": {
+    "x": 552,
+    "y": 494,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 494,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 494,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "B3",
+   "bb": {
+    "x": 552,
+    "y": 766,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 766,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 766,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "N3",
+   "bb": {
+    "x": 200,
+    "y": 510,
+    "r": 0
+   },
+   "pcb": {
+    "x": 200,
+    "y": 510,
+    "r": 0
+   },
+   "sch": {
+    "x": 200,
+    "y": 510,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "T3",
+   "bb": {
+    "x": 552,
+    "y": 510,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 510,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 510,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "G3",
+   "bb": {
+    "x": 552,
+    "y": 782,
+    "r": 0
+   },
+   "pcb": {
+    "x": 552,
+    "y": 782,
+    "r": 0
+   },
+   "sch": {
+    "x": 552,
+    "y": 782,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "P4",
+   "bb": {
+    "x": 800,
+    "y": 494,
+    "r": 0
+   },
+   "pcb": {
+    "x": 800,
+    "y": 494,
+    "r": 0
+   },
+   "sch": {
+    "x": 800,
+    "y": 494,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "S4",
+   "bb": {
+    "x": 1152,
+    "y": 494,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 494,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 494,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "B4",
+   "bb": {
+    "x": 1152,
+    "y": 766,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 766,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 766,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "N4",
+   "bb": {
+    "x": 800,
+    "y": 510,
+    "r": 0
+   },
+   "pcb": {
+    "x": 800,
+    "y": 510,
+    "r": 0
+   },
+   "sch": {
+    "x": 800,
+    "y": 510,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "T4",
+   "bb": {
+    "x": 1152,
+    "y": 510,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 510,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 510,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "G4",
+   "bb": {
+    "x": 1152,
+    "y": 782,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1152,
+    "y": 782,
+    "r": 0
+   },
+   "sch": {
+    "x": 1152,
+    "y": 782,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "P5",
+   "bb": {
+    "x": 1400,
+    "y": 494,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1400,
+    "y": 494,
+    "r": 0
+   },
+   "sch": {
+    "x": 1400,
+    "y": 494,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "S5",
+   "bb": {
+    "x": 1752,
+    "y": 494,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 494,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 494,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "B5",
+   "bb": {
+    "x": 1752,
+    "y": 766,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 766,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 766,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "N5",
+   "bb": {
+    "x": 1400,
+    "y": 510,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1400,
+    "y": 510,
+    "r": 0
+   },
+   "sch": {
+    "x": 1400,
+    "y": 510,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "T5",
+   "bb": {
+    "x": 1752,
+    "y": 510,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 510,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 510,
+    "r": 0
+   }
+  },
+  {
+   "type": "junction",
+   "pins": [
+    "1"
+   ],
+   "name": "电源轨",
+   "value": 0,
+   "anchor14": true,
+   "color": "#64748b",
+   "id": "G5",
+   "bb": {
+    "x": 1752,
+    "y": 782,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 782,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 782,
+    "r": 0
+   }
+  },
+  {
+   "type": "custom",
+   "name": "AT89S52",
+   "pins": [
+    "P1.0",
+    "P1.1",
+    "P1.2",
+    "P1.3",
+    "P1.4",
+    "P1.5/MOSI",
+    "P1.6/MISO",
+    "P1.7/SCK",
+    "RST",
+    "P3.0/RXD",
+    "P3.1/TXD",
+    "P3.2/INT0",
+    "P3.3/INT1",
+    "P3.4/T0",
+    "P3.5/T1",
+    "P3.6/WR",
+    "P3.7/RD",
+    "XTAL2",
+    "XTAL1",
+    "GND",
+    "P2.0/A8",
+    "P2.1/A9",
+    "P2.2/A10",
+    "P2.3/A11",
+    "P2.4/A12",
+    "P2.5/A13",
+    "P2.6/A14",
+    "P2.7/A15",
+    "PSEN",
+    "ALE/PROG",
+    "EA/VPP",
+    "P0.7/AD7",
+    "P0.6/AD6",
+    "P0.5/AD5",
+    "P0.4/AD4",
+    "P0.3/AD3",
+    "P0.2/AD2",
+    "P0.1/AD1",
+    "P0.0/AD0",
+    "VCC"
+   ],
+   "value": 0,
+   "color": "#e84844",
+   "mcu14": "8051",
+   "package14": "DIP-40",
+   "logic14": 5,
+   "moduleId": "tg14-at89s52",
+   "connectorIds": [
+    "connector0",
+    "connector1",
+    "connector2",
+    "connector3",
+    "connector4",
+    "connector5",
+    "connector6",
+    "connector7",
+    "connector8",
+    "connector9",
+    "connector10",
+    "connector11",
+    "connector12",
+    "connector13",
+    "connector14",
+    "connector15",
+    "connector16",
+    "connector17",
+    "connector18",
+    "connector19",
+    "connector20",
+    "connector21",
+    "connector22",
+    "connector23",
+    "connector24",
+    "connector25",
+    "connector26",
+    "connector27",
+    "connector28",
+    "connector29",
+    "connector30",
+    "connector31",
+    "connector32",
+    "connector33",
+    "connector34",
+    "connector35",
+    "connector36",
+    "connector37",
+    "connector38",
+    "connector39"
+   ],
+   "dip14": 6,
+   "id": "U1",
+   "bb": {
+    "x": 368,
+    "y": 228,
+    "r": 0
+   },
+   "pcb": {
+    "x": 368,
+    "y": 228,
+    "r": 0
+   },
+   "sch": {
+    "x": 368,
+    "y": 228,
+    "r": 0
+   }
+  },
+  {
+   "type": "custom",
+   "name": "PIC16F84A",
+   "pins": [
+    "RA2",
+    "RA3",
+    "RA4/T0CKI",
+    "MCLR",
+    "VSS",
+    "RB0/INT",
+    "RB1",
+    "RB2",
+    "RB3",
+    "RB4",
+    "RB5",
+    "RB6",
+    "RB7",
+    "VDD",
+    "OSC2",
+    "OSC1",
+    "RA0",
+    "RA1"
+   ],
+   "value": 0,
+   "color": "#e84844",
+   "mcu14": "PIC16",
+   "package14": "DIP-18",
+   "logic14": 5,
+   "moduleId": "tg14-pic16f84a",
+   "connectorIds": [
+    "connector0",
+    "connector1",
+    "connector2",
+    "connector3",
+    "connector4",
+    "connector5",
+    "connector6",
+    "connector7",
+    "connector8",
+    "connector9",
+    "connector10",
+    "connector11",
+    "connector12",
+    "connector13",
+    "connector14",
+    "connector15",
+    "connector16",
+    "connector17"
+   ],
+   "dip14": 3,
+   "id": "U3",
+   "bb": {
+    "x": 960,
+    "y": 236,
+    "r": 0
+   },
+   "pcb": {
+    "x": 960,
+    "y": 236,
+    "r": 0
+   },
+   "sch": {
+    "x": 960,
+    "y": 236,
+    "r": 0
+   }
+  },
+  {
+   "type": "custom",
+   "name": "ATtiny85",
+   "pins": [
+    "PB5/RESET",
+    "PB3/XTAL1",
+    "PB4/XTAL2",
+    "GND",
+    "PB0/MOSI",
+    "PB1/MISO",
+    "PB2/SCK",
+    "VCC"
+   ],
+   "value": 0,
+   "color": "#e84844",
+   "mcu14": "AVR",
+   "package14": "DIP-8",
+   "logic14": 5,
+   "moduleId": "tg14-attiny85",
+   "connectorIds": [
+    "connector0",
+    "connector1",
+    "connector2",
+    "connector3",
+    "connector4",
+    "connector5",
+    "connector6",
+    "connector7"
+   ],
+   "dip14": 3,
+   "id": "U2",
+   "bb": {
+    "x": 1616,
+    "y": 236,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1616,
+    "y": 236,
+    "r": 0
+   },
+   "sch": {
+    "x": 1616,
+    "y": 236,
+    "r": 0
+   }
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 220000,
+   "color": "#e84844",
+   "id": "RB1P",
+   "bb": {
+    "x": 1016,
+    "y": 308,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1016,
+    "y": 308,
+    "r": 0
+   },
+   "sch": {
+    "x": 1016,
+    "y": 308,
+    "r": 0
+   },
+   "span17": 5
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 220000,
+   "color": "#e84844",
+   "id": "RB1A",
+   "bb": {
+    "x": 192,
+    "y": 308,
+    "r": 0
+   },
+   "pcb": {
+    "x": 192,
+    "y": 308,
+    "r": 0
+   },
+   "sch": {
+    "x": 192,
+    "y": 308,
+    "r": 0
+   },
+   "span17": 3
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 220000,
+   "color": "#e84844",
+   "id": "RB1T",
+   "bb": {
+    "x": 1592,
+    "y": 180,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1592,
+    "y": 180,
+    "r": 0
+   },
+   "sch": {
+    "x": 1592,
+    "y": 180,
+    "r": 0
+   },
+   "span17": 6
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 1000,
+   "color": "#e84844",
+   "id": "RF1",
+   "bb": {
+    "x": 1688,
+    "y": 164,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1688,
+    "y": 164,
+    "r": 0
+   },
+   "sch": {
+    "x": 1688,
+    "y": 164,
+    "r": 0
+   }
+  },
+  {
+   "type": "capacitor",
+   "name": "电容",
+   "pins": [
+    "+",
+    "−"
+   ],
+   "value": 2.2e-09,
+   "color": "#e84844",
+   "id": "CF1",
+   "bb": {
+    "x": 1752,
+    "y": 196,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 196,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 196,
+    "r": 0
+   }
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 330,
+   "color": "#e84844",
+   "id": "RL1",
+   "bb": {
+    "x": 1720,
+    "y": 292,
+    "r": 0
+   },
+   "sch": {
+    "x": 1720,
+    "y": 292,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1720,
+    "y": 292,
+    "r": 0
+   }
+  },
+  {
+   "type": "led",
+   "name": "发光二极管",
+   "pins": [
+    "A 正极",
+    "K 负极"
+   ],
+   "value": 1.9,
+   "color": "#e84844",
+   "id": "D1",
+   "bb": {
+    "x": 1784,
+    "y": 324,
+    "r": 0
+   },
+   "sch": {
+    "x": 1784,
+    "y": 324,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1784,
+    "y": 324,
+    "r": 0
+   }
+  },
+  {
+   "type": "custom",
+   "name": "ATmega16A",
+   "pins": [
+    "PB0/T0",
+    "PB1/T1",
+    "PB2/INT2",
+    "PB3/OC0",
+    "PB4/SS",
+    "PB5/MOSI",
+    "PB6/MISO",
+    "PB7/SCK",
+    "RESET",
+    "VCC",
+    "GND",
+    "XTAL2",
+    "XTAL1",
+    "PD0/RX",
+    "PD1/TX",
+    "PD2/INT0",
+    "PD3/INT1",
+    "PD4/OC1B",
+    "PD5/OC1A",
+    "PD6/ICP1",
+    "PD7/OC2",
+    "PC0/SCL",
+    "PC1/SDA",
+    "PC2/TCK",
+    "PC3/TMS",
+    "PC4/TDO",
+    "PC5/TDI",
+    "PC6/TOSC1",
+    "PC7/TOSC2",
+    "AVCC",
+    "GND",
+    "AREF",
+    "PA7/ADC7",
+    "PA6/ADC6",
+    "PA5/ADC5",
+    "PA4/ADC4",
+    "PA3/ADC3",
+    "PA2/ADC2",
+    "PA1/ADC1",
+    "PA0/ADC0"
+   ],
+   "value": 0,
+   "color": "#e84844",
+   "mcu14": "AVR",
+   "package14": "DIP-40",
+   "logic14": 5,
+   "moduleId": "tg14-atmega16a",
+   "connectorIds": [
+    "connector0",
+    "connector1",
+    "connector2",
+    "connector3",
+    "connector4",
+    "connector5",
+    "connector6",
+    "connector7",
+    "connector8",
+    "connector9",
+    "connector10",
+    "connector11",
+    "connector12",
+    "connector13",
+    "connector14",
+    "connector15",
+    "connector16",
+    "connector17",
+    "connector18",
+    "connector19",
+    "connector20",
+    "connector21",
+    "connector22",
+    "connector23",
+    "connector24",
+    "connector25",
+    "connector26",
+    "connector27",
+    "connector28",
+    "connector29",
+    "connector30",
+    "connector31",
+    "connector32",
+    "connector33",
+    "connector34",
+    "connector35",
+    "connector36",
+    "connector37",
+    "connector38",
+    "connector39"
+   ],
+   "buses": [
+    [
+     "connector10",
+     "connector30"
+    ]
+   ],
+   "dip14": 6,
+   "id": "U4",
+   "bb": {
+    "x": 368,
+    "y": 630,
+    "r": 0
+   },
+   "pcb": {
+    "x": 368,
+    "y": 630,
+    "r": 0
+   },
+   "sch": {
+    "x": 368,
+    "y": 630,
+    "r": 0
+   }
+  },
+  {
+   "type": "custom",
+   "name": "ATmega328P",
+   "pins": [
+    "PC6/RESET",
+    "PD0/RX",
+    "PD1/TX",
+    "PD2/INT0",
+    "PD3/INT1",
+    "PD4/T0",
+    "VCC",
+    "GND",
+    "PB6/XTAL1",
+    "PB7/XTAL2",
+    "PD5/T1",
+    "PD6/AIN0",
+    "PD7/AIN1",
+    "PB0/ICP1",
+    "PB1/OC1A",
+    "PB2/SS",
+    "PB3/MOSI",
+    "PB4/MISO",
+    "PB5/SCK",
+    "AVCC",
+    "AREF",
+    "GND",
+    "PC0/ADC0",
+    "PC1/ADC1",
+    "PC2/ADC2",
+    "PC3/ADC3",
+    "PC4/SDA",
+    "PC5/SCL"
+   ],
+   "value": 0,
+   "color": "#e84844",
+   "mcu14": "AVR",
+   "package14": "DIP-28",
+   "logic14": 5,
+   "moduleId": "tg14-atmega328p",
+   "connectorIds": [
+    "connector0",
+    "connector1",
+    "connector2",
+    "connector3",
+    "connector4",
+    "connector5",
+    "connector6",
+    "connector7",
+    "connector8",
+    "connector9",
+    "connector10",
+    "connector11",
+    "connector12",
+    "connector13",
+    "connector14",
+    "connector15",
+    "connector16",
+    "connector17",
+    "connector18",
+    "connector19",
+    "connector20",
+    "connector21",
+    "connector22",
+    "connector23",
+    "connector24",
+    "connector25",
+    "connector26",
+    "connector27"
+   ],
+   "buses": [
+    [
+     "connector7",
+     "connector21"
+    ]
+   ],
+   "dip14": 3,
+   "id": "U5",
+   "bb": {
+    "x": 936,
+    "y": 638,
+    "r": 0
+   },
+   "pcb": {
+    "x": 936,
+    "y": 638,
+    "r": 0
+   },
+   "sch": {
+    "x": 936,
+    "y": 638,
+    "r": 0
+   }
+  },
+  {
+   "type": "custom",
+   "name": "ATtiny2313A",
+   "pins": [
+    "PA2/RESET",
+    "PD0/RXD",
+    "PD1/TXD",
+    "PA1/XTAL2",
+    "PA0/XTAL1",
+    "PD2/INT0",
+    "PD3/INT1",
+    "PD4/T0",
+    "PD5/OC0B",
+    "GND",
+    "PD6/ICP",
+    "PB0/AIN0",
+    "PB1/AIN1",
+    "PB2/OC0A",
+    "PB3/OC1A",
+    "PB4/OC1B",
+    "PB5/MOSI",
+    "PB6/MISO",
+    "PB7/SCK",
+    "VCC"
+   ],
+   "value": 0,
+   "color": "#e84844",
+   "mcu14": "AVR",
+   "package14": "DIP-20",
+   "logic14": 5,
+   "moduleId": "tg14-attiny2313a",
+   "connectorIds": [
+    "connector0",
+    "connector1",
+    "connector2",
+    "connector3",
+    "connector4",
+    "connector5",
+    "connector6",
+    "connector7",
+    "connector8",
+    "connector9",
+    "connector10",
+    "connector11",
+    "connector12",
+    "connector13",
+    "connector14",
+    "connector15",
+    "connector16",
+    "connector17",
+    "connector18",
+    "connector19"
+   ],
+   "dip14": 3,
+   "id": "U6",
+   "bb": {
+    "x": 1584,
+    "y": 638,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1584,
+    "y": 638,
+    "r": 0
+   },
+   "sch": {
+    "x": 1584,
+    "y": 638,
+    "r": 0
+   }
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 220000,
+   "color": "#e84844",
+   "id": "RB2P",
+   "bb": {
+    "x": 1080,
+    "y": 710,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1080,
+    "y": 710,
+    "r": 0
+   },
+   "sch": {
+    "x": 1080,
+    "y": 710,
+    "r": 0
+   },
+   "span17": 5
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 220000,
+   "color": "#e84844",
+   "id": "RB2A",
+   "bb": {
+    "x": 192,
+    "y": 710,
+    "r": 0
+   },
+   "pcb": {
+    "x": 192,
+    "y": 710,
+    "r": 0
+   },
+   "sch": {
+    "x": 192,
+    "y": 710,
+    "r": 0
+   },
+   "span17": 3
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 220000,
+   "color": "#e84844",
+   "id": "RB2T",
+   "bb": {
+    "x": 1720,
+    "y": 550,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1720,
+    "y": 550,
+    "r": 0
+   },
+   "sch": {
+    "x": 1720,
+    "y": 550,
+    "r": 0
+   },
+   "span17": 10
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 2200,
+   "color": "#e84844",
+   "id": "RF2",
+   "bb": {
+    "x": 1688,
+    "y": 566,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1688,
+    "y": 566,
+    "r": 0
+   },
+   "sch": {
+    "x": 1688,
+    "y": 566,
+    "r": 0
+   }
+  },
+  {
+   "type": "capacitor",
+   "name": "电容",
+   "pins": [
+    "+",
+    "−"
+   ],
+   "value": 4.7e-09,
+   "color": "#e84844",
+   "id": "CF2",
+   "bb": {
+    "x": 1752,
+    "y": 598,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1752,
+    "y": 598,
+    "r": 0
+   },
+   "sch": {
+    "x": 1752,
+    "y": 598,
+    "r": 0
+   }
+  },
+  {
+   "type": "resistor",
+   "name": "电阻",
+   "pins": [
+    "1",
+    "2"
+   ],
+   "value": 470,
+   "color": "#e84844",
+   "id": "RL2",
+   "bb": {
+    "x": 1720,
+    "y": 694,
+    "r": 0
+   },
+   "sch": {
+    "x": 1720,
+    "y": 694,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1720,
+    "y": 694,
+    "r": 0
+   }
+  },
+  {
+   "type": "led",
+   "name": "发光二极管",
+   "pins": [
+    "A 正极",
+    "K 负极"
+   ],
+   "value": 1.9,
+   "color": "#29c989",
+   "id": "D2",
+   "bb": {
+    "x": 1784,
+    "y": 726,
+    "r": 0
+   },
+   "sch": {
+    "x": 1784,
+    "y": 726,
+    "r": 0
+   },
+   "pcb": {
+    "x": 1784,
+    "y": 726,
+    "r": 0
+   }
+  }
+ ],
+ "wires": [
+  {
+   "id": "W1",
+   "a": "V1:0",
+   "b": "P0:0",
+   "bb": [
+    {
+     "x": 37,
+     "y": 92
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W2",
+   "a": "S0:0",
+   "b": "P1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W3",
+   "a": "S0:0",
+   "b": "B0:0",
+   "bb": [
+    {
+     "x": 651,
+     "y": 92
+    },
+    {
+     "x": 651,
+     "y": 364
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W4",
+   "a": "S1:0",
+   "b": "P2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W5",
+   "a": "S1:0",
+   "b": "B1:0",
+   "bb": [
+    {
+     "x": 1251,
+     "y": 92
+    },
+    {
+     "x": 1251,
+     "y": 364
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W6",
+   "a": "S2:0",
+   "b": "B2:0",
+   "bb": [
+    {
+     "x": 1851,
+     "y": 92
+    },
+    {
+     "x": 1851,
+     "y": 364
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W7",
+   "a": "V1:1",
+   "b": "N0:0",
+   "bb": [
+    {
+     "x": 80,
+     "y": 108
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W8",
+   "a": "T0:0",
+   "b": "N1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W9",
+   "a": "T0:0",
+   "b": "G0:0",
+   "bb": [
+    {
+     "x": 662,
+     "y": 108
+    },
+    {
+     "x": 662,
+     "y": 380
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W10",
+   "a": "T1:0",
+   "b": "N2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W11",
+   "a": "T1:0",
+   "b": "G1:0",
+   "bb": [
+    {
+     "x": 1262,
+     "y": 108
+    },
+    {
+     "x": 1262,
+     "y": 380
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W12",
+   "a": "T2:0",
+   "b": "G2:0",
+   "bb": [
+    {
+     "x": 1862,
+     "y": 108
+    },
+    {
+     "x": 1862,
+     "y": 380
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W13",
+   "a": "U1:39",
+   "b": "P0:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W14",
+   "a": "U1:19",
+   "b": "G0:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W15",
+   "a": "U3:13",
+   "b": "P1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W16",
+   "a": "U3:3",
+   "b": "B1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W17",
+   "a": "U3:4",
+   "b": "G1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W18",
+   "a": "U2:7",
+   "b": "P2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W19",
+   "a": "U2:3",
+   "b": "G2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W20",
+   "a": "U1:0",
+   "b": "U3:6",
+   "bb": [
+    {
+     "x": 216,
+     "y": 337
+    },
+    {
+     "x": 992,
+     "y": 337
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#007ea5"
+  },
+  {
+   "id": "W21",
+   "a": "U3:5",
+   "b": "U2:5",
+   "bb": [
+    {
+     "x": 976,
+     "y": 132
+    },
+    {
+     "x": 1624,
+     "y": 132
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d88818"
+  },
+  {
+   "id": "W22",
+   "a": "RB1P:1",
+   "b": "G1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W23",
+   "a": "RB1A:0",
+   "b": "G0:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W24",
+   "a": "RB1T:0",
+   "b": "N2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W25",
+   "a": "RL1:0",
+   "b": "RF1:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#018965"
+  },
+  {
+   "id": "W26",
+   "a": "CF1:1",
+   "b": "N2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W27",
+   "a": "D1:1",
+   "b": "G2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W28",
+   "a": "V1:0",
+   "b": "P3:0",
+   "bb": [
+    {
+     "x": 37,
+     "y": 494
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W29",
+   "a": "S3:0",
+   "b": "P4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W30",
+   "a": "S3:0",
+   "b": "B3:0",
+   "bb": [
+    {
+     "x": 651,
+     "y": 494
+    },
+    {
+     "x": 651,
+     "y": 766
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W31",
+   "a": "S4:0",
+   "b": "P5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W32",
+   "a": "S4:0",
+   "b": "B4:0",
+   "bb": [
+    {
+     "x": 1251,
+     "y": 494
+    },
+    {
+     "x": 1251,
+     "y": 766
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W33",
+   "a": "S5:0",
+   "b": "B5:0",
+   "bb": [
+    {
+     "x": 1851,
+     "y": 494
+    },
+    {
+     "x": 1851,
+     "y": 766
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W34",
+   "a": "V1:1",
+   "b": "N3:0",
+   "bb": [
+    {
+     "x": 80,
+     "y": 510
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W35",
+   "a": "T3:0",
+   "b": "N4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W36",
+   "a": "T3:0",
+   "b": "G3:0",
+   "bb": [
+    {
+     "x": 662,
+     "y": 510
+    },
+    {
+     "x": 662,
+     "y": 782
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W37",
+   "a": "T4:0",
+   "b": "N5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W38",
+   "a": "T4:0",
+   "b": "G4:0",
+   "bb": [
+    {
+     "x": 1262,
+     "y": 510
+    },
+    {
+     "x": 1262,
+     "y": 782
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W39",
+   "a": "T5:0",
+   "b": "G5:0",
+   "bb": [
+    {
+     "x": 1862,
+     "y": 510
+    },
+    {
+     "x": 1862,
+     "y": 782
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W40",
+   "a": "U4:9",
+   "b": "B3:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W41",
+   "a": "U4:10",
+   "b": "G3:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W42",
+   "a": "U4:29",
+   "b": "P3:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W43",
+   "a": "U4:30",
+   "b": "N3:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W44",
+   "a": "U5:6",
+   "b": "B4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W45",
+   "a": "U5:7",
+   "b": "G4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W46",
+   "a": "U5:19",
+   "b": "P4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W47",
+   "a": "U5:21",
+   "b": "N4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W48",
+   "a": "U6:19",
+   "b": "P5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d7403b"
+  },
+  {
+   "id": "W49",
+   "a": "U6:9",
+   "b": "G5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W50",
+   "a": "U4:0",
+   "b": "U5:14",
+   "bb": [
+    {
+     "x": 216,
+     "y": 739
+    },
+    {
+     "x": 1040,
+     "y": 739
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#7557bc"
+  },
+  {
+   "id": "W51",
+   "a": "U5:13",
+   "b": "U6:12",
+   "bb": [
+    {
+     "x": 1040,
+     "y": 534
+    },
+    {
+     "x": 1624,
+     "y": 534
+    }
+   ],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#d88818"
+  },
+  {
+   "id": "W52",
+   "a": "RB2P:1",
+   "b": "G4:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W53",
+   "a": "RB2A:0",
+   "b": "G3:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W54",
+   "a": "RB2T:1",
+   "b": "N5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W55",
+   "a": "RL2:0",
+   "b": "RF2:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#018965"
+  },
+  {
+   "id": "W56",
+   "a": "CF2:1",
+   "b": "N5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  },
+  {
+   "id": "W57",
+   "a": "D2:1",
+   "b": "G5:0",
+   "bb": [],
+   "pcb": [],
+   "sch": [],
+   "layer": 0,
+   "color": "#263649"
+  }
+ ],
+ "board": {
+  "x": 0,
+  "y": 0,
+  "w": 2040,
+  "h": 1000
+ },
+ "breadboard": true,
+ "code": "// 两路独立时钟与转发固件。MCU 运行参数在 lab32 中。",
+ "benches14": [
+  {
+   "x": 0,
+   "y": 0,
+   "kind": "half",
+   "cuts": []
+  },
+  {
+   "x": 600,
+   "y": 0,
+   "kind": "half",
+   "cuts": []
+  },
+  {
+   "x": 1200,
+   "y": 0,
+   "kind": "half",
+   "cuts": []
+  },
+  {
+   "x": 0,
+   "y": 402,
+   "kind": "half",
+   "cuts": []
+  },
+  {
+   "x": 600,
+   "y": 402,
+   "kind": "half",
+   "cuts": []
+  },
+  {
+   "x": 1200,
+   "y": 402,
+   "kind": "half",
+   "cuts": []
+  }
+ ],
+ "lab32": {
+  "devices": [
+   {
+    "id": "U1",
+    "mode": "clock"
+   },
+   {
+    "id": "U2",
+    "mode": "relay"
+   },
+   {
+    "id": "U3",
+    "mode": "relay"
+   },
+   {
+    "id": "U4",
+    "mode": "clock"
+   },
+   {
+    "id": "U5",
+    "mode": "relay"
+   },
+   {
+    "id": "U6",
+    "mode": "relay"
+   }
+  ],
+  "hz": 1000000,
+  "ticks": 512,
+  "reference": "V1:1",
+  "probes": [
+   "U1:0",
+   "U3:5",
+   "U2:4",
+   "CF1:0",
+   "U4:0",
+   "U5:13",
+   "U6:11",
+   "CF2:0"
+  ]
+ }
+}

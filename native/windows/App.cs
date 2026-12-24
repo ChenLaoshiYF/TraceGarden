@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.31.1.0")]
-[assembly: AssemblyFileVersion("0.31.1.0")]
+[assembly: AssemblyVersion("0.32.2.0")]
+[assembly: AssemblyFileVersion("0.32.2.0")]
 
 namespace TraceGarden {
     static class Program {
@@ -45,7 +45,7 @@ namespace TraceGarden {
         }
     }
 
-    sealed class Editor : Form {
+    sealed partial class Editor : Form {
         const string Origin="https://tracegarden.invalid/editor";
         readonly WebView2 view=new WebView2();
         readonly string testFolder;
@@ -176,6 +176,7 @@ namespace TraceGarden {
                 core.NavigationCompleted+=async(sender,e)=>{
                     if(ready && !e.IsSuccess)return; // a link blocked by NavigationStarting
                     if(!e.IsSuccess || core.Source!=Origin) {Fail("内置编辑器加载失败。"+e.WebErrorStatus);return;}
+                    if(!ready&&testFolder==null&&Environment.GetEnvironmentVariable("TRACEGARDEN_DISABLE_MCP")!="1")Listen();
                     ready=true;
                     if (testFolder!=null) await Verify();
                     else if (files.HasStartupFile) SendMenu("runAction","open");

@@ -34,7 +34,7 @@ const PrintScan=(()=>{
     images.push(a)
     if(images.length===4)break
    }
-   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Vector18.capture(page,content,ops,pdf.OPS)}
+   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Glyph32.recover(Vector18.capture(page,content,ops,pdf.OPS))}
   }finally{await task.destroy()}
  }
  function assignments(text){
@@ -226,7 +226,7 @@ const PrintScan=(()=>{
  async function open(file,num){
   const {c,text,pages,full,vector,a,raster,selected,figures}=num?await analyze(file,num):await locate(file)
   num=num||selected
-  const options={text,num,pages,figures,go:n=>open(file,n).catch(failure)}
+  const options={text,num,pages,figures,sheets:()=>Sheets32.open(file,()=>open(file,num)),go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
   review17(c,{...options,full:c!==full?()=>review17(full,options):null})

@@ -1,0 +1,107 @@
+'use strict'
+// Standalone stdio service shipped with the MSI. No TCP server or shell commands.
+const fs=require('node:fs'),path=require('node:path'),net=require('node:net')
+const pipe='\\\\.\\pipe\\',str={type:'string'},num={type:'number'},pid={type:'integer',minimum:1},rev={...str,description:'Revision returned by tg_state. Required for edits.'}
+const point={...str,description:'part ID:zero-based pin index, e.g. R1:0'}
+const fields={op:{enum:['set','move','wire','remove','add','rename']},id:str,a:point,b:point,kind:str,value:num,x:num,y:num,view:{enum:['bb','sch','pcb']},name:str}
+const list=(items,maxItems=64)=>({type:'array',items,maxItems,minItems:1})
+const defs=[]
+function tool(name,description,props={},required=[],write=false){
+ defs.push({name:'tg_'+name,description,inputSchema:{type:'object',additionalProperties:false,properties:{pid,...props},required},
+ annotations:{readOnlyHint:!write,destructiveHint:write,openWorldHint:false}})
+}
+tool('windows','列出本机可连接的 TraceGarden 窗口进程号')
+tool('start','启动已安装的 Windows 编辑器，若已运行则返回窗口列表',{},[],true)
+tool('state','读取当前工程、视图、修订号和电路摘要。多窗口请传 pid')
+tool('project','读取当前可编辑工程 JSON，包括所有引脚、坐标、布线')
+tool('open','打开本地绝对路径 .tgarden 工程，保留撤销历史',{rev,file:str},['rev','file'],true)
+tool('example','打开内置六板六型号 MCU 实验，保留撤销历史',{rev},['rev'],true)
+tool('edit','一次提交 1–64 项编辑。set 改值、move 移动、add 添加、wire 接线、remove 删除、rename 改名。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
+tool('history','撤销或重做一次操作',{rev,action:{enum:['undo','redo']}},['rev','action'],true)
+tool('view','切换视图并适应画布，或打开仪表、关闭仪表、显示多板实时采样面板',{view:{enum:['bb','sch','pcb','code','rack','close','scope']}},['view'],true)
+tool('inspect','检查实际插孔占用、未建模设备、引脚网络及电气问题')
+tool('dc','计算当前工程直流工作点。usb 启用明确标注的 Uno 电源假设，outputs 可指定数字口状态，如 {"Arduino1:D13":1}',{usb:{type:'boolean'},outputs:{type:'object',additionalProperties:{enum:[0,1]}}})
+tool('run','同步运行 MCU 和模拟电路，返回各通道采样及统计。省略设置使用工程内的实验配置',{devices:list({type:'object',properties:{id:str,mode:{enum:['clock','relay']}},required:['id','mode']},16),probes:list(point,12),reference:point,ticks:{type:'integer',minimum:8,maximum:4096},hz:num})
+tool('pdf','本地 PDF 芯片、脚号、跨页网络检查，不改变当前工程',{file:str},['file'])
+tool('replug','把导线一端移到另一个空孔，跨铜条时重接电气网络。孔号用 tg_bom 核对。',{rev,id:str,end:{enum:['a','b']},hole:str},['rev','id','end','hole'],true)
+tool('new','新建空白工程，旧工程可撤销恢复',{rev,name:str,breadboard:{type:'boolean'}},['rev','name'],true)
+tool('route','执行 PCB 双层布线并返回未布线清单，保留撤销历史',{rev},['rev'],true)
+tool('bom','读取当前电路物料清单和面包板逐线落孔表')
+tool('export','输出工程文件到指定的本机导出目录，不覆盖文件。fab 仅为预览，执行与界面一致的制板检查。',{rev,name:str,format:{enum:['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb']}},['rev','name','format'],true)
+tool('save','另存工程到配置的本机导出目录，禁止覆盖已有文件',{name:str,rev},['name','rev'],true)
+const windows=()=>fs.readdirSync(pipe).filter(x=>/^TraceGarden32-\d+$/.test(x)).map(x=>Number(x.split('-')[1]))
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+async function request(id,payload){
+ const bytes=Buffer.from(JSON.stringify(payload))
+ if(bytes.length>16*1024*1024)throw Error('请求超过 16 MiB')
+ for(let i=0;i<30;i++){
+  try{return await new Promise((resolve,reject)=>{
+   let data='',sent=false
+   const s=net.createConnection(pipe+'TraceGarden32-'+id)
+   s.setTimeout(32000,()=>s.destroy(Error('等待超时，请先查询当前状态')))
+   s.setEncoding('utf8')
+   s.on('connect',()=>{sent=true;const size=Buffer.alloc(4);size.writeUInt32LE(bytes.length);s.write(Buffer.concat([size,bytes]))})
+   s.on('data',x=>{data+=x;if(data.length>24000000)s.destroy(Error('结果过大'))
+    else if(data.endsWith('\n')){s.destroy();try{const r=JSON.parse(data);if(r.error)throw Error(r.error);resolve(r)}catch(e){reject(e)}}})
+   s.on('error',e=>{if(!sent&&['ENOENT','EBUSY','EPIPE'].includes(e.code))e.retry=true;reject(e)})
+   s.on('close',()=>{if(!data.endsWith('\n'))reject(Error('连接关闭，请核对窗口及工程状态'))})
+  })}catch(e){if(!e.retry)throw e;await wait(80)}
+ }
+ throw Error('无法连接编辑器')
+}
+async function call(name,a={}){
+ const d=defs.find(t=>t.name===name)
+ if(!d||!a||typeof a!=='object'||Object.keys(a).some(k=>!Object.hasOwn(d.inputSchema.properties,k))||d.inputSchema.required.some(k=>!Object.hasOwn(a,k)))throw Error('工具或参数无效')
+ let ids=windows()
+ if(!ids.length||a.pid&&!ids.includes(a.pid)){
+  for(let j=0;j<8;j++){await wait(35);ids=windows();if(a.pid?ids.includes(a.pid):ids.length)break}
+ }
+ if(name==='tg_windows')return {windows:ids}
+ if(name==='tg_start'){
+  if(ids.length)return {windows:ids}
+  const exe=path.join(process.env.LOCALAPPDATA,'Programs','TraceGarden','TraceGarden.exe')
+  if(!fs.existsSync(exe))throw Error('请先安装 TraceGarden')
+  const child=require('node:child_process').spawn(exe,[],{detached:true,stdio:'ignore'})
+  child.on('error',()=>{});child.unref()
+  for(let i=0;i<120;i++){await wait(125);if(windows().includes(child.pid))return {windows:[child.pid]}}
+  throw Error('启动未完成')
+ }
+ const id=a.pid??(ids.length===1?ids[0]:null)
+ if(!ids.includes(id))throw Error('请启动或指定窗口 pid。当前 '+ids.join(','))
+ const args={...a}
+ if(name==='tg_open'||name==='tg_pdf'){
+  const pdf=name==='tg_pdf'
+  if(typeof a.file!=='string'||!(/^[a-z]:[\\/]/i.test(a.file))||a.file.slice(2).includes(':')||path.extname(a.file).toLowerCase()!==(pdf?'.pdf':'.tgarden'))throw Error('需要本机指定格式的绝对路径')
+  const stat=fs.lstatSync(a.file)
+  if(!stat.isFile()||stat.size>(pdf?11700000:4000000))throw Error('文件过大或不是普通文件')
+  args.data=fs.readFileSync(a.file,pdf?'base64':'utf8');delete args.file
+ }
+ const result=await request(id,{name,args})
+ if(name==='tg_save'||name==='tg_export'){
+  if(!/^[\p{L}\p{N}_-][\p{L}\p{N}_ -]{0,79}$/u.test(a.name)||/^(con|prn|aux|nul|com\d|lpt\d)\s*$/i.test(a.name))throw Error('请使用普通文件名，不带扩展名')
+  const dir=process.env.TRACEGARDEN_EXPORT_DIR||path.join(require('node:os').homedir(),'Documents','TraceGarden')
+  fs.mkdirSync(dir,{recursive:true})
+  const ext=name==='tg_save'?'.tgarden':({csv:'.csv',cir:'.cir',net:'.json',fzz:'.fzz',fab:'-PREVIEW.zip',kicad_sch:'.kicad_sch',kicad_pcb:'.kicad_pcb'})[a.format]
+  if(!ext)throw Error('格式无效')
+  const file=path.join(dir,a.name+ext)
+  fs.writeFileSync(file,name==='tg_save'?JSON.stringify(result.project,null,2):Buffer.from(result.data,'base64'),{flag:'wx'})
+  return {pid:id,file,rev:result.rev}
+ }
+ return {pid:id,...result}
+}
+async function answer(line){
+ let msg
+ try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
+ if(!msg||!Object.hasOwn(msg,'id'))return
+ const reply={jsonrpc:'2.0',id:msg.id}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.32.2'}}
+ else if(msg.method==='ping')reply.result={}
+ else if(msg.method==='tools/list')reply.result={tools:defs}
+ else if(msg.method==='tools/call'){
+  try{reply.result={content:[{type:'text',text:JSON.stringify(await call(msg.params.name,msg.params.arguments))}]}}
+  catch(e){reply.result={isError:true,content:[{type:'text',text:e.message}]}}
+ }else reply.error={code:-32601,message:'Unknown method'}
+ return reply
+}
+if(require.main===module)(async()=>{for await(const line of require('node:readline').createInterface({input:process.stdin})){const r=await answer(line);if(r)console.log(JSON.stringify(r))}})()
+else module.exports={call,answer,defs}

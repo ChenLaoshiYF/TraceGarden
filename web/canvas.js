@@ -52,8 +52,8 @@ function bounds(v){
 }
 function fit(){
  const {l,t,w,h}=bounds(activeView());
- scale=Math.max(.001,Math.min(2.5,(stage.clientWidth-30)/w,Math.max(110,stage.clientHeight-142)/h));
- cx=l+w/2;cy=t+h/2-9/scale;hasFit=true
+ scale=Math.max(.001,Math.min(2.5,(stage.clientWidth-30)/w,Math.max(110,stage.clientHeight-142-($('#scope32')?.offsetHeight||0))/h));
+ cx=l+w/2;cy=t+h/2+((($('#scope32')?.offsetHeight||0)/2)-9)/scale;hasFit=true
 }
 function clientPt(e){
  let a=canvas.getBoundingClientRect();
@@ -315,7 +315,7 @@ function renderScene(v,clean=false){
    return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'
   }
   return paintPart(p,v,clean)
- }).join('')+(clean?'':Review.render(v))
+ }).join('')+(clean?'':Review.render(v)+(v==='bb'?Replug32.handles():''))
 }
 function draw(){
  Studio.ticks()

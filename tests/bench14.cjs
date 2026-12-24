@@ -103,7 +103,7 @@ const assert=require('node:assert/strict')
    replace(blank());runAction('mcu14')
    return seen.size
   })
-  assert.equal(total,23)
+  assert.equal(total,24)
   await page.fill('#filterM14','SDA')
   assert.match(await page.textContent('#mcuList14'),/PIC16F877A/)
   await page.fill('#filterM14','MSP430G2553')

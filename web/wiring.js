@@ -217,6 +217,6 @@ const Wiring=(()=>{
  document.addEventListener('change',e=>{if(e.target.id==='wireMode'){
   modes[view]=e.target.value;storeLocal('routing',modes);canvas.focus({preventScroll:true});pending()
  }})
- return {down,move,up,reset,preview,flipSide,back,routeLabel,nearestWire,segment,shift,legs,
+ return {anchor,down,move,up,reset,preview,flipSide,back,routeLabel,nearestWire,segment,shift,legs,
   toggle:()=>{repeat=!repeat;refresh();show(repeat?'连续接线已开启 · Esc 结束':'单次接线')}}
 })()

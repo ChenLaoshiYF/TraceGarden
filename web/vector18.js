@@ -4,7 +4,7 @@ const Vector18=(()=>{
  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
  function capture(page,content,ops,O){
   const view=page.getViewport({scale:1}),stack=[],paths=[],words=[]
-  let m=view.transform,dashed=false
+  let m=view.transform,dashed=false,ink=""
   function transform(a){
    const [x,y,u,v,p,q]=m
    return [x*a[0]+u*a[1],y*a[0]+v*a[1],x*a[2]+u*a[3],y*a[2]+v*a[3],x*a[4]+u*a[5]+p,y*a[4]+v*a[5]+q]
@@ -16,11 +16,12 @@ const Vector18=(()=>{
   }
   for(let i=0;i<ops.fnArray.length;i++){
    const code=ops.fnArray[i],args=ops.argsArray[i]
-   if(code===O.save||code===O.paintFormXObjectBegin){stack.push([m,dashed]);if(code===O.paintFormXObjectBegin&&args[0])m=transform(args[0])}
-   else if(code===O.restore||code===O.paintFormXObjectEnd){[m,dashed]=stack.pop()||[view.transform,false]}
+   if(code===O.save||code===O.paintFormXObjectBegin){stack.push([m,dashed,ink]);if(code===O.paintFormXObjectBegin&&args[0])m=transform(args[0])}
+   else if(code===O.restore||code===O.paintFormXObjectEnd){[m,dashed,ink]=stack.pop()||[view.transform,false,""]}
+   else if(code===O.setStrokeRGBColor)ink=String(args[0])
    else if(code===O.setDash)dashed=!!args[0]?.length
    else if(code===O.transform)m=transform(args)
-   else if(code===O.constructPath&&paths.length<12000){
+   else if(code===O.constructPath&&paths.length<(words.length?12000:46000)){
     const data=args[1]?.[0]
     if(!data?.length||data.length>2400||args[0]===O.endPath)continue
     let j=0,from,start
@@ -39,7 +40,7 @@ const Vector18=(()=>{
      if(dist(from,to)>.01)(k===2||k===3?curves:lines).push([from,to])
      from=to
     }
-    if(lines.length||curves.length)paths.push({lines,curves,dashed,fill:args[0]!==O.stroke&&args[0]!==O.closeStroke})
+    if(lines.length||curves.length)paths.push({lines,curves,dashed,ink,fill:args[0]!==O.stroke&&args[0]!==O.closeStroke})
    }
   }
   return {words,paths,width:view.width,height:view.height}

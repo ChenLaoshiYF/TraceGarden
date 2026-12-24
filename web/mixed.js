@@ -259,7 +259,7 @@ const Mixed=(()=>{
    tick++
    const outputs=drivers.map(d=>{
     const a=d.id+':'+d.pin,b=d.id+':'+d.ref,voltage=diff(a,b)
-    return {...d,a,b,voltage,current:(d.volts-voltage)/d.ohms,conflict:drivers.some(t=>t!==d&&t.volts!==d.volts&&net(t.id+':'+t.pin)===net(a)&&net(t.id+':'+t.ref)===net(b))}
+    return {...d,a,b,voltage,current:(d.volts-voltage)/d.ohms,conflict:!d.pullup&&drivers.some(t=>!t.pullup&&t!==d&&t.volts!==d.volts&&net(t.id+':'+t.pin)===net(a)&&net(t.id+':'+t.ref)===net(b))}
    })
    return {diff,outputs,result:{...topology,ok:true,readings,nets:topology.nets.map(n=>({...n,voltage:at(n.id)}))}}
   }

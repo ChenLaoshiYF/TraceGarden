@@ -1,0 +1,168 @@
+// Package evidence and net continuity from vector drawings, independent of a page's layout.
+const Sheets32=(()=>{
+ const names=/^(?:ATMEGA\d+[A-Z0-9()/-]*|328P|AT90\w+|ATTINY\w+|FT23\w+|RP2040|STM32[A-Z0-9-]+|(?:NINA|NORA)-[A-Z0-9-]+|ATSAM[A-Z0-9-]+|R7FA[A-Z0-9#-]+|ESP32[A-Z0-9-]*|NRF52\w+|PIC(?:16|18)\w+)$/i
+ const ref=/^(?:U|IC)\d+[A-Z]?$/
+ const symbols=/^(?:(?:[A-Z0-9]+_)*(?:TXD?|RXD?|SDA|SCL|MOSI|MISO|SCK|SCLK|SWDIO|SWCLK|RESETN?|VBUS|VUSB|USB_D[PM+-]|D[+-]|BOOT\d|GPIO\d{1,2}|P[A-K]\d{1,2}|D\d{1,2}|A\d{1,2})(?:_[A-Z0-9]+)*|[A-Z]\w+_(?:IN|OUT|INT|EN|CS|CLK|DATA|N|P|RX|TX|\d+))$/
+ const range=(n,m)=>Array.from({length:m-n+1},(_,i)=>'GPIO'+(n+i))
+ function packagePins(model){
+  if(/^ATMEGA328P-P[U]?$/i.test(model))return Controllers.library.find(p=>p.name==='ATmega328P').pins.slice()
+  if(/^ATMEGA32U4(?:-|$)/i.test(model))return 'PE6 UVCC D- D+ UGND UCAP VBUS PB0 PB1 PB2 PB3 PB7 RESET VCC GND XTAL2 XTAL1 PD0 PD1 PD2 PD3 PD5 GND AVCC PD4 PD6 PD7 PB4 PB5 PB6 PC6 PC7 PE2 VCC GND PF7 PF6 PF5 PF4 PF1 PF0 AREF GND AVCC'.split(' ')
+  if(model==='RP2040')return ['IOVDD',...range(0,7),'IOVDD',...range(8,15),'TESTEN','XIN','XOUT','IOVDD','DVDD','SWCLK','SWDIO','RUN',...range(16,21),'IOVDD',...range(22,29),'IOVDD','ADC_AVDD','VREG_VIN','VREG_VOUT','USB_DM','USB_DP','USB_VDD','IOVDD','DVDD','QSPI_SD3','QSPI_SCLK','QSPI_SD0','QSPI_SD2','QSPI_SD1','QSPI_SS_N','GND']
+  return []
+ }
+ const nearest=(xs,fn,limit=Infinity)=>{let best=null;for(const x of xs){const d=fn(x);if(d<limit){best=x;limit=d}}return best}
+ function scan(v,page){
+  const words=v.words.filter(w=>w.s.length<100&&!/^(?:PI[A-Z]+\d+0|CO[A-Z]+\d|NL[A-Z])/.test(w.s)).slice(0,8000)
+  const models=words.filter(w=>names.test(w.s))
+  const boxes=[],wires=[],strokes=[]
+  for(const p of v.paths){
+   if(!p.lines.length||p.lines.length>12)continue
+   const pts=p.lines.flat(),xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1])
+   const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys)
+   if(p.lines.length>=4&&r-l>=32&&b-t>=38&&r-l<v.width*.55&&b-t<v.height*.8)boxes.push({l,r,t,b})
+   for(const [[x,y],[X,Y]] of p.lines){
+    if(Math.abs(x-X)>.14&&Math.abs(y-Y)>.14||Math.hypot(x-X,y-Y)<1)continue
+    const line={x,y,X,Y,l:Math.min(x,X),r:Math.max(x,X),t:Math.min(y,Y),b:Math.max(y,Y)}
+    if(['#008000','#000080','#0dab76'].includes(p.ink))wires.push(line)
+    else if(['#800000','#c90d0c'].includes(p.ink))strokes.push(line)
+   }
+  }
+  // Some Eagle sheets use four individual border strokes.
+  const horiz=strokes.filter(s=>s.r-s.l>32&&s.r-s.l<v.width*.5).slice(0,450)
+  for(const a of horiz)for(const z of horiz)if(z.y>a.y+38&&z.y-a.y<v.height*.7&&Math.abs(z.l-a.l)+Math.abs(z.r-a.r)<.3&&[a.l,a.r].every(x=>strokes.some(s=>Math.abs(s.t-a.y)+Math.abs(s.b-z.y)+Math.abs(s.x-x)<.4)))boxes.push({l:a.l,r:a.r,t:a.y,b:z.y})
+  const dist=(x,y,b)=>Math.hypot(Math.max(b.l-x,0,x-b.r),Math.max(b.t-y,0,y-b.b))
+  const inner=(w,b)=>dist(w.x,w.y,b)<.05
+  const axes=words.filter(t=>/^(?:[1-9]\d{0,2}|[A-Z]\d{1,2})$/.test(t.s))
+  const devices=[]
+  for(const model of models.slice(0,60)){
+   const expected=packagePins(model.s.toUpperCase())
+   const b=nearest(boxes,x=>dist(model.x,model.y,x)+.002*(x.r-x.l+x.b-x.t)+(expected.length&&x.b-x.t<68?12:0),42)
+   const chip={page,model:model.s,source:model.stroke32?'轮廓':'文字',x:model.x,y:model.y,ref:'',pins:[],expected:expected.length,missing:[],conflicts:[]}
+   devices.push(chip)
+   if(!b){chip.missing=expected.map((_,i)=>i+1);continue}
+   const id=nearest(words.filter(w=>ref.test(w.s)),w=>dist(w.x,w.y,b)+Math.hypot(model.x-w.x,model.y-w.y)*.3,55)
+   chip.ref=id?.s||''
+   const labels=words.filter(t=>inner(t,b)&&!ref.test(t.s)&&!names.test(t.s)&&/[A-Za-z]/.test(t.s))
+   const used=new Set()
+   for(const number of axes){
+    if(inner(number,b)||dist(number.x,number.y,b)>14||!/^\d+$/.test(number.s)&&!/^STM32/.test(model.s))continue
+    const side=number.x<b.l?'L':number.x>b.r?'R':number.y<b.t?'T':'B'
+    const lr=side==='L'||side==='R'
+    const io=s=>s.toUpperCase().replace(/\([^()]*\)/g,'').match(/GPIO\d+|P[A-F]\d+/)?.[0]
+    const label=nearest(labels.filter(t=>!used.has(t)),t=>{
+     const delta=lr?t.y-number.y:t.x-number.x
+     const gap=lr?Math.abs(t.x-number.x):Math.abs(t.y-number.y)
+     if(gap>72||Math.abs(delta)>5.6)return Infinity
+     const pad=expected[+number.s-1]
+     const offset=3.5
+     const penalty=pad&&io(pad)&&io(t.s)&&io(pad)!==io(t.s)?3:0
+     return penalty+Math.abs(delta-offset)+.015*gap
+    },4.9)
+    if(!label)continue
+    const port=number.s
+    if(chip.pins.some(p=>p.pad===port))continue
+    const physical=expected[Number(port)-1]||''
+    if(expected.length&&!physical)continue
+    used.add(label)
+    const x=lr?(side==='L'?b.l:b.r):label.x,y=lr?label.y:(side==='T'?b.t:b.b)
+    const stub=nearest(strokes.filter(l=>lr?l.r-l.l>3&&l.r-l.l<24:l.b-l.t>3&&l.b-l.t<24),l=>Math.min(Math.hypot(l.x-x,l.y-y),Math.hypot(l.X-x,l.Y-y)),2)
+    const p={pad:port,label:label.s,physical,x:stub?(side==='L'?stub.l:side==='R'?stub.r:stub.x):x,y:stub?(side==='T'?stub.t:side==='B'?stub.b:stub.y):y,side}
+    if(io(physical)&&io(label.s)&&io(physical)!==io(label.s))chip.conflicts.push(port)
+    chip.pins.push(p)
+   }
+   chip.pins.sort((a,b)=>a.pad.localeCompare(b.pad,'en',{numeric:true}))
+   chip.missing=expected.flatMap((s,i)=>chip.pins.some(p=>p.pad===String(i+1))?[]:[i+1])
+  }
+  // Join endpoints and T taps. A crossing without an endpoint remains isolated.
+  const graph=wires.slice(0,3500),parent=graph.map((_,i)=>i)
+  function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+  for(let i=0;i<graph.length;i++)for(let j=0;j<i;j++){
+   const a=graph[i],b=graph[j]
+   if(a.l>b.r+.16||a.r<b.l-.16||a.t>b.b+.16||a.b<b.t-.16)continue
+   if(Math.min(dist(a.x,a.y,b),dist(a.X,a.Y,b),dist(b.x,b.y,a),dist(b.X,b.Y,a))<.16)parent[find(i)]=find(j)
+  }
+  const labels=[],byNet=new Map()
+  for(const w of words){
+   if(!symbols.test(w.s)||boxes.some(b=>inner(w,b)))continue
+   const line=nearest(graph,s=>Math.abs(s.y-s.Y)<.16&&w.x>=s.l-2&&w.x<=s.r+2?Math.abs(s.y-w.y-3.6):Infinity,2.2)
+   if(!line)continue
+   const net=find(graph.indexOf(line))
+   if(!byNet.has(net))byNet.set(net,new Set())
+   byNet.get(net).add(w.s)
+   labels.push({name:w.s,net,page,x:w.x,y:w.y})
+  }
+  for(const d of devices)for(const p of d.pins){
+   const w=nearest(graph,s=>{
+    const horizontal=['L','R'].includes(p.side)
+    const delta=horizontal?Math.abs(p.y-s.y):Math.abs(p.x-s.x)
+    if(delta>1.6||horizontal&&s.b-s.t>.16||!horizontal&&s.r-s.l>.16)return Infinity
+    return dist(p.x,p.y,s)
+   },8)
+   if(!w)continue
+   p.track=find(graph.indexOf(w))
+   const group=byNet.get(p.track)
+   if(group?.size===1)p.signal=[...group][0]
+  }
+  return {page,words:v.words.length,recovered:v.stroke32||0,devices,labels,limited:wires.length>graph.length}
+ }
+ function links(pages){
+  const groups=new Map()
+  for(const p of pages)for(const t of p.labels){
+   if(!groups.has(t.name))groups.set(t.name,[])
+   const a=groups.get(t.name)
+   if(!a.some(s=>s.page===t.page&&s.net===t.net))a.push(t)
+  }
+  return [...groups].filter(([,g])=>new Set(g.map(t=>t.page)).size>1).map(([name,ports])=>({name,ports,ambiguous:new Set(ports.map(t=>t.page)).size!==ports.length}))
+ }
+ async function read(file){
+  const pages=[]
+  let count=1
+  for(let i=1;i<=Math.min(12,count);i++){
+   const d=await PrintScan.extract(file,i)
+   count=d.pages
+   pages.push(scan(d.vector,i))
+  }
+  return {pages,count,links:links(pages),truncated:count>pages.length}
+ }
+ function projectFrom(report,merge=[]){
+  const q=blank('PDF · 芯片与跨页信号复核')
+  q.breadboard=false
+  const used=new Set(),pins=new Map()
+  for(const page of report.pages)for(const d of page.devices){
+   if(!d.pins.length||d.conflicts.length||q.parts.length>=80)continue
+   const list=packagePins(d.model.toUpperCase())
+   const mapping=list.length?list:d.pins.map(p=>p.pad+' '+p.label)
+   const t=template('custom',d.model+' · P'+page.page,mapping,0)
+   const k=q.parts.length
+   t.id='U'+(k+1)
+   const pt=pos(200+k%3*480,200+Math.floor(k/3)*900)
+   Object.assign(t,{bb:{...pt},sch:{...pt},pcb:{...pt},evidence32:d})
+   q.parts.push(t)
+   d.pins.forEach((pin,i)=>{
+    if(pin.track===undefined)return
+    const index=list.length?Number(pin.pad)-1:i
+    const group=merge.includes(pin.signal)&&report.links.some(t=>!t.ambiguous&&t.name===pin.signal)?'port:'+pin.signal:page.page+'/'+pin.track
+    const key=t.id+':'+index,a=pins.get(group)
+    if(!a)pins.set(group,key)
+    else if(a!==key&&!used.has(key)){
+     used.add(key)
+     q.wires.push({a,b:key,id:'W'+(q.wires.length+1),bb:[],pcb:[],sch:[],layer:0,unrouted:true,color:'#008b99'})
+    }
+   })
+  }
+  if(!q.parts.length)throw Error('未找到脚号可核对的器件')
+  return validate(q)
+ }
+ async function open(file,back){
+  const report=await read(file)
+  const devices=report.pages.flatMap(p=>p.devices)
+  modal('图纸检查　/　芯片、脚序与跨页信号','<section class="instrument" id="sheets32"><p>扫描 '+report.pages.length+' / '+report.count+' 页　·　轮廓恢复 '+report.pages.reduce((s,p)=>s+p.recovered,0)+' 个标注　·　'+devices.length+' 处型号。下列结果为部分电路，缺脚及未知封装需核对。</p>'+
+   devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+'　'+esc(d.model)+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
+   '<h3>跨页信号</h3><p>仅勾选原图中已确认共网的信号。多义端口保留隔离。地与电源不按名称跨页短接。</p>'+
+   report.links.map((g,i)=>'<label><input type="checkbox" value="'+i+'" '+(g.ambiguous?'disabled':'')+'> '+esc(g.name)+'　'+g.ports.map(p=>'P'+p.page).join(' / ')+'</label>').join('')+
+   '<p><button id="return32">返回原图</button> <button id="import32" class="primary">导入芯片与已核对网络</button></p></section>')
+  $('#return32').onclick=()=>back().catch(failure)
+  $('#import32').onclick=()=>{try{const selected=[...document.querySelectorAll('#sheets32 input:checked')].map(x=>report.links[+x.value].name);const q=projectFrom(report,selected);replace(q);$('#modal').close();changeView('sch');show('已导入部分网络，请核对缺失器件、引脚和未布线端子')}catch(e){show(e.message)}}
+ }
+ return {scan,packagePins,links,read,open,projectFrom}
+})()

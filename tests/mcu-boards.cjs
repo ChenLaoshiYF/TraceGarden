@@ -86,7 +86,7 @@ const assert=require('node:assert/strict')
    rows.push([entry.q.parts[0].name,entry.pin,entry.ground,result.open,result.closed,result.low,result.pins])
    if(process.env.TRACE_MCU_SHOT&&id==='tg14-atmega328p')await page.screenshot({path:process.env.TRACE_MCU_SHOT})
   }
-  assert.equal(rows.length,23)
+  assert.equal(rows.length,24)
   if(create)fs.writeFileSync(path.join(folder,'measurements.json'),JSON.stringify(rows,null,2)+'\n')
   const recorded=JSON.parse(fs.readFileSync(path.join(folder,'measurements.json'),'utf8'))
   assert.equal(recorded.length,rows.length)
@@ -94,7 +94,7 @@ const assert=require('node:assert/strict')
    assert.deepEqual(row.slice(0,3),rows[i].slice(0,3))
    for(let k=3;k<7;k++)assert.ok(Math.abs(row[k]-rows[i][k])<.000001)
   }
-  console.log('PASS',rows.length,'MCU example files: open, closed and low drive; 69 response checks')
+  console.log('PASS',rows.length,'MCU example files: open, closed and low drive; 72 response checks')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
