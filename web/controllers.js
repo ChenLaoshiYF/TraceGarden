@@ -40,10 +40,36 @@ const Controllers=(()=>{
   'GND TX/IO21 RX/IO20 GND IO9 IO8 GND IO7 IO6 IO5 IO4 GND IO18 IO19 GND')
  esp('ESP32-S3-DevKitC-1','Espressif',10,'3V3 3V3 RST IO4 IO5 IO6 IO7 IO15 IO16 IO17 IO18 IO8 IO3 IO46 IO9 IO10 IO11 IO12 IO13 IO14 5V GND',
   'GND TX/IO43 RX/IO44 IO1 IO2 IO42 IO41 IO40 IO39 IO38 IO37 IO36 IO35 IO0 IO45 IO48 IO47 IO21 IO20 IO19 GND GND')
+ // Nano V3.3 top view, USB on the left. The bottom row runs J2.15→1.
+ family('Arduino Nano V3.3','ATmega328P','DIP module',6,
+  'D13/SCK 3V3 AREF A0 A1 A2 A3 A4 A5 A6 A7 5V RESET GND VIN D1/TX D0/RX RESET GND D2 D3 D4 D5 D6 D7 D8 D9 D10 D11/MOSI D12/MISO',5)
+ const nano=library.pop()
+ nano.package14='Nano · 2 × 15'
+ nano.buses.push([nano.connectorIds[12],nano.connectorIds[17]])
+ const isNano=p=>p?.moduleId===nano.moduleId&&p.mcu14===nano.mcu14
+ function nanoArt(p,pts){
+  let out=rect(-136,-56,272,112,3,'#0b344e','stroke="#132c41" stroke-width="2"')+rect(-135,-55,270,109,2,'#126b91')
+  for(const s of [-1,1]){
+   for(let i=0;i<7;i++)out+=path('M'+(-48+i*16)+' '+s*43+'v'+(-s*14)+'l'+(i<3?9:-9)+' '+(-s*10),'#3383a1',1.2)
+   out+=rect(-121,s*48-6,242,12,1.3,'#113e56')
+  }
+  out+=available15('usbb')?material15('usbb',53,51,-116):rect(-140,-22,45,44,2,'url(#steel)')
+  out+='<g transform="rotate(45)">'+(available15('qfn')?material15('qfn',47,47):rect(-20,-20,40,40,1,'#222'))+'</g>'
+  out+=label(0,2,'328P',7,'#c4c9ce')+label(-63,23,'NANO',10,'#e5f3fa')
+  out+=rect(-77,-19,26,26,2,'url(#steel)')+dot(-64,-6,8,'#191c1c')
+  for(let i=0;i<4;i++){
+   out+=rect(43,i*12-21,12,6,1,'url(#steel)')+rect(46,i*12-21,6,6,1,'#e0c677')+label(67,i*12-16,['TX','RX','PWR','L'][i],6,'#eff5f8')
+  }
+  for(let i=0;i<6;i++)out+=dot(99+(i%2)*16,Math.floor(i/2)*16-16,5,'#c7a265')+dot(99+(i%2)*16,Math.floor(i/2)*16-16,3,'#1b242c')
+  pts.forEach(({x,y},i)=>{
+   out+=dot(x,y,4.8,'#c29a5a')+rect(x-2.6,y-2.6,5.2,5.2,.35,'url(#steel)')+label(x,y+(y>0?-10:15),p.pins[i].split('/')[0].replace('RESET','RST'),6.2,'#f2fbff')
+  })
+  return out
+ }
  const test=p=>p&&p.type==='custom'&&(p.mcu14||/arduino|atmega|attiny|esp32|esp8266|stm32|micro:bit|raspberry pi|teensy|msp430|pic16|pic18/i.test(p.name))
  function validatePart(p){
   if(p.mcu14===undefined&&p.dip14===undefined&&p.header14===undefined)return
-  const orig=library.find(x=>x.moduleId===p.moduleId)
+  const orig=isNano(p)?nano:library.find(x=>x.moduleId===p.moduleId)
   if(!orig||['mcu14','type','package14','header14','dip14','logic14','pins','buses','connectorIds'].some(k=>JSON.stringify(orig[k])!==JSON.stringify(p[k])))throw Error('控制器与标准引脚表不一致。')
  }
  function pins(p,v){
@@ -52,6 +78,7 @@ const Controllers=(()=>{
  }
  function art(p){
   const pts=pins(p,'bb'),w=p.pins.length*8,h=(p.header14||p.dip14)*8
+  if(isNano(p))return nanoArt(p,pts)
   const chip=!!p.dip14,ink=chip?'#d0d3d2':'#e1ede5'
   let out=rect(-w/2,chip?-h+7:-h-8,w,chip?2*h-14:2*h+16,chip?3:6,chip?'url(#carbon)':p.mcu14==='Espressif'?'#22313d':'#166346','stroke="#1a2427"')
   const housing='dip'+p.pins.length+'_'+p.dip14
@@ -88,11 +115,11 @@ const Controllers=(()=>{
   return '其他'
  }
  function catalogue(){
-  const records=[...library,...PARTS.filter(p=>p.group!=='obsolete'&&p.pins?.length>0&&test({...p,type:'custom'})&&!/add-on|shield|socket|protoboard|case|template/i.test(p.name))]
+  const records=[...library,nano,...PARTS.filter(p=>p.group!=='obsolete'&&p.pins?.length>0&&test({...p,type:'custom'})&&!/add-on|shield|socket|protoboard|case|template/i.test(p.name))]
   modal('控制器　/　单片机与开发板',`<div class="instrument" id="panel10"><div id="tool11"><div class="split10"><div id="left10">
   <label>型号、系列或引脚<input id="filterM14" placeholder="8051、ESP32、Pico、SDA…"></label>
   <label>系列<select id="arch14"><option value="">全部</option>${[...new Set(records.map(series))].map(s=>`<option>${s}</option>`).join('')}</select></label>
-  <select id="mcuList14" size="9"></select><p>双列芯片按封装顺序放置。开发板显示外接排针，不自动占用下方面包板孔位。需用跳线连接。</p>
+  <select id="mcuList14" size="9"></select><p>双列芯片按封装顺序放置。Nano V3.3 直接插中缝，其他开发板显示外接排针，不自动占用下方面包板孔位。需用跳线连接。</p>
   </div><div id="right10"><div id="part14"></div><div class="rows13" id="pins14"></div></div></div>
   <div class="bottom10"><span id="notice11" role="status"></span><button id="pinFile14">引脚表 CSV</button><button class="primary" id="placeM14">添加到工程</button></div></div></div>`)
   const list=$('#mcuList14'),field=$('#filterM14'),arch=$('#arch14'),place=$('#placeM14')
@@ -129,7 +156,7 @@ const Controllers=(()=>{
   }
   place.onclick=()=>{if(!choice)return;try{addPart(choice);$('#modal').close();changeView(view)}catch(e){$('#notice11').textContent=e.message}}
  }
- function port(p,i){return p.package14==='J1 / J3'?(i<p.pins.length/2?'J1.'+(i+1):'J3.'+(p.pins.length-i)):String(i+1)}
+ function port(p,i){return isNano(p)?(i<15?"J2."+(15-i):"J1."+(i-14)):p.package14==='J1 / J3'?(i<p.pins.length/2?'J1.'+(i+1):'J3.'+(p.pins.length-i)):String(i+1)}
  function drive(q,p,i,ref,volts,ohms){
   if(![i,ref].every(n=>Number.isInteger(n)&&p.pins[n]!==undefined)||i===ref||!(volts>=0&&volts<=5.5&&ohms>=1&&ohms<=10000))throw Error('检查输出、参考脚与电平设置。')
   const out=conductive(q),id=p.id+':'+i,gnd=p.id+':'+ref
@@ -174,5 +201,5 @@ const Controllers=(()=>{
    $('#modal').close();changeView('sch');focusNet=analysis.pinNet[key];cx=pins[key].x;cy=pins[key].y;hasFit=false;scale=Math.max(scale,1.5);draw()
   }
  }
- return {library,art,pins,catalogue,test,validatePart,probe,drive}
+ return {library,nano,isNano,art,pins,catalogue,test,validatePart,probe,drive}
 })()

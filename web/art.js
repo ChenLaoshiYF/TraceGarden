@@ -246,7 +246,7 @@ function preview(p,hero=false){
  if(Meter.test(p))box='-80 -119 160 238'
  if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
- if(p.mcu14){const w=p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
+ if(p.mcu14){const w=Controllers.isNano(p)?292:p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
  return `<svg viewBox="${box}"><g filter="url(#lift)" transform="rotate(${hero&&p.type==='led'?-12:0})">${bodyArt(p)}</g></svg>`
 }
 function symbolArt(p){

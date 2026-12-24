@@ -44,6 +44,10 @@ async function act(k){
    commit(()=>{cancelWire();note=Layout.partition(project,view);fit()})
    show(note)
   },
+  nanoCarrier:()=>{
+   replace(Eagle34.carrier(project),'U1')
+   show('USB 朝左 · 双排 30 孔 · 仅接出模块端口。撤销可返回原图。')
+  },
   arrange:()=>{
    let result;
    commit(()=>{cancelWire();result=Layout.arrange(project,view);fit()});

@@ -6773,7 +6773,7 @@ function preview(p,hero=false){
  if(Meter.test(p))box='-80 -119 160 238'
  if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
- if(p.mcu14){const w=p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
+ if(p.mcu14){const w=Controllers.isNano(p)?292:p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
  return `<svg viewBox="${box}"><g filter="url(#lift)" transform="rotate(${hero&&p.type==='led'?-12:0})">${bodyArt(p)}</g></svg>`
 }
 function symbolArt(p){
@@ -7117,10 +7117,36 @@ const Controllers=(()=>{
   'GND TX/IO21 RX/IO20 GND IO9 IO8 GND IO7 IO6 IO5 IO4 GND IO18 IO19 GND')
  esp('ESP32-S3-DevKitC-1','Espressif',10,'3V3 3V3 RST IO4 IO5 IO6 IO7 IO15 IO16 IO17 IO18 IO8 IO3 IO46 IO9 IO10 IO11 IO12 IO13 IO14 5V GND',
   'GND TX/IO43 RX/IO44 IO1 IO2 IO42 IO41 IO40 IO39 IO38 IO37 IO36 IO35 IO0 IO45 IO48 IO47 IO21 IO20 IO19 GND GND')
+ // Nano V3.3 top view, USB on the left. The bottom row runs J2.15→1.
+ family('Arduino Nano V3.3','ATmega328P','DIP module',6,
+  'D13/SCK 3V3 AREF A0 A1 A2 A3 A4 A5 A6 A7 5V RESET GND VIN D1/TX D0/RX RESET GND D2 D3 D4 D5 D6 D7 D8 D9 D10 D11/MOSI D12/MISO',5)
+ const nano=library.pop()
+ nano.package14='Nano · 2 × 15'
+ nano.buses.push([nano.connectorIds[12],nano.connectorIds[17]])
+ const isNano=p=>p?.moduleId===nano.moduleId&&p.mcu14===nano.mcu14
+ function nanoArt(p,pts){
+  let out=rect(-136,-56,272,112,3,'#0b344e','stroke="#132c41" stroke-width="2"')+rect(-135,-55,270,109,2,'#126b91')
+  for(const s of [-1,1]){
+   for(let i=0;i<7;i++)out+=path('M'+(-48+i*16)+' '+s*43+'v'+(-s*14)+'l'+(i<3?9:-9)+' '+(-s*10),'#3383a1',1.2)
+   out+=rect(-121,s*48-6,242,12,1.3,'#113e56')
+  }
+  out+=available15('usbb')?material15('usbb',53,51,-116):rect(-140,-22,45,44,2,'url(#steel)')
+  out+='<g transform="rotate(45)">'+(available15('qfn')?material15('qfn',47,47):rect(-20,-20,40,40,1,'#222'))+'</g>'
+  out+=label(0,2,'328P',7,'#c4c9ce')+label(-63,23,'NANO',10,'#e5f3fa')
+  out+=rect(-77,-19,26,26,2,'url(#steel)')+dot(-64,-6,8,'#191c1c')
+  for(let i=0;i<4;i++){
+   out+=rect(43,i*12-21,12,6,1,'url(#steel)')+rect(46,i*12-21,6,6,1,'#e0c677')+label(67,i*12-16,['TX','RX','PWR','L'][i],6,'#eff5f8')
+  }
+  for(let i=0;i<6;i++)out+=dot(99+(i%2)*16,Math.floor(i/2)*16-16,5,'#c7a265')+dot(99+(i%2)*16,Math.floor(i/2)*16-16,3,'#1b242c')
+  pts.forEach(({x,y},i)=>{
+   out+=dot(x,y,4.8,'#c29a5a')+rect(x-2.6,y-2.6,5.2,5.2,.35,'url(#steel)')+label(x,y+(y>0?-10:15),p.pins[i].split('/')[0].replace('RESET','RST'),6.2,'#f2fbff')
+  })
+  return out
+ }
  const test=p=>p&&p.type==='custom'&&(p.mcu14||/arduino|atmega|attiny|esp32|esp8266|stm32|micro:bit|raspberry pi|teensy|msp430|pic16|pic18/i.test(p.name))
  function validatePart(p){
   if(p.mcu14===undefined&&p.dip14===undefined&&p.header14===undefined)return
-  const orig=library.find(x=>x.moduleId===p.moduleId)
+  const orig=isNano(p)?nano:library.find(x=>x.moduleId===p.moduleId)
   if(!orig||['mcu14','type','package14','header14','dip14','logic14','pins','buses','connectorIds'].some(k=>JSON.stringify(orig[k])!==JSON.stringify(p[k])))throw Error('控制器与标准引脚表不一致。')
  }
  function pins(p,v){
@@ -7129,6 +7155,7 @@ const Controllers=(()=>{
  }
  function art(p){
   const pts=pins(p,'bb'),w=p.pins.length*8,h=(p.header14||p.dip14)*8
+  if(isNano(p))return nanoArt(p,pts)
   const chip=!!p.dip14,ink=chip?'#d0d3d2':'#e1ede5'
   let out=rect(-w/2,chip?-h+7:-h-8,w,chip?2*h-14:2*h+16,chip?3:6,chip?'url(#carbon)':p.mcu14==='Espressif'?'#22313d':'#166346','stroke="#1a2427"')
   const housing='dip'+p.pins.length+'_'+p.dip14
@@ -7165,11 +7192,11 @@ const Controllers=(()=>{
   return '其他'
  }
  function catalogue(){
-  const records=[...library,...PARTS.filter(p=>p.group!=='obsolete'&&p.pins?.length>0&&test({...p,type:'custom'})&&!/add-on|shield|socket|protoboard|case|template/i.test(p.name))]
+  const records=[...library,nano,...PARTS.filter(p=>p.group!=='obsolete'&&p.pins?.length>0&&test({...p,type:'custom'})&&!/add-on|shield|socket|protoboard|case|template/i.test(p.name))]
   modal('控制器　/　单片机与开发板',`<div class="instrument" id="panel10"><div id="tool11"><div class="split10"><div id="left10">
   <label>型号、系列或引脚<input id="filterM14" placeholder="8051、ESP32、Pico、SDA…"></label>
   <label>系列<select id="arch14"><option value="">全部</option>${[...new Set(records.map(series))].map(s=>`<option>${s}</option>`).join('')}</select></label>
-  <select id="mcuList14" size="9"></select><p>双列芯片按封装顺序放置。开发板显示外接排针，不自动占用下方面包板孔位。需用跳线连接。</p>
+  <select id="mcuList14" size="9"></select><p>双列芯片按封装顺序放置。Nano V3.3 直接插中缝，其他开发板显示外接排针，不自动占用下方面包板孔位。需用跳线连接。</p>
   </div><div id="right10"><div id="part14"></div><div class="rows13" id="pins14"></div></div></div>
   <div class="bottom10"><span id="notice11" role="status"></span><button id="pinFile14">引脚表 CSV</button><button class="primary" id="placeM14">添加到工程</button></div></div></div>`)
   const list=$('#mcuList14'),field=$('#filterM14'),arch=$('#arch14'),place=$('#placeM14')
@@ -7206,7 +7233,7 @@ const Controllers=(()=>{
   }
   place.onclick=()=>{if(!choice)return;try{addPart(choice);$('#modal').close();changeView(view)}catch(e){$('#notice11').textContent=e.message}}
  }
- function port(p,i){return p.package14==='J1 / J3'?(i<p.pins.length/2?'J1.'+(i+1):'J3.'+(p.pins.length-i)):String(i+1)}
+ function port(p,i){return isNano(p)?(i<15?"J2."+(15-i):"J1."+(i-14)):p.package14==='J1 / J3'?(i<p.pins.length/2?'J1.'+(i+1):'J3.'+(p.pins.length-i)):String(i+1)}
  function drive(q,p,i,ref,volts,ohms){
   if(![i,ref].every(n=>Number.isInteger(n)&&p.pins[n]!==undefined)||i===ref||!(volts>=0&&volts<=5.5&&ohms>=1&&ohms<=10000))throw Error('检查输出、参考脚与电平设置。')
   const out=conductive(q),id=p.id+':'+i,gnd=p.id+':'+ref
@@ -7251,7 +7278,7 @@ const Controllers=(()=>{
    $('#modal').close();changeView('sch');focusNet=analysis.pinNet[key];cx=pins[key].x;cy=pins[key].y;hasFit=false;scale=Math.max(scale,1.5);draw()
   }
  }
- return {library,art,pins,catalogue,test,validatePart,probe,drive}
+ return {library,nano,isNano,art,pins,catalogue,test,validatePart,probe,drive}
 })()
 
 </script>
@@ -7367,9 +7394,13 @@ const Benches=(()=>{
   if(q.breadboard)for(const p of q.parts){
    if(accessory(p)||p.type==="junction")continue
    const {x,y,r}=p.bb,rot=r%180!==0
-   const size=p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
-   const height=p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
+   const size=Controllers.isNano(p)?136:p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
+   const height=Controllers.isNano(p)?56:p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
    const L=rot?height:size,H=rot?size:height
+   if(Controllers.isNano(p)){
+    for(const h of a.cells.values())if(Math.abs(h.x-x)<=L&&Math.abs(h.y-y)<=H)blocked.add(h.name)
+    continue
+   }
    for(let u=-L;u<=L;u+=1){
     if(u%8)continue
     for(let v=-H;v<=H;v+=8){
@@ -7378,6 +7409,18 @@ const Benches=(()=>{
      const dx=h.x-x,dy=h.y-y,tx=rot?dy:dx,ty=(rot?-dx:dy)*((r+360)%360>=180?-1:1)
      if(Math.abs(tx)<=size&&(p.type==='led'?ty<0&&ty>=-52:Math.abs(ty)<height))blocked.add(h.name)
     }
+   }
+  }
+  for(const p of q.parts.filter(Controllers.isNano)){
+   if(!q.breadboard)continue
+   const holes=p.pins.map((_,i)=>socketFor(p.id+':'+i))
+   if(holes.some(h=>!h)||new Set(holes.map(h=>h.index)).size!==1||p.bb.r%180||!['C','D'].includes(holes[p.bb.r%360?0:15]?.row)){
+    issues.push({level:'error',id:p.id,message:p.id+' · Nano 两排针需跨同一块板的中缝。'})
+   }
+   for(const [name,id] of used){
+    const h=a.names.get(name)
+    if(!id.startsWith(p.id+':')&&Math.abs(h.x-p.bb.x)<=136&&Math.abs(h.y-p.bb.y)<=56)
+     issues.push({level:'error',id:p.id,message:p.id+' · 模块下方有器件占用 '+name})
    }
   }
   const meters=new Map()
@@ -7460,6 +7503,10 @@ const Benches=(()=>{
     const cost=Math.hypot(x-at.x,y-at.y)
     if(cost>=score)continue
     let free=true
+    if(Controllers.isNano(p))for(const [name,id] of layout.used){
+     const h=a.names.get(name)
+     if(!id.startsWith(p.id+':')&&Math.abs(h.x-x)<=136&&Math.abs(h.y-y)<=56){free=false;break}
+    }
     for(let j=0;j<n&&free;j++)for(const side of [-1,1]){
      const h=contact(a,{x:b.x+168+(i+j)*16,y:y+side*p.dip14*8})
      const id=h&&layout.used.get(h.name)
@@ -8138,6 +8185,7 @@ function details(){
   html+='<div class="block"><h3>网络</h3><div class="pinlist">'+analysis.nets.slice(0,160).map(n=>`<button data-focus="${n.pins[0]}"><span>${n.id} · ${n.pins.length} 脚</span><small>${running?unit(n.voltage,'V'):'查看'}</small></button>`).join('')+'</div></div><button class="wide" data-do="bom">查看物料清单</button>'
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
+ if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano 模块。保留原文件，可撤销。</p>'+html
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
  if(!project.eda&&!p&&!w&&['sch','pcb'].includes(view))html+='<button data-do="partition" class="wide">'+(view==='sch'?'按信号流分列':'按电气分区重排并拆线')+'</button>'
  if(running){
@@ -12012,7 +12060,46 @@ const Eagle34=(()=>{
   changeView('sch')
   show('第 '+q.pdf34.page+' 页 · '+(q.parts.length-q.pdf34.markers)+' 个器件 · '+q.pdf34.markers+' 个测试点 · '+q.pdf34.netCount+' 组网络。仅逻辑连接，核对封装后再装配。')
  }
- return {capture,decode,projectFrom,fromPage,load,tags}
+ // Fold a matching header interface onto a preassembled carrier, keeping the
+ // original sheet separate. Never infer exposed header nets from pin order alone.
+ function carrier(q){
+  const bad=()=>{throw Error('Nano 排针、芯片或连接有变化，请重新核对原图。')}
+  if(!q.pdf34||q.pdf34.stamp!==stamp(q)||!q.parts.some(p=>p.name==='328P-MUR')||!q.parts.some(p=>p.name==='FT232RL'))bad()
+  const u=structuredClone(Controllers.nano),edges=new Map()
+  for(const w of q.wires)for(const [a,b] of [[w.a,w.b],[w.b,w.a]]){
+   if(!edges.has(a))edges.set(a,[])
+   edges.get(a).push({id:b,net:w.net34})
+  }
+  const seen=new Map(),index=new Map(q.parts.map(p=>[p.id,p]))
+  for(let i=0;i<u.pins.length;i++){
+   const ref=i<15?'J2':'J1',pad=i<15?15-i:i-14,header=index.get(ref)
+   const net=u.pins[i]==='5V'?'+5V':u.pins[i]
+   if(header?.pins.length!==15||header.pins[pad-1]!==String(pad))bad()
+   const start=ref+':'+(pad-1),walk=new Set([start])
+   for(const key of walk){
+    const [id,n]=key.split(':'),part=index.get(id)
+    const proof=part?.evidence34?.pins?.[n]
+    if(proof?.net!==net||part.name!==part.evidence34.model)bad()
+    for(const step of edges.get(key)||[]){
+     if(step.net!==net)bad()
+     walk.add(step.id)
+    }
+   }
+   if(walk.size<2||seen.has(net)&&!walk.has(seen.get(net)))bad()
+   if(/^(D\d|A\d|AREF|RESET|GND|\+5V)/.test(net)&&![...walk].some(k=>index.get(k.split(':')[0]).name==='328P-MUR'))bad()
+   seen.set(net,start)
+  }
+  const t=blank('Nano V3.3 · 整板插接')
+  t.breadboard=true;t.benches14=[{kind:'half',x:0,y:0,cuts:[]}]
+  Object.assign(u,{id:'U1',bb:pos(392,228),sch:pos(400,280),pcb:pos(200,140)})
+  t.parts.push(u)
+  t.code='// 整板插接 · 已焊排针，USB 朝左。只展开外部端口，不模拟模块内部固件。'
+  validate(t)
+  const plan=Benches.plan(t)
+  if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
+  return t
+ }
+ return {carrier,capture,decode,projectFrom,fromPage,load,tags}
 })()
 
 </script>
@@ -32344,12 +32431,13 @@ const Live32=(()=>{
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
    case 'tg_pdf':{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
+    if(a.asModule&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
     if(a.vectorPage===undefined)return await Sheets32.read(file)
     if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
     const {vector}=await PrintScan.extract(file,a.vectorPage)
     const draft=Eagle34.fromPage(vector,a.vectorPage)
     if(!draft)throw Error('本页未取得可核对的器件与网络')
-    return {project:draft}
+    return {project:a.asModule===true?Eagle34.carrier(draft):draft}
    }
    default:throw Error('未知命令')
   }
@@ -32414,6 +32502,10 @@ async function act(k){
    let note
    commit(()=>{cancelWire();note=Layout.partition(project,view);fit()})
    show(note)
+  },
+  nanoCarrier:()=>{
+   replace(Eagle34.carrier(project),'U1')
+   show('USB 朝左 · 双排 30 孔 · 仅接出模块端口。撤销可返回原图。')
   },
   arrange:()=>{
    let result;

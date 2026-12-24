@@ -109,9 +109,13 @@ const Benches=(()=>{
   if(q.breadboard)for(const p of q.parts){
    if(accessory(p)||p.type==="junction")continue
    const {x,y,r}=p.bb,rot=r%180!==0
-   const size=p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
-   const height=p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
+   const size=Controllers.isNano(p)?136:p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
+   const height=Controllers.isNano(p)?56:p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
    const L=rot?height:size,H=rot?size:height
+   if(Controllers.isNano(p)){
+    for(const h of a.cells.values())if(Math.abs(h.x-x)<=L&&Math.abs(h.y-y)<=H)blocked.add(h.name)
+    continue
+   }
    for(let u=-L;u<=L;u+=1){
     if(u%8)continue
     for(let v=-H;v<=H;v+=8){
@@ -120,6 +124,18 @@ const Benches=(()=>{
      const dx=h.x-x,dy=h.y-y,tx=rot?dy:dx,ty=(rot?-dx:dy)*((r+360)%360>=180?-1:1)
      if(Math.abs(tx)<=size&&(p.type==='led'?ty<0&&ty>=-52:Math.abs(ty)<height))blocked.add(h.name)
     }
+   }
+  }
+  for(const p of q.parts.filter(Controllers.isNano)){
+   if(!q.breadboard)continue
+   const holes=p.pins.map((_,i)=>socketFor(p.id+':'+i))
+   if(holes.some(h=>!h)||new Set(holes.map(h=>h.index)).size!==1||p.bb.r%180||!['C','D'].includes(holes[p.bb.r%360?0:15]?.row)){
+    issues.push({level:'error',id:p.id,message:p.id+' · Nano 两排针需跨同一块板的中缝。'})
+   }
+   for(const [name,id] of used){
+    const h=a.names.get(name)
+    if(!id.startsWith(p.id+':')&&Math.abs(h.x-p.bb.x)<=136&&Math.abs(h.y-p.bb.y)<=56)
+     issues.push({level:'error',id:p.id,message:p.id+' · 模块下方有器件占用 '+name})
    }
   }
   const meters=new Map()
@@ -202,6 +218,10 @@ const Benches=(()=>{
     const cost=Math.hypot(x-at.x,y-at.y)
     if(cost>=score)continue
     let free=true
+    if(Controllers.isNano(p))for(const [name,id] of layout.used){
+     const h=a.names.get(name)
+     if(!id.startsWith(p.id+':')&&Math.abs(h.x-x)<=136&&Math.abs(h.y-y)<=56){free=false;break}
+    }
     for(let j=0;j<n&&free;j++)for(const side of [-1,1]){
      const h=contact(a,{x:b.x+168+(i+j)*16,y:y+side*p.dip14*8})
      const id=h&&layout.used.get(h.name)

@@ -78,12 +78,13 @@ const Live32=(()=>{
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
    case 'tg_pdf':{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
+    if(a.asModule&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
     if(a.vectorPage===undefined)return await Sheets32.read(file)
     if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
     const {vector}=await PrintScan.extract(file,a.vectorPage)
     const draft=Eagle34.fromPage(vector,a.vectorPage)
     if(!draft)throw Error('本页未取得可核对的器件与网络')
-    return {project:draft}
+    return {project:a.asModule===true?Eagle34.carrier(draft):draft}
    }
    default:throw Error('未知命令')
   }

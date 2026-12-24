@@ -371,5 +371,44 @@ const Eagle34=(()=>{
   changeView('sch')
   show('第 '+q.pdf34.page+' 页 · '+(q.parts.length-q.pdf34.markers)+' 个器件 · '+q.pdf34.markers+' 个测试点 · '+q.pdf34.netCount+' 组网络。仅逻辑连接，核对封装后再装配。')
  }
- return {capture,decode,projectFrom,fromPage,load,tags}
+ // Fold a matching header interface onto a preassembled carrier, keeping the
+ // original sheet separate. Never infer exposed header nets from pin order alone.
+ function carrier(q){
+  const bad=()=>{throw Error('Nano 排针、芯片或连接有变化，请重新核对原图。')}
+  if(!q.pdf34||q.pdf34.stamp!==stamp(q)||!q.parts.some(p=>p.name==='328P-MUR')||!q.parts.some(p=>p.name==='FT232RL'))bad()
+  const u=structuredClone(Controllers.nano),edges=new Map()
+  for(const w of q.wires)for(const [a,b] of [[w.a,w.b],[w.b,w.a]]){
+   if(!edges.has(a))edges.set(a,[])
+   edges.get(a).push({id:b,net:w.net34})
+  }
+  const seen=new Map(),index=new Map(q.parts.map(p=>[p.id,p]))
+  for(let i=0;i<u.pins.length;i++){
+   const ref=i<15?'J2':'J1',pad=i<15?15-i:i-14,header=index.get(ref)
+   const net=u.pins[i]==='5V'?'+5V':u.pins[i]
+   if(header?.pins.length!==15||header.pins[pad-1]!==String(pad))bad()
+   const start=ref+':'+(pad-1),walk=new Set([start])
+   for(const key of walk){
+    const [id,n]=key.split(':'),part=index.get(id)
+    const proof=part?.evidence34?.pins?.[n]
+    if(proof?.net!==net||part.name!==part.evidence34.model)bad()
+    for(const step of edges.get(key)||[]){
+     if(step.net!==net)bad()
+     walk.add(step.id)
+    }
+   }
+   if(walk.size<2||seen.has(net)&&!walk.has(seen.get(net)))bad()
+   if(/^(D\d|A\d|AREF|RESET|GND|\+5V)/.test(net)&&![...walk].some(k=>index.get(k.split(':')[0]).name==='328P-MUR'))bad()
+   seen.set(net,start)
+  }
+  const t=blank('Nano V3.3 · 整板插接')
+  t.breadboard=true;t.benches14=[{kind:'half',x:0,y:0,cuts:[]}]
+  Object.assign(u,{id:'U1',bb:pos(392,228),sch:pos(400,280),pcb:pos(200,140)})
+  t.parts.push(u)
+  t.code='// 整板插接 · 已焊排针，USB 朝左。只展开外部端口，不模拟模块内部固件。'
+  validate(t)
+  const plan=Benches.plan(t)
+  if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
+  return t
+ }
+ return {carrier,capture,decode,projectFrom,fromPage,load,tags}
 })()
