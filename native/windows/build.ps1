@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 if (!$Editor) { $Editor=Join-Path $root '../TraceGarden.html' }
-if (!$Output) { $Output=Join-Path $root '../TraceGarden-0.33.1-Windows-x64-Setup.msi' }
+if (!$Output) { $Output=Join-Path $root '../TraceGarden-0.33.3-Windows-x64-Setup.msi' }
 if (!$Work) { $Work=Join-Path $root 'build/windows' }
 $Editor=(Resolve-Path -LiteralPath $Editor).Path
 $Output=[IO.Path]::GetFullPath($Output)

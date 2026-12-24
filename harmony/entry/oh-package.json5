@@ -1,6 +1,6 @@
 {
   "name": "entry",
-  "version": "0.33.1",
+  "version": "0.33.3",
   "description": "TraceGarden editor",
   "dependencies": {}
 }

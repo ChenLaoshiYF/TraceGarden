@@ -1,6 +1,6 @@
 // Package evidence and net continuity from vector drawings, independent of a page's layout.
 const Sheets32=(()=>{
- const names=/^(?:ATMEGA\d+[A-Z0-9()/-]*|328P|AT90\w+|ATTINY\w+|FT23\w+|RP2040|STM32[A-Z0-9-]+|(?:NINA|NORA)-[A-Z0-9-]+|ATSAM[A-Z0-9-]+|R7FA[A-Z0-9#-]+|ESP32[A-Z0-9-]*|NRF52\w+|PIC(?:16|18)\w+)$/i
+ const names=/^(?:ATMEGA\d+[A-Z0-9()/-]*|328P(?:-[A-Z]+)?|ECC508|SARA-[A-Z0-9-]+|AT90\w+|ATTINY\w+|FT23\w+|RP2040|STM32[A-Z0-9-]+|(?:NINA|NORA)-[A-Z0-9-]+|ATSAM[A-Z0-9-]+|R7FA[A-Z0-9#-]+|ESP32[A-Z0-9-]*|NRF52\w+|PIC(?:16|18)\w+)$/i
  const ref=/^(?:U|IC)\d+[A-Z]?$/
  const symbols=/^(?:(?:[A-Z0-9]+_)*(?:TXD?|RXD?|SDA|SCL|MOSI|MISO|SCK|SCLK|SWDIO|SWCLK|RESETN?|VBUS|VUSB|USB_D[PM+-]|D[+-]|BOOT\d|GPIO\d{1,2}|P[A-K]\d{1,2}|D\d{1,2}|A\d{1,2})(?:_[A-Z0-9]+)*|[A-Z]\w+_(?:IN|OUT|INT|EN|CS|CLK|DATA|N|P|RX|TX|\d+))$/
  const range=(n,m)=>Array.from({length:m-n+1},(_,i)=>'GPIO'+(n+i))
@@ -19,7 +19,7 @@ const Sheets32=(()=>{
    if(!p.lines.length||p.lines.length>12)continue
    const pts=p.lines.flat(),xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1])
    const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys)
-   if(p.lines.length>=4&&r-l>=32&&b-t>=38&&r-l<v.width*.55&&b-t<v.height*.8)boxes.push({l,r,t,b})
+   if(p.lines.length>=4&&r-l>=32&&b-t>=34&&r-l<v.width*.55&&b-t<v.height*.8)boxes.push({l,r,t,b})
    for(const [[x,y],[X,Y]] of p.lines){
     if(Math.abs(x-X)>.14&&Math.abs(y-Y)>.14||Math.hypot(x-X,y-Y)<1)continue
     const line={x,y,X,Y,l:Math.min(x,X),r:Math.max(x,X),t:Math.min(y,Y),b:Math.max(y,Y)}
@@ -29,10 +29,10 @@ const Sheets32=(()=>{
   }
   // Some Eagle sheets use four individual border strokes.
   const horiz=strokes.filter(s=>s.r-s.l>32&&s.r-s.l<v.width*.5).slice(0,450)
-  for(const a of horiz)for(const z of horiz)if(z.y>a.y+38&&z.y-a.y<v.height*.7&&Math.abs(z.l-a.l)+Math.abs(z.r-a.r)<.3&&[a.l,a.r].every(x=>strokes.some(s=>Math.abs(s.t-a.y)+Math.abs(s.b-z.y)+Math.abs(s.x-x)<.4)))boxes.push({l:a.l,r:a.r,t:a.y,b:z.y})
+  for(const a of horiz)for(const z of horiz)if(z.y>a.y+34&&z.y-a.y<v.height*.7&&Math.abs(z.l-a.l)+Math.abs(z.r-a.r)<.3&&[a.l,a.r].every(x=>strokes.some(s=>Math.abs(s.t-a.y)+Math.abs(s.b-z.y)+Math.abs(s.x-x)<.4)))boxes.push({l:a.l,r:a.r,t:a.y,b:z.y})
   const dist=(x,y,b)=>Math.hypot(Math.max(b.l-x,0,x-b.r),Math.max(b.t-y,0,y-b.b))
   const inner=(w,b)=>dist(w.x,w.y,b)<.05
-  const axes=words.filter(t=>/^(?:[1-9]\d{0,2}|[A-Z]\d{1,2})$/.test(t.s))
+  const axes=words.filter(t=>/^(?:[1-9]\d{0,2}|3\*2|[A-Z]\d{1,2})$/.test(t.s))
   const devices=[]
   for(const model of models.slice(0,60)){
    const expected=packagePins(model.s.toUpperCase())
@@ -44,10 +44,17 @@ const Sheets32=(()=>{
    if(!b){chip.missing=expected.map((_,i)=>i+1);continue}
    const id=nearest(words.filter(w=>ref.test(w.s)),w=>dist(w.x,w.y,b)+Math.hypot(model.x-w.x,model.y-w.y)*.3,55)
    chip.ref=id?.s||''
+   const radio=/^ATSAMW25H18-MR510PB$/i.test(model.s)
+   if(radio&&!chip.ref){
+    const labels=words.filter(w=>/^U[0-9]+A?$/.test(w.s)&&Math.abs(w.x-b.l)<14&&w.y<b.t&&w.y>b.t-10)
+    if(labels.length===1)chip.ref=labels[0].s
+   }
    const labels=words.filter(t=>inner(t,b)&&!ref.test(t.s)&&!names.test(t.s)&&/[A-Za-z]/.test(t.s))
    const used=new Set()
    for(const number of axes){
-    if(inner(number,b)||dist(number.x,number.y,b)>14||!/^\d+$/.test(number.s)&&!/^STM32/.test(model.s))continue
+    if(inner(number,b)||dist(number.x,number.y,b)>14||!/^\d+$/.test(number.s)&&!/^STM32/.test(model.s)&&
+       !(radio&&/^P[1-9][0-9]?$/.test(number.s)&&Number(number.s.slice(1))<=59)&&
+       !(number.s==='3*2'&&model.s==='328P-MUR'))continue
     const side=number.x<b.l?'L':number.x>b.r?'R':number.y<b.t?'T':'B'
     const lr=side==='L'||side==='R'
     const io=s=>s.toUpperCase().replace(/\([^()]*\)/g,'').match(/GPIO\d+|P[A-F]\d+/)?.[0]
@@ -61,7 +68,9 @@ const Sheets32=(()=>{
      return penalty+Math.abs(delta-offset)+.015*gap
     },4.9)
     if(!label)continue
-    const port=number.s
+    const shared=number.s==='3*2'
+    if(shared&&(model.s!=='328P-MUR'||label.s!=='GND'))continue
+    const port=shared?'3':number.s
     if(chip.pins.some(p=>p.pad===port))continue
     const physical=expected[Number(port)-1]||''
     if(expected.length&&!physical)continue
@@ -70,7 +79,14 @@ const Sheets32=(()=>{
     const stub=nearest(strokes.filter(l=>lr?l.r-l.l>3&&l.r-l.l<24:l.b-l.t>3&&l.b-l.t<24),l=>Math.min(Math.hypot(l.x-x,l.y-y),Math.hypot(l.X-x,l.Y-y)),2)
     const p={pad:port,label:label.s,physical,x:stub?(side==='L'?stub.l:side==='R'?stub.r:stub.x):x,y:stub?(side==='T'?stub.t:side==='B'?stub.b:stub.y):y,side}
     if(io(physical)&&io(label.s)&&io(physical)!==io(label.s))chip.conflicts.push(port)
+    // Nano V3.3: VQFN32 device MUR maps GND@1 to pads 3 and 33.
+    // Keep the CAD-assisted pad distinct from OCR of the multiplier.
+    if(shared)p.annotation33='3*2'
     chip.pins.push(p)
+   }
+   const shared=chip.pins.find(p=>p.annotation33==='3*2')
+   if(shared&&chip.pins.length===32&&Array.from({length:32},(_,i)=>String(i+1)).every(id=>chip.pins.some(p=>p.pad===id))){
+    chip.pins.push({...shared,pad:'33',label:'GND',physical:'VQFN32 · CAD 共脚 3 / 33',fromCad33:true})
    }
    chip.pins.sort((a,b)=>a.pad.localeCompare(b.pad,'en',{numeric:true}))
    chip.missing=expected.flatMap((s,i)=>chip.pins.some(p=>p.pad===String(i+1))?[]:[i+1])
@@ -116,6 +132,44 @@ const Sheets32=(()=>{
   }
   return [...groups].filter(([,g])=>new Set(g.map(t=>t.page)).size>1).map(([name,ports])=>({name,ports,ambiguous:new Set(ports.map(t=>t.page)).size!==ports.length}))
  }
+ // Merge only a unique signal/power pair that independently covers the
+ // observed package. Annotation suffixes and ambiguous units stay separate.
+ function units33(pages){
+  const all=pages.flatMap(page=>page.devices.map(d=>({page,d})))
+  const group=new Map(),skip=new Set(),joined=new Map()
+  for(const {d} of all){
+   if(d.model.toUpperCase()!=='ECC508'||!/^U[0-9]+[AB]$/.test(d.ref))continue
+   const ref=d.ref.slice(0,-1)
+   if(!group.has(ref))group.set(ref,[])
+   group.get(ref).push(d)
+  }
+  for(const [ref,parts] of group){
+   if(parts.length!==2||parts.some(d=>d.excluded33||d.conflicts.length))continue
+   const a=parts.find(d=>d.ref===ref+'A'),b=parts.find(d=>d.ref===ref+'B')
+   if(!a||!b||a.page===b.page||a.pins.length!==2||b.pins.length!==7)continue
+   if(all.some(t=>t.d.ref===ref))continue
+   const pins=parts.flatMap(d=>d.pins.map(p=>({...p,sourcePage:d.page}))).sort((x,y)=>Number(x.pad)-Number(y.pad))
+   const expected=['NC','NC','NC','GND','SDA','SCL','NC','VCC','EP']
+   if(!pins.every((p,k)=>p.pad===String(k+1)&&p.label===expected[k]&&p.sourcePage===(k===4||k===5?a.page:b.page)))continue
+   joined.set(a,{...a,ref,pins,subunits:[a.ref,b.ref],expected:pins.length,missing:[]})
+   skip.add(b)
+  }
+  // Combine an exact module variant only with a unique matching Ux/UxB
+  // pair, disjoint pin designators and all 59 package terminals present.
+  for(const {d:a} of all){
+   if(a.model!=='ATSAMW25H18-MR510PB'||!/^U[0-9]+A?$/.test(a.ref))continue
+   const ref=a.ref.replace(/A$/,'')
+   const others=all.filter(t=>[ref,ref+'A',ref+'B'].includes(t.d.ref))
+   const b=others.find(t=>t.d.ref===ref+'B')?.d
+   if(others.length!==2||!b||b.model!==a.model||a.page===b.page||a.excluded33||b.excluded33||a.conflicts.length||b.conflicts.length)continue
+   const pins=[a,b].flatMap(d=>d.pins.map(p=>({...p,sourcePage:d.page}))).sort((x,y)=>Number(x.pad.slice(1))-Number(y.pad.slice(1)))
+   if(pins.length!==59||!pins.every((p,i)=>p.pad==='P'+(i+1)))continue
+   if(!b.pins.every(p=>['GND','VBAT','VCC'].includes(p.label))||!a.pins.length||!b.pins.length)continue
+   joined.set(a,{...a,ref,pins,subunits:[a.ref,b.ref],expected:pins.length,missing:[]})
+   skip.add(b)
+  }
+  return all.filter(t=>!skip.has(t.d)).map(({page,d})=>({page,d:joined.get(d)||d}))
+ }
  async function read(file){
   const pages=[]
   let count=1
@@ -130,7 +184,7 @@ const Sheets32=(()=>{
   const q=blank('PDF · 芯片与跨页信号复核')
   q.breadboard=false
   const used=new Set(),pins=new Map()
-  for(const page of report.pages)for(const d of page.devices){
+  for(const {page,d} of units33(report.pages)){
    if(d.excluded33||!d.pins.length||d.conflicts.length||q.parts.length>=80)continue
    const list=packagePins(d.model.toUpperCase())
    const mapping=list.length?list:d.pins.map(p=>p.pad+' '+p.label)
@@ -143,7 +197,7 @@ const Sheets32=(()=>{
    d.pins.forEach((pin,i)=>{
     if(pin.track===undefined)return
     const index=list.length?Number(pin.pad)-1:i
-    const group=merge.includes(pin.signal)&&report.links.some(t=>!t.ambiguous&&t.name===pin.signal)?'port:'+pin.signal:page.page+'/'+pin.track
+    const group=merge.includes(pin.signal)&&report.links.some(t=>!t.ambiguous&&t.name===pin.signal)?'port:'+pin.signal:(pin.sourcePage??page.page)+'/'+pin.track
     const key=t.id+':'+index,a=pins.get(group)
     if(!a)pins.set(group,key)
     else if(a!==key&&!used.has(key)){
@@ -157,14 +211,14 @@ const Sheets32=(()=>{
  }
  async function open(file,back){
   const report=await read(file)
-  const devices=report.pages.flatMap(p=>p.devices)
+  const devices=units33(report.pages).map(t=>t.d)
   modal('图纸检查　/　芯片、脚序与跨页信号','<section class="instrument" id="sheets32"><p>扫描 '+report.pages.length+' / '+report.count+' 页　·　轮廓恢复 '+report.pages.reduce((s,p)=>s+p.recovered,0)+' 个标注　·　'+devices.length+' 处型号。下列结果为部分电路，缺脚及未知封装需核对。</p>'+
-   devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+'　'+esc(d.model)+(d.excluded33?'　图面标注 '+esc(d.excluded33)+'，不装配':'')+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
+   devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+(d.subunits?'　'+d.subunits.join(' + '):'')+'　'+esc(d.model)+(d.excluded33?'　图面标注 '+esc(d.excluded33)+'，不装配':'')+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>(p.sourcePage?'P'+p.sourcePage+'  ':'')+p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
    '<h3>跨页信号</h3><p>仅勾选原图中已确认共网的信号。多义端口保留隔离。地与电源不按名称跨页短接。</p>'+
    report.links.map((g,i)=>'<label><input type="checkbox" value="'+i+'" '+(g.ambiguous?'disabled':'')+'> '+esc(g.name)+'　'+g.ports.map(p=>'P'+p.page).join(' / ')+'</label>').join('')+
    '<p><button id="return32">返回原图</button> <button id="import32" class="primary">导入芯片与已核对网络</button></p></section>')
   $('#return32').onclick=()=>back().catch(failure)
   $('#import32').onclick=()=>{try{const selected=[...document.querySelectorAll('#sheets32 input:checked')].map(x=>report.links[+x.value].name);const q=projectFrom(report,selected);replace(q);$('#modal').close();changeView('sch');show('已导入部分网络，请核对缺失器件、引脚和未布线端子')}catch(e){show(e.message)}}
  }
- return {scan,packagePins,links,read,open,projectFrom}
+ return {scan,packagePins,links,read,open,projectFrom,units33}
 })()

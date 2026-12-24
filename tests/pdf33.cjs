@@ -42,6 +42,39 @@ const inspect=async({data,full})=>{
  const page=await browser.newPage({viewport:{width:1550,height:960}})
  await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
  const rows=[]
+ for(const key of ['ABX00018','ABX00029','A000005','ABX00004']){
+  const input=inputs.find(t=>t.file.startsWith(key+'-'))
+  const f=fs.readFileSync(path.join(root,input.group==='复测'?'set32':'fresh32',input.file))
+  assert.equal(require('node:crypto').createHash('sha256').update(f).digest('hex'),input.sha256)
+  const summary=await page.evaluate(async data=>{
+   const report=await Sheets32.read(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))]))
+   const q=Sheets32.projectFrom(report)
+   return q.parts.map(t=>({model:t.evidence32.model,ref:t.evidence32.ref,pins:t.evidence32.pins.map(s=>[s.pad,s.label,s.sourcePage,s.annotation33,s.fromCad33,s.track])}))
+  },f.toString('base64'))
+  if(key==='A000005'){
+   const d=summary.find(t=>t.model==='328P-MUR')
+   assert.equal(d.pins.length,33)
+   const [base,thermal]=[d.pins[2],d.pins[32]]
+   assert.equal(base[3],'3*2');assert.equal(thermal[4],true)
+   assert.ok(Number.isInteger(base[5])&&base[5]===thermal[5])
+   assert.equal(d.pins.filter(t=>!t[4]).length,32)
+  }else if(key==='ABX00004'){
+   const [radio]=summary.filter(t=>t.model==='ATSAMW25H18-MR510PB')
+   assert.equal(radio.ref,'U3');assert.equal(radio.pins.length,59)
+   assert.equal(radio.pins.filter(t=>t[2]===1).length,42)
+   assert.equal(radio.pins.filter(t=>t[2]===2).length,17)
+   assert.equal(radio.pins[17][1],'PA24/USB-DM')
+   assert.equal(radio.pins[18][1],'PA25/USB-DP')
+  }else{
+   const chips=summary.filter(t=>t.model==='ECC508')
+   assert.equal(chips.length,1)
+   assert.equal(chips[0].ref,'U4')
+   assert.deepEqual(chips[0].pins.map(t=>t[1]),['NC','NC','NC','GND','SDA','SCL','NC','VCC','EP'])
+   assert.deepEqual(chips[0].pins.map(t=>t[2]),[2,2,2,2,1,1,2,2,2])
+  }
+  console.log(key,summary.map(s=>[s.model,s.pins.length]))
+ }
+ console.log('P07 two cross-page units, 18/18, P08 32/32 + one CAD shared pad, P10 59/59 module labels')
  const twin=fs.readFileSync(path.join(root,'set32/A000057-schematics.pdf'))
  assert.equal(require('node:crypto').createHash('sha256').update(twin).digest('hex'),inputs.find(r=>r.file==='A000057-schematics.pdf').sha256)
  const twinPins=await page.evaluate(async data=>{

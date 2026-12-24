@@ -94,7 +94,7 @@ async function answer(line){
  try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
  if(!msg||!Object.hasOwn(msg,'id'))return
  const reply={jsonrpc:'2.0',id:msg.id}
- if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.33.1'}}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.33.3'}}
  else if(msg.method==='ping')reply.result={}
  else if(msg.method==='tools/list')reply.result={tools:defs}
  else if(msg.method==='tools/call'){

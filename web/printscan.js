@@ -231,7 +231,7 @@ const PrintScan=(()=>{
   try{report=await Sheets32.read(file)}
   catch{a.warnings.unshift('跨页检查未成功，需逐项核对。');for(const r of a.parts)r.unverified23=true;return []}
   const missing=[]
-  for(const page of report.pages)for(const d of page.devices){
+  for(const {page,d} of Sheets32.units33(report.pages)){
    if(d.excluded33||d.pins.length<8)continue
    const model=d.model.toUpperCase()
    if(a.parts.some(r=>r.model?.toUpperCase()===model&&r.nets.filter(Boolean).length>=d.pins.length))continue
