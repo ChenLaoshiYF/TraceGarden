@@ -19,7 +19,7 @@ async function call(name,args={},err=false){
 }
 ;(async()=>{
  const info=await send('initialize',{protocolVersion:'2025-06-18'})
- assert.equal(info.serverInfo.version,'0.32.2')
+ assert.equal(info.serverInfo.version,'0.33.1')
  assert.equal((await send('tools/list')).tools.length,19)
  assert.ok((await call('windows')).windows.includes(pid))
  const original=await call('project')

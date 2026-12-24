@@ -14,7 +14,7 @@ except ImportError:
     raise SystemExit("Use x64 CPython 3.11 or 3.12 on Windows (msilib required)")
 
 NAME = "TraceGarden EDA"
-VERSION = "0.32.2"
+VERSION = "0.33.1"
 FAMILY = uuid.UUID("034182ee-6f5a-47e7-bf10-2a79c14af61b")
 UPGRADE = "{" + str(FAMILY).upper() + "}"
 def guid(tag):

@@ -223,9 +223,31 @@ const PrintScan=(()=>{
   result.a.warnings.unshift('首页未定位器件，已按共用网络和标注选取第 '+best+' 页。请确认图号。')
   return {...result,selected:best}
  }
+ // Only promote a selected panel to a draft. Cross-check visible chips
+ // independently of the single-page detector before offering auto-placement.
+ async function coverage(file,a){
+  if(!a.parts.length||a.parts.some(p=>p.unverified23)||a.missing33)return []
+  let report
+  try{report=await Sheets32.read(file)}
+  catch{a.warnings.unshift('跨页检查未成功，需逐项核对。');for(const r of a.parts)r.unverified23=true;return []}
+  const missing=[]
+  for(const page of report.pages)for(const d of page.devices){
+   if(d.excluded33||d.pins.length<8)continue
+   const model=d.model.toUpperCase()
+   if(a.parts.some(r=>r.model?.toUpperCase()===model&&r.nets.filter(Boolean).length>=d.pins.length))continue
+   missing.push('P'+page.page+' '+model+' ('+d.pins.length+' 脚)')
+  }
+  if(missing.length||report.truncated){
+   a.missing33=missing
+   a.warnings.unshift('当前只识别了局部。'+(missing.length?'未覆盖 '+missing.slice(0,6).join('、')+'。':'')+(report.truncated?'其余页面未扫描。':'')+'请先看“芯片与跨页”。')
+   for(const r of a.parts)r.unverified23=true
+  }
+  return missing
+ }
  async function open(file,num){
   const {c,text,pages,full,vector,a,raster,selected,figures}=num?await analyze(file,num):await locate(file)
   num=num||selected
+  await coverage(file,a)
   const options={text,num,pages,figures,sheets:()=>Sheets32.open(file,()=>open(file,num)),go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
@@ -329,5 +351,5 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {panels,schematicPages,scan,extract,assignments,regulatorValues,analyze,locate,open,read}
+ return {coverage,panels,schematicPages,scan,extract,assignments,regulatorValues,analyze,locate,open,read}
 })()

@@ -69,7 +69,7 @@ const Live32=(()=>{
     if(!['undo','redo'].includes(a.action))throw Error('无效历史操作')
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
-   case 'tg_dc':return {...s,dc:Lab32.dc(project,a.usb===true,a.outputs)}
+   case 'tg_dc':return {...s,dc:Lab32.dc(project,a.usb,a.outputs)}
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
    case 'tg_pdf':return await Sheets32.read(new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))]))
    default:throw Error('未知命令')

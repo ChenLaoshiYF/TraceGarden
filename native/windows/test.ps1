@@ -3,7 +3,7 @@
 param([string]$Package,[string]$Work)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-if (!$Package) { $Package=Join-Path $root '../TraceGarden-0.32.2-Windows-x64-Setup.msi' }
+if (!$Package) { $Package=Join-Path $root '../TraceGarden-0.33.1-Windows-x64-Setup.msi' }
 if (!$Work) { $Work=Join-Path $root 'build/windows' }
 $Work=[IO.Path]::GetFullPath($Work)
 $Package=(Resolve-Path -LiteralPath $Package).Path
@@ -16,7 +16,11 @@ $msi=Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -WindowStyle
 if ($msi.ExitCode -ne 0) {throw "MSI administrative image failed with $($msi.ExitCode). Log in $log"}
 $installed=(Resolve-Path -LiteralPath (Join-Path $dest 'Programs\TraceGarden')).Path
 $members=Get-ChildItem -LiteralPath $installed -File
-if ($members.Count -ne 10) {throw 'Unexpected number of files in MSI image'}
+$expected=Get-ChildItem -LiteralPath $payload -File
+if ($members.Count -ne 11 -or $members.Count -ne $expected.Count -or 'live.cjs' -notin $members.Name -or
+    (Compare-Object -ReferenceObject $expected.Name -DifferenceObject $members.Name)) {
+    throw 'MSI file list must match the entire 11-file payload including live.cjs'
+}
 foreach ($member in $members) {
     $src=Join-Path $payload $member.Name
     if ((Get-FileHash -LiteralPath $member.FullName).Hash -ne (Get-FileHash -LiteralPath $src).Hash) {

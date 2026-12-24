@@ -179,10 +179,10 @@ const Engineering=(()=>{
   return {equivalent:!removed.length&&!added.length,removed,added,matched:left.size-removed.length}
  }
  function review(q){
-  const c=conductive(q),a=connected(c),positions=pinPositions(c,'pcb')
+  const c=conductive(q),a=Power33.solve({...c,parts:c.parts.filter(p=>p.type!=='note')}),positions=pinPositions(c,'pcb')
   const findings=[...a.issues,...Engine.check(c,positions,a)]
   for(const w of c.wires)if(w.implicit||w.unrouted)findings.push({id:w.id,level:'warning',message:'未布线'})
-  return {solved:a.ok,unmodeled:a.unmodeled,nets:a.nets.length,parts:q.parts.length,findings}
+  return {solved:a.ok,scenario:a.scenario,rails:a.rails,loads:a.loads,unmodeled:a.unmodeled,nets:a.nets.length,parts:q.parts.length,findings}
  }
 function repair(q){
   if(q.eda||!q.parts.length||!q.wires.length)throw Error('需要带连接的内置封装工程')

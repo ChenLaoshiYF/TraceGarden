@@ -17,7 +17,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   for(const [name,data] of EXAMPLES){
    const file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name.split('/').at(-1))
    const {project:q}=await Fritzing.read(file);q.breadboard=false;validate(q)
-   const base=Lab32.dc(q)
+   const base=Lab32.dc(q,false)
    if(base.ok){reports.push({name,raw:true,unmodeled:base.unmodeled.length});continue}
    const before=JSON.stringify(q)
    try{

@@ -8,6 +8,21 @@ function review18(source,data,opt={}){
  <small>端点同名即连接。输入源默认 0，数值用 SI 基本单位。运放使用通用单极点模型。功能转接仅表示逻辑端点，实物需核脚序、供电、空闲通道及外接负载。</small>
  <div class="bottom10"><span id="notice18"></span><button id="make18" class="primary">核对后生成可编辑板</button></div></div></div>`)
  if(opt.sheets&&$('#checkSheets32'))$('#checkSheets32').onclick=()=>opt.sheets().catch(failure)
+ const supply=rows.filter(r=>r.type==='battery')
+ if(supply.length===1&&supply[0].nets[0]&&supply[0].nets[1]==='GND'&&rows.some(t=>t.type==='amp'&&!t.nets[2]&&!t.nets[3])){
+  const b=document.createElement('button')
+  b.id='supply33';b.textContent='补设单电源…'
+  b.onclick=()=>{
+   const s=supply[0]
+   if(!rows.includes(s)||s.type!=='battery'||!s.nets[0]||s.nets[0]==='GND'||s.nets[1]!=='GND'||rows.filter(t=>t.type==='battery').length!==1)return
+   if(!confirm('原图未标注运放供电。仅对两个电源脚都留空的运放，假设 VS− 接 GND、VS+ 接 '+s.nets[0]+'。请核实型号及电压后再排板。'))return
+   for(const t of rows)if(t.type==='amp'&&!t.nets[2]&&!t.nets[3]){
+    t.nets[2]='GND';t.nets[3]=s.nets[0];t.unverified23=true
+   }
+   data.warnings.push('运放供电由用户补设，非原图识别值。');render()
+  }
+  $('#tool11 .buttons13').append(b)
+ }
  const canvas=$('#source18'),ctx=canvas.getContext('2d'),list=$('#rows18'),notice=$('#notice18')
  canvas.width=source.width;canvas.height=source.height
  const scale=opt.vector?source.width/opt.vector.width:1
@@ -22,6 +37,7 @@ function review18(source,data,opt={}){
  }
  if(opt.figures?.length){
   const select=document.createElement('select')
+  select.className='figure33'
   select.setAttribute('aria-label','选择独立子图')
   for(const {name,a} of opt.figures){
    const o=new Option(name+' · '+a.parts.length+' 项',name)
@@ -126,6 +142,7 @@ function review18(source,data,opt={}){
    if(r.weak19){const badge=document.createElement('small');badge.textContent='低置信 · 请核实';div.append(badge)}
    const sel=document.createElement('select')
    const kinds={amp:'运放',ic:'集成电路',bjt:'三极管待定',npn:'NPN',pnp:'PNP',resistor:'电阻 Ω',capacitor:'电容 F',diode:'二极管 V',inductor:'电感 H',input:'输入端',current:'恒流源 A',battery:'电源 V',ground:'地',led:'LED',switch:'开关'}
+   if(r.model==='LOAD')kinds.ic='外接负载'
    for(const [type,name] of Object.entries(kinds))sel.add(new Option(name,type,false,type===r.type))
    let updatePins=()=>{}
    const field=(title,value,fn,wide=false)=>{
@@ -137,6 +154,7 @@ function review18(source,data,opt={}){
    field('位号',r.ref,s=>r.ref=s)
    div.append(sel)
    sel.onchange=()=>{
+    if(r.type==='ic'&&r.model==='LOAD'&&sel.value==='resistor')r.model=''
     r.type=sel.value
     r.pins=r.type==='amp'?['IN+','IN−','VS−','VS+','OUT']:r.type==='ic'?['1','2','3','4']:meta[r.type]?.[3]?.slice()||['1','2']
     r.nets=r.pins.map((_,j)=>r.nets[j]||'')
@@ -148,6 +166,7 @@ function review18(source,data,opt={}){
    if(['amp','ic','npn','pnp'].includes(r.type)){
     const small=document.createElement('small')
     updatePins=()=>{
+     if(r.model==='LOAD'){small.textContent='外接端子 · 如为纯电阻，请选择电阻并填入实测值';return}
     const pinout=r.channel19==='B'?{name:'SOIC-8 → DIP · B',pads:[5,6,4,8,7]}:Assembly18.adapter(r)
     small.textContent=pinout.name+' · '+pinout.pads.map((n,k)=>r.pins[k]+' → '+n).join('  ')
     }

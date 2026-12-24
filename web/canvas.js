@@ -7,7 +7,7 @@ const component=()=>project.parts.find(p=>p.id===selected),wire=()=>project.wire
 const activeView=()=>view==='code'?'sch':view;
 function analyze(){
  computed=conductive(project);
- analysis=Engine.analyze({...computed,parts:computed.parts.filter(p=>p.type!=='note')});
+ analysis=Power33.solve({...computed,parts:computed.parts.filter(p=>p.type!=='note')});
  problems=analysis.issues.slice();
  if(project.breadboard){
   const seats=Benches.plan(project)

@@ -777,6 +777,68 @@ const Vector18=(()=>{
    const low=text.find(w=>/^Low-side supply/i.test(w.s))
    if(low)warnings.push(low.s+' 是范围，未指定低侧电源工作电压。')
   }
+  // Printed application notes often omit supply pins and split labels into
+  // lowerscript runs. Snap inputs to the actual two distinct drawn leads.
+  if(v.panel31){
+   for(const a of parts.filter(p=>p.type==='amp'&&p.ports.length===5)){
+    const base=a.ports[0][0]
+    const leads=lines.filter(l=>horizontal(l)&&!excluded.has(l)&&length(l)>2).flat()
+     .filter(([x,y])=>Math.abs(x-base)<.7&&Math.abs(y-a.y)<a.h*.45)
+    const top=leads.filter(t=>t[1]<a.y),bottom=leads.filter(t=>t[1]>a.y)
+    if(top.length===1&&bottom.length===1){
+     const upper=a.ports[0][1]<a.ports[1][1]
+     a.ports.splice(0,2,...(upper?[top[0],bottom[0]]:[bottom[0],top[0]]))
+    }
+   }
+   const subs=[]
+   for(const r of text.filter(w=>w.s==='R')){
+    const suffix=text.filter(z=>/^(?:I|F|G|IN|FB|SHUNT|SENSE|LOAD|LIMIT)$/i.test(z.s)&&z.x>r.x&&z.x-r.x<r.h*2.2&&z.y>r.y&&z.y-r.y<r.h*.61&&z.h<r.h)
+    if(suffix.length!==1)continue
+    if(text.some(w=>w.s.includes('=')&&Math.abs(w.y-r.y)<r.h*.42))continue
+    subs.push({...r,ref:'R'+suffix[0].s.toUpperCase()})
+   }
+   const matches=[]
+   for(const a of parts.filter(p=>p.type==='resistor'&&!p.value)){
+    for(const r of subs){
+     const dx=Math.abs(r.x-a.x),dy=Math.abs(r.y-a.y),vert=a.h>a.w
+     if((vert?dy:dx)>Math.max(a.h,a.w)*.56||(vert?dx:dy)>r.h*2.65)continue
+     matches.push({a,r,d:vert?dx+2*dy:dy+2*dx})
+    }
+   }
+   const chosen=new Map(),taken=new Set()
+   for(const {a,r} of matches.sort((a,b)=>a.d-b.d)){
+    if(chosen.has(a)||taken.has(r.ref))continue
+    chosen.set(a,r.ref);taken.add(r.ref)
+   }
+   if(new Set(parts.map(p=>chosen.get(p)||p.ref)).size===parts.length){
+    for(const [p,ref] of chosen)p.ref=ref
+    for(const t of labels)if(taken.has(t.ref))used.add(t)
+   }
+   // A three-bar earth has a stem ending on the longest bar. Never join
+   // parallel rails unless both shorter strokes descend and are centered.
+   const bars33=lines.filter(l=>horizontal(l)&&length(l)>2&&length(l)<25)
+   for(const l of bars33){
+    const [x,y]=center(l),w=length(l)
+    const lower=bars33.filter(u=>Math.abs(center(u)[0]-x)<.45&&center(u)[1]>y+.4&&center(u)[1]<y+w*.53&&length(u)<w*.9).sort((a,b)=>center(a)[1]-center(b)[1])
+    if(lower.length!==2||length(lower[0])<=length(lower[1])||Math.abs(center(lower[1])[1]+y-2*center(lower[0])[1])>.55)continue
+    if(lines.some(u=>vertical(u)&&u.some(z=>near(z,[x,y],.55)))&&!grounds.some(z=>near(z,[x,y],.6)))grounds.push([x,y])
+   }
+   for(const b of rects){
+    if(!text.some(t=>/^LOAD$/i.test(t.s)&&Math.abs(t.x-b.x)<b.w*.32&&Math.abs(t.y-b.y)<b.h*.36&&b.w<t.w*3))continue
+    const pins=[b.t,b.b].map(y=>lines.filter(vertical).flat().filter(z=>Math.abs(z[0]-b.x)<b.w*.15&&Math.abs(z[1]-y)<.85))
+    if(!pins.every(k=>k.length===1))continue
+    const ports=pins.map(k=>k[0])
+    add('ic',{ref:'LOAD'},b,ports,['IN','RETURN'],'','LOAD')
+    warnings.push('LOAD 为外接负载端子，未指定阻抗。')
+    const up=lines.find(l=>l.includes(ports[0])),tip=up.find(z=>z!==ports[0])
+    if(!tip||tip[1]>=ports[0][1])continue
+    const bat=text.find(t=>/^BATTERY$/i.test(t.s)&&Math.abs(t.x-tip[0])<t.h&&t.y<tip[1]&&tip[1]-t.y<t.h*2)
+    if(bat&&grounds.length===1){
+     add('battery',{ref:'VBAT'},box([[bat.x-bat.w/2,bat.y-bat.h/2],[bat.x+bat.w/2,bat.y+bat.h/2]]),[tip,grounds[0]],['+','−'],'')
+     warnings.push('电池仅标正端，回流地为候选，电压未给出。')
+    }
+   }
+  }
   const wires=lines.filter(l=>!excluded.has(l))
   const parent=wires.map((_,i)=>i)
   function root(i){while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i]}return i}
@@ -807,6 +869,13 @@ const Vector18=(()=>{
   const at=p=>{
    const exact=wires.findIndex(l=>on(p,l,.32))
    return exact<0?wires.findIndex(l=>on(p,l,1.4)):exact
+  }
+  if(v.panel31)for(const l of wires){
+   if(!horizontal(l)&&!vertical(l))continue
+   for(const p of l){
+    const nearby=wires.filter(u=>vertical(u)!==vertical(l)&&on(p,u,1.05)&&u.every(q=>dist(q,p)>2))
+    if(nearby.length===1&&!parts.some(a=>p[0]>a.l&&p[0]<a.r&&p[1]>a.t&&p[1]<a.b))link(wires.indexOf(l),wires.indexOf(nearby[0]))
+   }
   }
   for(const pair of ammeters){
    const [a,b]=pair.map(at)

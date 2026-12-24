@@ -75,7 +75,8 @@ async function act(k){
    if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');
    running=!running;refresh();
    if(running){
-    if(!analysis.ok||!Object.keys(analysis.readings).length)showChecks();
+    if(analysis.scenario)show(analysis.scenario+(analysis.loads.length?'':' · 无负载电流'));
+    else if(!analysis.ok||!Object.keys(analysis.readings).length)showChecks();
     else if(innerWidth<=1050||view==='code')readouts();
     else show(analysis.unmodeled.length?'部分模型 · '+analysis.unmodeled.length+' 个元件按开路处理':'直流仿真已启动 · 改动会实时重算')
    }

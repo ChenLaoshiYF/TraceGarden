@@ -61,12 +61,31 @@ const Glyph32=(()=>{
    }
    for(const g of groups(list)){
     const a=line.at(-1)
-    if(a&&(g.ink!==a.ink||g.l<a.r-.02||g.l>a.r+Math.max(2.2,(a.b-a.t)*.78)||Math.abs(g.b-a.b)>1.45)){
+    // A minus is centered on the cap, so its bottom is above the baseline.
+    // Only absorb a short, same-colour suffix inside a label, never a net.
+    const minus=a&&['#505050','#808080'].includes(g.ink)&&map[signature(g)]==='-'&&
+     g.r-g.l<(a.b-a.t)*.93&&g.r-g.l>(a.b-a.t)*.28&&Math.abs(g.b-(a.b+a.t)/2)<(a.b-a.t)*.17&&
+     g.l-a.r<(a.b-a.t)*.58&&/^[A-Za-z0-9]$/.test(map[signature(a)]||'')
+    const pre=line.at(-2)
+    const suffix=pre&&map[signature(a)]==='-'&&Math.abs(g.b-pre.b)<.44&&Math.abs(g.t-pre.t)<.44&&
+     g.l-a.r<(pre.b-pre.t)*.55&&/^[A-Za-z0-9]$/.test(map[signature(g)]||'')
+    if(a&&(g.ink!==a.ink||g.l<a.r-.02||g.l>a.r+Math.max(2.2,(a.b-a.t)*.78)||!minus&&!suffix&&Math.abs(g.b-a.b)>1.45)){
      flush();line=[]
     }
     line.push(g)
    }
    flush()
+  }
+  // Assembly exclusions use the symbol ink. Read only full adjacent codes
+  // there and leave the actual symbol strokes available to the pin detector.
+  const red=groups(v.paths.map(p=>p.ink==='#800000'?{...p,ink:'#505050'}:{...p,ink:''}))
+  for(let i=0;i<red.length;i++){
+   const letters=red.slice(i,i+7)
+   const code=letters.map(g=>map[signature(g)]||'?').join('')
+   if(code!=='NOTUSED')continue
+   const g=letters[0],h=g.b-g.t
+   if(h<2||!letters.every((z,j)=>Math.abs(z.t-g.t)<.5&&Math.abs(z.b-g.b)<.5&&(!j||z.l>letters[j-1].r&&z.l-letters[j-1].r<h*1.7)))continue
+   words.push({s:'NOT USED',x:(g.l+letters[6].r)/2,y:(g.t+g.b)/2,h,w:letters[6].r-g.l,stroke32:true})
   }
   for(const list of outlines(v)){
    const s=list.map(g=>contours[signature(g)]||'?').join('')

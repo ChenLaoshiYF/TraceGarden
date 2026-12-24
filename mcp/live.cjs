@@ -20,7 +20,7 @@ tool('edit','一次提交 1–64 项编辑。set 改值、move 移动、add 添�
 tool('history','撤销或重做一次操作',{rev,action:{enum:['undo','redo']}},['rev','action'],true)
 tool('view','切换视图并适应画布，或打开仪表、关闭仪表、显示多板实时采样面板',{view:{enum:['bb','sch','pcb','code','rack','close','scope']}},['view'],true)
 tool('inspect','检查实际插孔占用、未建模设备、引脚网络及电气问题')
-tool('dc','计算当前工程直流工作点。usb 启用明确标注的 Uno 电源假设，outputs 可指定数字口状态，如 {"Arduino1:D13":1}',{usb:{type:'boolean'},outputs:{type:'object',additionalProperties:{enum:[0,1]}}})
+tool('dc','计算当前工程直流工作点。默认按工程设置使用外接 Uno 标称电源轨，usb=false 仅原图显式电源，true 单独 USB 试算，outputs 可指定数字口状态，如 {"Arduino1:D13":1}',{usb:{type:'boolean'},outputs:{type:'object',additionalProperties:{enum:[0,1]}}})
 tool('run','同步运行 MCU 和模拟电路，返回各通道采样及统计。省略设置使用工程内的实验配置',{devices:list({type:'object',properties:{id:str,mode:{enum:['clock','relay']}},required:['id','mode']},16),probes:list(point,12),reference:point,ticks:{type:'integer',minimum:8,maximum:4096},hz:num})
 tool('pdf','本地 PDF 芯片、脚号、跨页网络检查，不改变当前工程',{file:str},['file'])
 tool('replug','把导线一端移到另一个空孔，跨铜条时重接电气网络。孔号用 tg_bom 核对。',{rev,id:str,end:{enum:['a','b']},hole:str},['rev','id','end','hole'],true)
@@ -94,7 +94,7 @@ async function answer(line){
  try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
  if(!msg||!Object.hasOwn(msg,'id'))return
  const reply={jsonrpc:'2.0',id:msg.id}
- if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.32.2'}}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.33.1'}}
  else if(msg.method==='ping')reply.result={}
  else if(msg.method==='tools/list')reply.result={tools:defs}
  else if(msg.method==='tools/call'){

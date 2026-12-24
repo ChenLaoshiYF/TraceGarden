@@ -1,0 +1,119 @@
+// Run against the original local corpus. Fail closed on a substituted PDF.
+const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
+const inspect=async({data,full})=>{
+ const file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],'unlabeled.pdf',{type:'application/pdf'})
+ const {a,selected,figures}=await PrintScan.locate(file)
+ const result={selected,parts:a.parts.map(r=>({ref:r.ref,nets:r.nets,model:r.model||'',value:r.value})),warnings:a.warnings}
+ try{const {q}=Assembly18.build(structuredClone(a.parts));result.candidate=q.parts.length}catch(e){result.block=e.message}
+ if(result.candidate){
+  result.detectedMissing=await PrintScan.coverage(file,a)
+  result.guarded=a.parts.every(p=>p.unverified23)
+ }
+ if(!full)return result
+ const by=Object.fromEntries(a.parts.map(r=>[r.ref,r]))
+ const {RI,RF,RSHUNT,U,VBAT,LOAD}=by
+ const eq=(...xs)=>!!xs[0]&&xs.every(x=>x===xs[0])
+ result.checks=[RI?.x<RF?.x&&RI.h<RI.w,RF?.x>RI?.x&&RF.h<RF.w,RSHUNT?.h>RSHUNT?.w,eq(U?.nets[0],RSHUNT?.nets[0],LOAD?.nets[1]),eq(U?.nets[1],RI?.nets[1],RF?.nets[0]),eq(U?.nets[4],RF?.nets[1]),eq('GND',RI?.nets[0],RSHUNT?.nets[1],VBAT?.nets[1]),eq(VBAT?.nets[0],LOAD?.nets[0]),new Set(a.parts.flatMap(r=>r.nets).filter(Boolean)).size===5,!U.nets[2]&&!U.nets[3]&&!U.model&&[RI,RF,RSHUNT,VBAT].every(r=>r.value==='')&&!!result.block]
+ if(result.checks.some(t=>!t))return result
+ const rows=structuredClone(a.parts)
+ for(const r of rows){
+  r.unverified23=false
+  if(r.ref==='U'){r.nets[2]='GND';r.nets[3]=VBAT.nets[0];r.model='OPA192'}
+  else{if(r.ref==='LOAD'){r.type='resistor';r.pins=['1','2'];r.model=''}
+   r.value=String(({VBAT:5,RI:1000,RF:9000,RSHUNT:1,LOAD:99})[r.ref])}
+ }
+ const {q,jumpers}=Assembly18.build(rows)
+ q.name='SBOA165 图 1 · 补参试验 · 5 V / 99 Ω 负载 / 1 Ω 分流'
+ const plan=Benches.plan(q)
+ const network=Engine.analyze(conductive(q)).pinNet
+ const actual=[['U:0','RSHUNT:0','LOAD:1'],['U:1','RI:1','RF:0'],['U:4','RF:1'],['GND18:0','RI:0','RSHUNT:1','VBAT:1','U:2'],['VBAT:0','LOAD:0','U:3']]
+ const match=actual.map(ns=>eq(...ns.map(k=>network[k])))
+ if(new Set(actual.map(ns=>network[ns[0]])).size!==5)throw Error('short')
+ const model=Mixed.analog(q,1e6)
+ let frame
+ for(let n=0;n<180;n++)frame=model.step([])
+ return {...result,q,jumpers,match,holes:plan.issues,volts:frame.diff('U:4','GND18:0')}
+}
+;(async()=>{
+ const root=path.resolve(process.argv[2]||'../../work')
+ const inputs=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/benchmark32.json'),'utf8'))
+ const browser=await require('playwright').chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
+ try{
+ const page=await browser.newPage({viewport:{width:1550,height:960}})
+ await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
+ const rows=[]
+ const twin=fs.readFileSync(path.join(root,'set32/A000057-schematics.pdf'))
+ assert.equal(require('node:crypto').createHash('sha256').update(twin).digest('hex'),inputs.find(r=>r.file==='A000057-schematics.pdf').sha256)
+ const twinPins=await page.evaluate(async data=>{
+  const pages=(await Sheets32.read(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))]))).pages
+  return pages.flatMap(p=>p.devices.filter(d=>d.model.startsWith('ATMEGA32U4')).map(d=>({model:d.model,excluded:d.excluded33,ref:d.ref,n:d.pins.length,minus:d.pins.find(t=>t.pad==='3'),plus:d.pins.find(t=>t.pad==='4')})))
+ },twin.toString('base64'))
+ assert.equal(twinPins.length,2)
+ assert.deepEqual(twinPins.map(t=>t.model).sort(),['ATMEGA32U4-XUAU','ATMEGA32U4-XUMU'])
+ assert.equal(twinPins.find(t=>t.model.endsWith('XUMU')).excluded,'NOT USED')
+ assert.ok(!twinPins.find(t=>t.model.endsWith('XUAU')).excluded)
+ for(const c of twinPins){
+  assert.equal(c.n,44);assert.equal(c.minus?.label,'D-');assert.equal(c.plus?.label,'D+')
+  assert.ok(Number.isInteger(c.minus.track)&&Number.isInteger(c.plus.track)&&c.minus.track!==c.plus.track)
+ }
+ console.log('P04 twin controllers',twinPins.map(t=>t.n),'separate USB nets')
+ fs.writeFileSync(path.join(root,'pins33.json'),JSON.stringify(twinPins,null,2))
+ for(const input of [...inputs].sort((a,b)=>Number(b.file==='sboa165.pdf')-Number(a.file==='sboa165.pdf'))){
+  const file=fs.readFileSync(path.join(root,input.group==='复测'?'set32':'fresh32',input.file))
+  assert.equal(require('node:crypto').createHash('sha256').update(file).digest('hex'),input.sha256)
+  const data=file.toString('base64'),full=input.file==='sboa165.pdf'
+  let r
+  try{r=await page.evaluate(inspect,{data,full})}catch(e){if(full)throw e;r={error:e.message.split('\n')[0].slice(0,150)}}
+  if(full){
+   assert.equal(r.checks.filter(Boolean).length,10)
+   assert.equal(r.match.filter(Boolean).length,5);assert.deepEqual(r.holes,[])
+   assert.ok(Math.abs(r.volts-.5)<.0001)
+   fs.writeFileSync(path.join(root,'sboa165-assumed.tgarden'),JSON.stringify(r.q,null,2))
+   delete r.q
+   console.log('Figure 1',r.checks.length,r.match.length,r.volts,r.jumpers)
+   await page.evaluate(async data=>PrintScan.open(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],'input.pdf',{type:'application/pdf'})),data)
+   await page.locator('#supply33').waitFor({timeout:4000})
+   await page.screenshot({path:path.join(root,'sboa165-review.png')})
+   page.once('dialog',d=>d.accept())
+   await page.locator('#supply33').click()
+   assert.ok((await page.locator('#findings18').textContent()).includes('补设'))
+   {
+    const rows=page.locator('#rows18 .fitrow17')
+    await rows.nth(4).locator('select').selectOption('resistor')
+    for(let i=0;i<6;i++){
+     const r=rows.nth(i)
+     const ref=await r.locator('input:not([type])').first().inputValue()
+     const value={'VBAT':'5','LOAD':'99','RSHUNT':'1','RI':'1000','RF':'9000','U':'OPA192'}[ref]
+     if(!value)throw Error(ref)
+     await r.locator('input.model18').first().fill(value)
+     await r.locator('[type=checkbox]').check()
+    }
+    await page.locator('#make18').click()
+    console.log(await page.evaluate(()=>({modal:$('#modal').open,tip:$('#notice18')?.textContent,parts:project.parts.map(p=>p.id),issues:Benches.plan(project).issues})))
+    const ui=await page.evaluate(()=>{
+     const model=Mixed.analog(project,1e6)
+     let f
+     for(let k=0;k<180;k++)f=model.step([])
+     return {volts:f.diff('U:4','GND18:0'),q:project}
+    })
+    console.log(ui.volts)
+    if(Math.abs(ui.volts-.5)>.0001||!Number.isFinite(ui.volts))throw Error('Vout')
+    await page.waitForTimeout(2300)
+    await page.screenshot({path:path.join(root,'sboa165-placed.png')})
+   }
+  }
+  // Isolated candidates have no independent full-document equivalence evidence.
+  const required=input.devices.split(' / ').map(s=>s.match(/^P[0-9]+ (.+) ([0-9]+)$/)).filter(t=>t&&Number(t[2])>=8)
+  const missing=required.filter(t=>!r.parts?.some(p=>p.model.toUpperCase()===t[1].toUpperCase()&&p.nets.filter(Boolean).length>=Number(t[2]))).map(t=>t[1])
+  if(r.candidate&&missing.length)assert.ok(r.guarded&&r.detectedMissing?.length,input.file+' missing chip guard')
+  const reason=r.error||r.block||(!r.candidate?'no automatic board':missing.length?'missing chips: '+[...new Set(missing)].join(', '):'')
+  // A new surviving board requires an independent reference before counting it.
+  assert.ok(reason,'Compare newly surviving candidate to original and add reference: '+input.file)
+  rows.push({name:input.file,sha:input.sha256,...r,reason})
+  fs.writeFileSync(path.join(root,'results33.json'),JSON.stringify(rows,null,2))
+ }
+ assert.equal(rows.length,39)
+ console.log('P01',rows.filter(r=>!r.reason).length,'/',rows.length)
+ console.log('PDF',rows.length,'partial',rows.filter(r=>r.parts?.length).length,'candidates',rows.filter(r=>r.candidate).length,'errors',rows.filter(r=>r.error).length)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

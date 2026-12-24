@@ -14,3 +14,5 @@
 #stage:has(#scope32) #lower{bottom:calc(var(--traceHeight,0px) + 7px)}
 #usb32 pre{white-space:pre-wrap;font:13px/1.8 Consolas,monospace}
 @media(max-width:640px){#scope32{height:clamp(214px,31vh,290px)}#scope32 span{display:none}#scope32 header{gap:5px}#scope32 strong{margin-right:auto}}
+
+#tool11 select.figure33{background:#17212b;color:#e4edf5;border:1px solid #536476;border-radius:3px;padding:4px 6px}#rows18 .fitrow17 label:first-of-type+label input{min-width:74px}

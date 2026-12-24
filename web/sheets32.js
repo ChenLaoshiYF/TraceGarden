@@ -38,6 +38,8 @@ const Sheets32=(()=>{
    const expected=packagePins(model.s.toUpperCase())
    const b=nearest(boxes,x=>dist(model.x,model.y,x)+.002*(x.r-x.l+x.b-x.t)+(expected.length&&x.b-x.t<68?12:0),42)
    const chip={page,model:model.s,source:model.stroke32?'轮廓':'文字',x:model.x,y:model.y,ref:'',pins:[],expected:expected.length,missing:[],conflicts:[]}
+   const excluded=words.find(t=>/^(NOT USED|DNP|NOT FITTED)$/i.test(t.s)&&t.y>model.y&&t.y-model.y<=t.h*2&&Math.abs(t.x-model.x)<(model.w+t.w)*.38)
+   if(excluded)chip.excluded33=excluded.s
    devices.push(chip)
    if(!b){chip.missing=expected.map((_,i)=>i+1);continue}
    const id=nearest(words.filter(w=>ref.test(w.s)),w=>dist(w.x,w.y,b)+Math.hypot(model.x-w.x,model.y-w.y)*.3,55)
@@ -129,7 +131,7 @@ const Sheets32=(()=>{
   q.breadboard=false
   const used=new Set(),pins=new Map()
   for(const page of report.pages)for(const d of page.devices){
-   if(!d.pins.length||d.conflicts.length||q.parts.length>=80)continue
+   if(d.excluded33||!d.pins.length||d.conflicts.length||q.parts.length>=80)continue
    const list=packagePins(d.model.toUpperCase())
    const mapping=list.length?list:d.pins.map(p=>p.pad+' '+p.label)
    const t=template('custom',d.model+' · P'+page.page,mapping,0)
@@ -157,7 +159,7 @@ const Sheets32=(()=>{
   const report=await read(file)
   const devices=report.pages.flatMap(p=>p.devices)
   modal('图纸检查　/　芯片、脚序与跨页信号','<section class="instrument" id="sheets32"><p>扫描 '+report.pages.length+' / '+report.count+' 页　·　轮廓恢复 '+report.pages.reduce((s,p)=>s+p.recovered,0)+' 个标注　·　'+devices.length+' 处型号。下列结果为部分电路，缺脚及未知封装需核对。</p>'+
-   devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+'　'+esc(d.model)+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
+   devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+'　'+esc(d.model)+(d.excluded33?'　图面标注 '+esc(d.excluded33)+'，不装配':'')+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
    '<h3>跨页信号</h3><p>仅勾选原图中已确认共网的信号。多义端口保留隔离。地与电源不按名称跨页短接。</p>'+
    report.links.map((g,i)=>'<label><input type="checkbox" value="'+i+'" '+(g.ambiguous?'disabled':'')+'> '+esc(g.name)+'　'+g.ports.map(p=>'P'+p.page).join(' / ')+'</label>').join('')+
    '<p><button id="return32">返回原图</button> <button id="import32" class="primary">导入芯片与已核对网络</button></p></section>')
