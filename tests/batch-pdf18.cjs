@@ -22,7 +22,34 @@ fs.mkdirSync(dest)
      const {a,raster,selected}=auto?await PrintScan.locate(file):await PrintScan.analyze(file,num)
      const {parts,warnings}=a
      const r={parts,warnings,raster,num:selected||num}
+     // Audit raw labels separately from geometry. A title block or an
+     // alternative BOM may also contain a part number, so these are review
+     // hints, never an instruction to wire an inferred device.
+     const [main,worker]=window.auditPdfUrls??=PDF_MODULES.map(s=>URL.createObjectURL(new Blob([Uint8Array.from(atob(s),x=>x.charCodeAt(0))],{type:'text/javascript'})))
+     let task
+     try{
+      const pdf=await import(main)
+      pdf.GlobalWorkerOptions.workerSrc=worker
+      task=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWasm:false})
+      const doc=await task.promise
+      const page=await doc.getPage(r.num)
+      const words=(await page.getTextContent()).items.flatMap(x=>x.str?.trim().toUpperCase().split(/\s+/)||[]).filter(Boolean)
+      const refs=new Set(parts.map(p=>String(p.ref).toUpperCase()))
+      const models=new Set(parts.map(p=>String(p.model).toUpperCase()))
+      const labels=[...new Set(words.filter(x=>/^(?:IC|[URCLDQ])\d{1,4}$/.test(x)))]
+      const devices=[...new Set(words.filter(x=>/^(?:ATMEGA|ATTINY|AT90|ATSAM|RP20|STM32|NINA-|R7FA|ESP32|NRF52|LMV?35|FT23|CH34)[A-Z0-9().#_/-]{1,30}$/.test(x)&&/\d/.test(x)&&!x.endsWith('.SCHDOC')))]
+      r.audit={page:r.num,pages:doc.numPages,noText:!words.length,
+       missingRefs:labels.filter(x=>!refs.has(x)),unconfirmedModels:devices.filter(x=>!models.has(x))}
+     }catch(e){r.audit={error:String(e)}}
+     finally{
+      if(task)await task.destroy().catch(()=>{})
+     }
      if(!parts.length)return {...r,error:'no candidates'}
+     // Power symbols alone can be placed with zero jumpers even when every
+     // load is missing. Keep the evidence but do not emit a misleading board.
+     if(parts.every(p=>['battery','ground','current'].includes(p.type)))
+      return {...r,error:'only supply symbols, no circuit recovered'}
+     r.unmatched=[...new Set(warnings.filter(w=>/未配对/.test(w)))]
      try{
       const {q,jumpers}=Assembly18.build(parts)
       const copy=validate(JSON.parse(JSON.stringify(q)))
@@ -36,7 +63,8 @@ fs.mkdirSync(dest)
    }catch(e){rec.error=e.message}
    results.push(rec)
    fs.writeFileSync(path.join(dest,'results.json'),JSON.stringify(results,null,2))
-   console.log(file,rec.num,rec.error||('candidate, jumpers '+rec.jumpers))
+   const kind=(rec.unmatched?.length||rec.audit?.missingRefs?.length||rec.audit?.unconfirmedModels?.length)?'incomplete, unmatched labels':'candidate, unverified'
+   console.log(file,rec.num,rec.error||(kind+', jumpers '+rec.jumpers))
   }
  }finally{await browser.close()}
 })()
