@@ -2,7 +2,7 @@
 
 **0.32.2**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.32.2-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.31.0 通用 DMG](packages/TraceGarden-0.31.0-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.32.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.32.2-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.32.1 通用 DMG](packages/TraceGarden-0.32.1-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.32.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
 
 [六板六型号联调工程](examples/duplex32.tgarden) · [换孔、实时 MCP 与识图检查](docs/32.md)
 
