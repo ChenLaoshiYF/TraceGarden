@@ -22,7 +22,7 @@ def inspect(root, inventory):
     return missing, changed
 
 def manifest(root):
-    files = [root / name for name in ('NOTICE.md','LICENSE.CC-BY-SA','LICENSE.GPL3','mcp/server.cjs','mcp/live.cjs','examples/duplex32.tgarden',
+    files = [root / name for name in ('NOTICE.md','LICENSE.CC-BY-SA','LICENSE.GPL3','mcp/server.cjs','mcp/live.cjs','mcp/figure34.cjs','examples/duplex32.tgarden',
                                       'tools/render-parts.py','tools/train-paper.py','tools/train-locator.py','tools/train-joint.py','tools/build.py','tools/build-openharmony.py','tools/icons.cjs','tools/inventory.py','desktop/TraceGarden.ico','core/Cargo.toml','core/Cargo.lock')]
     for folder in ('web','core/src','data','harmony','native','packages'):
         files.extend(p for p in (root / folder).rglob('*') if p.is_file() and
