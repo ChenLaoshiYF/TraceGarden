@@ -93,7 +93,7 @@ const Wiring=(()=>{
  }
  function routeLabel(){
   return `<select id="wireMode" title="走线模式 · 空格切换转角" aria-label="走线模式">${Object.entries(labels).map(([v,k])=>`<option value="${v}" ${v===mode()?'selected':''}>${k}</option>`).join('')}</select>`+
-   `<button data-do="flipRoute" title="切换转角 · 空格" aria-label="切换转角">⇄</button><button data-do="repeatWire" class="${repeat?'active':''}" title="连续接线，自动以上次终点为起点">连续</button>`
+   `<button data-do="flipRoute" title="切换转角 · 空格" aria-label="切换转角">${icon('bend',16)}</button><button data-do="repeatWire" aria-pressed="${repeat}"  class="${repeat?'active':''}" title="连续接线，自动以上次终点为起点">${icon('loopWire',16)}连续</button>`
  }
  function branch(hit){
   const w=hit.wire,id=newID('JX')

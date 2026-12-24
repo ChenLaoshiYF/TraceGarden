@@ -36,7 +36,10 @@ const Assembly18=(()=>{
    if(['OPA192','TLV170'].includes(model))return {count:8,pads:[3,2,4,7,6],name:'SOIC-8 → DIP'}
    return {count:8,pads:[3,2,4,7,6],name:'功能转接 · 待核脚序'}
   }
-  const ic=model==='ADS8319'?{count:10,name:'ADS8319 · DGS 直序转接',lookup:{REFIN:1,VA:2,'+IN':3,INP:3,'-IN':4,INM:4,GND:5,CONVST:6,SDO:7,SCLK:8,SDI:9,VBD:10}}:
+  const ic=model==='THS4551'?{count:8,name:'THS4551 · DGK',lookup:{'IN-':1,VOCM:2,'VS+':3,'OUT+':4,'OUT-':5,'VS-':6,PD:7,'IN+':8}}:
+   model==='INA826'?{count:8,name:'INA826 · SOIC-8',lookup:{'IN-':1,RG1:2,RG2:3,'IN+':4,'VS-':5,REF:6,OUT:7,'VS+':8}}:
+   model==='ADS7057'?{count:8,name:'ADS7057 · 8 脚转接',lookup:{CS:1,SDO:2,SCLK:3,DVDD:4,GND:5,AVDD:6,AINP:7,AINM:8}}:
+   model==='ADS8319'?{count:10,name:'ADS8319 · DGS 直序转接',lookup:{REFIN:1,VA:2,'+IN':3,INP:3,'-IN':4,INM:4,GND:5,CONVST:6,SDO:7,SCLK:8,SDI:9,VBD:10}}:
    model==='AMC23C14'?{count:8,name:'AMC23C14 · DWV 直序转接',lookup:{VDD1:1,IN:2,REF:3,GND1:4,GND2:5,OUT1:6,OUT2:7,VDD2:8}}:
    model==='DAC121S101QML-SP'?{count:10,name:'DAC121S101QML-SP · 10 脚直序转接',lookup:{VA:1,VOUT:4,SYNC:7,SCLK:8,DIN:9,GND:10}}:
    model==='SN6505B'?{count:8,name:'SN6505B · 6 脚直序转接',lookup:{D1:1,VCC:2,D2:3,GND:4,EN:5,CLK:6}}:

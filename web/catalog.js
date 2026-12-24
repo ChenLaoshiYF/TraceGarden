@@ -41,10 +41,10 @@ const Catalog=(()=>{
   current:[.0001,.001,.005,.01,.02]
  }
  const labels={resistor:'电阻',capacitor:'电容',inductor:'电感',battery:'电压源',pot:'电位器',led:'LED',current:'电流源'}
- const quick=(type,i)=>`<button data-quicktype="${type}" data-quick="${i}">${unit(presets[type][i],meta[type][4]).replace(' ','')}</button>`
- function buttons(type,limited=false){
+ const quick=(type,i,value)=>`<button ${value!==undefined?'aria-pressed="'+(presets[type][i]===value)+'"':''} data-quicktype="${type}" data-quick="${i}">${unit(presets[type][i],meta[type][4]).replace(' ','')}</button>`
+ function buttons(type,limited=false,value){
   const ids=limited?[3,4,6,9]:presets[type].map((_,i)=>i)
-  return '<div class="eSeries">'+ids.map(i=>quick(type,i)).join('')+'</div>'
+  return '<div class="eSeries">'+ids.map(i=>quick(type,i,value)).join('')+'</div>'
  }
  function sidebar(family,text){
   const all=PARTS.filter(d=>d.group!=='obsolete'&&d.pins.length>0&&d.pins.length<=1200)
@@ -78,7 +78,7 @@ const Catalog=(()=>{
  function enter(p){
   if(p.scope||p.generator)return '<button class="wide primary" data-do="instruments">示波器 · 信号源设置</button><p class="muted">'+(p.scope?'以 COM 为两通道公共参考，探头不加载回路。':'时域按函数源激励，直流分析采用偏置。')+'</p>'
   if(!presets[p.type])return ''
-  return '<div class="presetTitle">常用'+labels[p.type]+' · 直接替换</div><div class="inspectorPresets">'+buttons(p.type)+'</div>'
+  return '<div class="presetTitle">常用'+labels[p.type]+' · 直接替换</div><div class="inspectorPresets">'+buttons(p.type,false,p.value)+'</div>'
  }
  document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-quick]')

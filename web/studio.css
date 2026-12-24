@@ -209,3 +209,100 @@ body.full15 #focus15{display:inline-flex}
 .light10 #context16 [data-command=trash],.light10 #details .remove16{color:#a32c22}
 #context16 [data-command=undo]{border-top:1px solid var(--line)}
 @media(pointer:coarse){#context16 button{height:41px}}
+
+body.themeSwap31 button{transition:none!important}
+/* Machined graphite controls. The canvas keeps independent print colors. */
+body{
+ --chrome:#16191e;--panel:#21252b;--field:#171b21;--face:#292e35;--line:#383f48;
+ --text:#e5ebf1;--minor:#abb7c5;--hover:#343d48;--focus:#163f49;--accent:#78e4d0;
+ --readout:#a6c7df;--edge31:#48505a;--key31:#30363e;--mark31:#43cfba;
+ --well:radial-gradient(ellipse at 50% 47%,#495460,#2b323a 78%)
+}
+body.light10{
+ --focus:#c8eee9;--accent:#005f55;--mark31:#007668;--key31:#fff;--edge31:#b7c4d0;
+ --hover:#e0e9f0;--well:radial-gradient(ellipse,#fff,#e1e6ec)
+}
+header{background:#171a1f;box-shadow:inset 0 -1px #ffffff0c}
+header #headtools #run{min-width:clamp(48px,12vw,76px);height:30px;justify-content:center;border:1px solid #39b39c;
+ background:linear-gradient(#16816f,#116957);box-shadow:inset 0 1px #ffffff28,0 1px 3px #0005;letter-spacing:.5px}
+header #headtools #run:hover{background:#127766;border-color:#63e5cb}
+header #headtools #run.active,header #headtools #run.active:hover{background:#923d34;color:white;border-color:#eb846f}
+header #headtools #finder15{border-radius:5px;background:#22262d;border-color:#3d434d;color:#c1cbd6}
+#commands{scrollbar-width:none;flex:1;min-width:0}
+#commands #context10{margin-right:auto}
+#views button.active,#library .seg button.active{box-shadow:inset 0 -2px var(--mark31)}
+#rail10 button.on{box-shadow:inset 2px 0 var(--mark31)}
+#views button.active svg{color:var(--accent)}
+#stage[data-plane=bb]{background:radial-gradient(ellipse at 50% 32%,#363f49,#202731 72%,#181f27)}
+#stage{container-type:inline-size}
+#stage #tools{background:var(--panel);box-shadow:inset 0 -1px #0002;gap:3px}
+#stage #tools button{flex:none;border-radius:4px;color:var(--minor);gap:5px}
+#stage #tools .sep{flex:none;margin:0 4px;border-color:var(--edge31)}
+#stage #tools button.active,#stage #tools button.active:hover{
+ background:var(--focus);color:var(--accent);box-shadow:inset 0 0 0 1px var(--mark31),inset 0 2px 3px #0002}
+#stage #tools button:hover:enabled{background:var(--hover);color:var(--text)}
+#stage #tools [data-do=trash]:enabled:hover{background:#893935;color:#fff}
+#stage #tools #wireMode,aside :is(input:not([type=checkbox],[type=range]),select),#library #find{
+ border-radius:4px;box-shadow:inset 0 1px 3px #0002}
+#stage #tools #wireMode{height:28px;border-color:var(--edge31);color-scheme:dark}
+.light10 #stage #tools #wireMode{color-scheme:light}
+.caption31{display:none}
+@container (min-width:748px){
+ #stage #tools button:has(.caption31){width:auto;padding:0 8px;font-size:12px}
+ .caption31{display:block}
+}
+#catalog .eSeries button,#details .eSeries button,aside .bottom button,#details .block button.wide{
+ color:var(--text);border:1px solid var(--edge31);background:linear-gradient(#ffffff06,#00000008),var(--key31);
+ border-radius:4px;box-shadow:inset 0 1px #ffffff0d,0 1px 2px #0002}
+#catalog .eSeries button,#details .eSeries button{font:12.5px var(--mono15)}
+#catalog .eSeries button:hover,#details .eSeries button:hover,aside .bottom button:hover,#details .block button.wide:hover{
+ background:var(--hover);color:var(--accent);border-color:var(--mark31)}
+#details .eSeries [aria-pressed=true]{background:var(--focus);color:var(--accent);border-color:var(--mark31)}
+body:not(.list15) #catalog .tiles{border:none;background:transparent;gap:6px}
+body:not(.list15) #catalog .tile{border:1px solid var(--line);border-radius:5px;overflow:hidden}
+body:not(.list15) #catalog .tile .pinCount{color:var(--minor);background:transparent;font:10px var(--mono15)}
+body:not(.list15) #catalog .tile:hover>svg{filter:brightness(1.1)}
+#modal:not(.cad11) button:not(.action,.colors button){border-radius:5px}
+#modal:not(.cad11) button.primary{background:linear-gradient(#107967,#086053);color:#fff;border:1px solid #0d6959;box-shadow:inset 0 1px #ffffff26,0 1px 2px #0002}
+#modal:not(.cad11) button.primary:hover:enabled{background:#09584b}
+#modal:not(.cad11) button.primary:focus-visible{outline-color:#f6fcff;outline-offset:-4px}
+#modal:not(.cad11) button.primary:disabled{opacity:.55}
+#stage #tools [data-do=wire]:not(.active){color:var(--text)}
+#stage #tools button[data-do=wire] svg{color:var(--accent)}
+#stage #tools button[data-do=repeatWire]{font-size:12px}
+#stage #tools button[data-do=repeatWire] svg{flex:none}
+@supports not selector(:has(*)){.caption31{display:none!important}}
+:is(header,#ribbon,#stage,#rail10,aside,#modal,#fly10) button:enabled{
+ transition:background-color 100ms,color 100ms,box-shadow 100ms,border-color 100ms}
+body :is(header,#ribbon,#stage,#rail10,aside,#modal,#fly10) button:enabled:active{
+ box-shadow:inset 0 2px 4px #0005;transform:translateY(1px);transition:none}
+#tip31{position:fixed;z-index:120;pointer-events:none;max-width:min(280px,94vw);padding:6px 9px;
+ font:12px/1.5 var(--font10);background:var(--field);color:var(--text);border:1px solid var(--edge31);
+ box-shadow:0 4px 14px #0004;border-radius:5px}
+#tip31 kbd{margin-left:10px;background:var(--face);color:var(--minor);border:1px solid var(--edge31)}
+.next31,.prev31{display:none;color:var(--accent);border:1px solid var(--edge31);background:var(--face);height:29px;width:24px;flex:none;padding:0}
+.prev31 svg{transform:rotate(180deg)}
+.back31~.prev31,.more31~.next31{display:inline-flex}
+#commands~.prev31{order:0}
+#ribbon #views{order:-1}
+#ribbon #commands{order:1}
+#commands~.next31{order:2;margin-right:5px}
+#stage :is(.prev31,.next31){position:absolute;top:4px;z-index:3}
+#stage .prev31{left:1px}
+#stage .next31{right:1px}
+#stage #tools.more31{padding-right:31px}
+#stage #tools.back31{scroll-padding-left:28px}
+#stage #tools{scroll-padding-right:28px}
+@media(max-width:1050px){
+ body:not(.full15) #stage .next31{right:46px}
+ body:not(.full15) #stage #tools.more31{padding-right:76px}
+}
+@media(max-width:860px){
+ #commands~button{display:none}
+ body:not(.full15) #stage .prev31{left:47px}
+ body:not(.full15) #stage #tools.more31{padding-right:28px}
+}
+@media(pointer:coarse){
+ #stage #tools button,#stage :is(.next31,.prev31){min-width:34px;height:33px}
+ #stage #tools{gap:4px}
+}

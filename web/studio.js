@@ -9,7 +9,71 @@ const Studio=(()=>{
   b.innerHTML=icon(compact?'grid':'list',16);b.title=compact?'切换为图形库':'切换为紧凑列表'
   b.setAttribute('aria-label',b.title)
  }
+ // The UI redraws its buttons after commands. Delegate interactions to stable parents.
+ function toolbars(){
+  const tip=document.createElement('div')
+  tip.id='tip31';tip.hidden=true;tip.setAttribute('role','tooltip');document.body.append(tip)
+  let timer,owner
+  function hide(){
+   clearTimeout(timer);tip.hidden=true
+   if(owner){owner.title=owner.dataset.help31;delete owner.dataset.help31;owner=null}
+  }
+  function show(b,delay){
+   if(!b||b===owner||!b.title)return
+   hide();owner=b;b.dataset.help31=b.title;b.removeAttribute('title')
+   timer=setTimeout(()=>{
+    if(!b.isConnected)return hide()
+    const r=b.getBoundingClientRect(),words=b.dataset.help31.split(/(?: · | )(?=Ctrl[+ ]|Del$|[A-Z0-9]$|空格$|F8$)/)
+    tip.textContent=words[0]
+    if(words[1]){const k=document.createElement('kbd');k.textContent=words[1];tip.append(k)}
+    tip.hidden=false
+    tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,r.left+r.width/2-tip.offsetWidth/2))+'px'
+    tip.style.top=(r.bottom+tip.offsetHeight+8<innerHeight?r.bottom+6:r.top-tip.offsetHeight-6)+'px'
+   },delay)
+  }
+  for(const id of ['tools','rail10','headtools','zoombar','commands','views']){
+   const bar=$('#'+id)
+   bar.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')show(e.target.closest('button'),420)})
+   bar.addEventListener('pointerout',e=>{if(owner&&!owner.contains(e.relatedTarget))hide()})
+   bar.addEventListener('focusin',e=>{if(e.target.matches('button:focus-visible'))show(e.target,150)})
+   bar.addEventListener('focusout',hide)
+   bar.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||!e.target.matches('button'))return
+    const keys=id==='rail10'?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']
+    if(![...keys,'Home','End'].includes(e.key))return
+    const buttons=[...bar.querySelectorAll('button:enabled')].filter(b=>b.offsetWidth)
+    const i=buttons.indexOf(e.target),n=buttons.length
+    if(i<0)return
+    e.preventDefault();e.stopPropagation()
+    buttons[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key===keys[0]?-1:1)+n)%n].focus()
+   })
+   if(id!=='tools'&&id!=='commands')continue
+   function check(){
+    bar.classList.toggle('more31',bar.scrollWidth-bar.scrollLeft-bar.clientWidth>2)
+    bar.classList.toggle('back31',bar.scrollLeft>2)
+   }
+   for(const dir of [-1,1]){
+    const b=document.createElement('button')
+    b.className=dir>0?'next31':'prev31';b.innerHTML=icon('right',16)
+    b.title=dir>0?'向右查看更多工具':'向左查看工具';b.setAttribute('aria-label',b.title)
+    b.onclick=()=>bar.scrollBy(dir*Math.max(96,bar.clientWidth*.65),0)
+    bar.after(b)
+   }
+   bar.addEventListener('scroll',check)
+   bar.addEventListener('wheel',e=>{
+    if(e.ctrlKey||e.shiftKey||!e.deltaY||bar.clientWidth>=bar.scrollWidth)return
+    e.preventDefault();bar.scrollLeft+=e.deltaY
+   },{passive:false})
+   if(typeof ResizeObserver!=='undefined')new ResizeObserver(check).observe(bar)
+   else window.addEventListener('resize',check)
+   new MutationObserver(()=>{check();if(owner&&!owner.isConnected)hide()}).observe(bar,{childList:true,subtree:true})
+  }
+  document.addEventListener('pointerdown',hide,true)
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()},true)
+  window.addEventListener('blur',hide);window.addEventListener('resize',hide)
+ }
  function modes(){
+  toolbars()
   list()
   document.body.classList.toggle('pattern15',stored('pattern15',false))
   const labels=root=>{

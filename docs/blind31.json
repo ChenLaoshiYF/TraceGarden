@@ -1,0 +1,114 @@
+[
+  {
+    "file": "sboa153.pdf",
+    "sha256": "1f132d020f3b844af89792f600c91800af663a4114df526b419ad5728f76472b",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "产品清单表，所选页没有接线图"
+  },
+  {
+    "file": "sboa161.pdf",
+    "sha256": "80001d0bc11c95df4ae26dd1e230697590446d03b4344171e06896225badabda",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "三相电机测量位置，桥臂开关漏检"
+  },
+  {
+    "file": "sboa162.pdf",
+    "sha256": "2f84f45d8ba9c0eacb37832063b355874269f37a6ef55d5bfc084b0f5781be59",
+    "page": 1,
+    "items": 4,
+    "complete": false,
+    "review": "过流比较器示意图，缺功能脚及参数"
+  },
+  {
+    "file": "sboa163.pdf",
+    "sha256": "e6191122986a7febfd7c907c794776ddecbe6efa90ea906b67e2bd00813de1c6",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "高侧电流检测位置图，漏功率级与电机"
+  },
+  {
+    "file": "sboa165.pdf",
+    "sha256": "bdb6e1dd3f3aa53d4f38120cef77dbaf96b06517b35bd511b9eddcc91083cf45",
+    "page": 1,
+    "items": 4,
+    "complete": false,
+    "review": "检测示意及负载曲线，未还原完整供电与检测支路"
+  },
+  {
+    "file": "sboa166.pdf",
+    "sha256": "75780f5e9513feaa564bc008a2cb0905321550347d3b685e45f62142d84a697d",
+    "page": 1,
+    "items": 6,
+    "complete": false,
+    "review": "电磁阀 PWM 回路与测量块，功率器件漏检"
+  },
+  {
+    "file": "sboa167.pdf",
+    "sha256": "b927be84dcbdba01624d44999b4bb5b53134d70590fccdc659742720061e927f",
+    "page": 1,
+    "items": 6,
+    "complete": false,
+    "review": "信号链和放大器示意，芯片通道与脚序不完整"
+  },
+  {
+    "file": "sboa173.pdf",
+    "sha256": "e564eb80a33d40df1b69d427a7e7f99e952f0cacee3b57da26bf5a60a54b3d69",
+    "page": 3,
+    "items": 20,
+    "complete": false,
+    "review": "多点温度监测，传感器和 TMP 芯片端点、阻值不完整"
+  },
+  {
+    "file": "sboa174.pdf",
+    "sha256": "4c75270d8f5395121b4eba12743825b843e9b4ce747016ff5a16dd7bc069f0a2",
+    "page": 2,
+    "items": 12,
+    "complete": false,
+    "review": "H 桥电流检测，符号和电机端点尚未核实"
+  },
+  {
+    "file": "sbaa694.pdf",
+    "sha256": "e2360d79eea73d211f6bd58c5b033be3d1288ee178a94e833d885c82124935b4",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "适配器系统框图，缺端子级原理图"
+  },
+  {
+    "file": "sbaa697.pdf",
+    "sha256": "6ec4c1ee0c45a05e82ed47d525876ffc222c504c3a9f391118402b3e6991b375",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "栅极驱动器选型资料，首页未定位原理图"
+  },
+  {
+    "file": "sbaa699.pdf",
+    "sha256": "7a5a87806052f5ebfc1b178785239e82eeb7f5a4c7352e5ec3fd075fc1ecf27c",
+    "page": 1,
+    "items": 4,
+    "complete": false,
+    "review": "DVS 降压反馈，漏控制芯片及部分元件参数"
+  },
+  {
+    "file": "sbaa702.pdf",
+    "sha256": "97e60cc43b4792be6176a0d975228fe8ad3bf78a23b8565d942ed76bd423f8da",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "首页目录，后页未定位带位号原理图"
+  },
+  {
+    "file": "sbaa708.pdf",
+    "sha256": "1032ca71e35d4a51ee425c7e521a9d15c2063e6dd75fc1de4637647ea8bd8b46",
+    "page": 1,
+    "items": 0,
+    "complete": false,
+    "review": "DRV1 功能框图，内部器件与外接端未分离"
+  }
+]

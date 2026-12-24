@@ -19,7 +19,9 @@ const Workspace=(()=>{
   document.body.classList.toggle('light10',stored('light10',false)===true)
  }
  function toggleTheme(){
+  document.body.classList.add('themeSwap31')
   storeLocal('light10',!document.body.classList.contains('light10'));theme();draw()
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('themeSwap31')))
  }
  function toggleInspector(){
   if(innerWidth>1050)document.body.classList.toggle('collapsed')

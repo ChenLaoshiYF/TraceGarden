@@ -79,8 +79,33 @@ const PrintScan=(()=>{
   }
   return values
  }
+ // Split two-column panels only at explicit figure captions. Each run
+ // builds an independent graph, including its own ground and supply labels.
+ function panels(v){
+  const captions=v.words.filter(t=>/^Fig(?:ure)?\.?\s+\d+(?:[-.]\d+)*\.(?:\s|$)/i.test(t.s))
+  if(captions.length!==2)return []
+  const mid=v.width/2
+  if(!captions.some(t=>t.x<mid-30)||!captions.some(t=>t.x>mid+30))return []
+  const panels=[]
+  for(const c of captions){
+   const side=x=>x>12&&x<v.width-12&&(x<mid)===(c.x<mid)
+   const top=Math.max(0,...v.words.filter(t=>side(t.x)&&t.y<c.y-c.h&&t.s.length>30&&t.h>=c.h*.9).map(t=>t.y+t.h*.5))
+   if(c.y-top<48)return []
+   const inside=(x,y)=>side(x)&&y>top&&y<c.y-c.h*.55
+   const paths=v.paths.filter(p=>[...p.lines,...p.curves].flat().every(q=>inside(...q)))
+   if(paths.length<10)return []
+   const a=Vector18.analyze({...v,region19:true,panel31:true,paths,words:v.words.filter(t=>inside(t.x,t.y))})
+   const name=c.s.match(/^.*?\d+(?:[-.]\d+)*/)[0]
+   a.warnings.unshift('按图注分离 '+name+'，未跨图合并电源、地或位号。请核对选区。')
+   for(const r of a.parts)r.unverified23=true
+   panels.push({name,a})
+  }
+  return panels.sort((a,b)=>b.a.parts.length-a.a.parts.length)
+ }
  async function analyze(file,num=1){
-  const page=await extract(file,num),a=Vector18.analyze(page.vector)
+  const page=await extract(file,num),figures=panels(page.vector)
+  if(figures.length&&figures[0].a.parts.length)return {...page,a:figures[0].a,figures}
+  const a=Vector18.analyze(page.vector)
   const fallback={...page,a}
   const missing=a.parts.filter(p=>p.type==='resistor'&&!p.value&&/^R\d+$/.test(p.ref))
   if(missing.length&&page.pages>1){
@@ -153,14 +178,33 @@ const PrintScan=(()=>{
   }
   return match||fallback
  }
+ // Keep the normal scan bounded. A TOC may point directly to a later
+ // schematic. Ignore unrelated numeric table cells and out-of-range pages.
+ function schematicPages(vector,pages){
+  const hints=new Set()
+  for(const t of vector.words){
+   if(!/(?:schematic|circuit diagram|原理图|电路图)/i.test(t.s))continue
+   const row=vector.words.filter(z=>z.x>=t.x&&Math.abs(z.y-t.y)<t.h*.45).sort((a,b)=>a.x-b.x).map(z=>z.s).join(' ')
+   const match=row.match(/(?:\.{3,}|…+|·{3,})\s*(\d{1,4})\s*$/)
+   if(match&&+match[1]>1&&+match[1]<=pages)hints.add(+match[1])
+   if(hints.size>=5)break
+  }
+  return [...hints]
+ }
  async function locate(file){
   const first=await analyze(file,1)
   if(first.a.parts.length)return {...first,selected:1}
   let best=null,score=0
   // Never mix endpoints across pages. Rank by connected symbols, not text volume.
-  for(let k=2;k<=Math.min(first.pages,10);k++){
+  const hints=schematicPages(first.vector,first.pages)
+  const scan=new Set([...hints,...Array.from({length:Math.min(first.pages-1,9)},(_,i)=>i+2)])
+  let dense=0,strokes=0
+  for(const k of scan){
    try{
     const page=await extract(file,k),a=Vector18.analyze(page.vector)
+    if(hints.includes(k)&&page.vector.paths.length>Math.max(strokes,80)){
+     dense=k;strokes=page.vector.paths.length
+    }
     const counts=new Map()
     for(const p of a.parts)for(const n of p.nets)if(n&&!/^\?/.test(n))counts.set(n,1+(counts.get(n)||0))
     const joined=[...counts.values()].filter(n=>n>1).length
@@ -169,15 +213,20 @@ const PrintScan=(()=>{
     if(rank>score){score=rank;best=k}
    }catch{continue}
   }
+  if(!best&&dense){
+   const page=await analyze(file,dense)
+   page.a.warnings.unshift('按目录定位原理图，尚未提取完整网络。')
+   return {...page,selected:dense}
+  }
   if(!best)return {...first,selected:1}
   const result=await analyze(file,best)
   result.a.warnings.unshift('首页未定位器件，已按共用网络和标注选取第 '+best+' 页。请确认图号。')
   return {...result,selected:best}
  }
  async function open(file,num){
-  const {c,text,pages,full,vector,a,raster,selected}=num?await analyze(file,num):await locate(file)
+  const {c,text,pages,full,vector,a,raster,selected,figures}=num?await analyze(file,num):await locate(file)
   num=num||selected
-  const options={text,num,pages,go:n=>open(file,n).catch(failure)}
+  const options={text,num,pages,figures,go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
   review17(c,{...options,full:c!==full?()=>review17(full,options):null})
@@ -280,5 +329,5 @@ const PrintScan=(()=>{
   const vpp=Number(text.match(/峰峰值(\d+(?:\.\d+)?)V/)?.[1])||1
   return {rows,supply:LeadFit.pair(rows)&&supply||0,hz,vpp}
  }
- return {scan,extract,assignments,regulatorValues,analyze,locate,open,read}
+ return {panels,schematicPages,scan,extract,assignments,regulatorValues,analyze,locate,open,read}
 })()

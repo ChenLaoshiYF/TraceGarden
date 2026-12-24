@@ -69,6 +69,18 @@ const Vector18=(()=>{
   const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
   // A PDF can store a designator, its subscript and value as three runs.
+  // Join a horizontal value and a smaller, lowered functional subscript.
+  // Only combine runs on the same baseline, never adjacent numeric columns.
+  for(const t of text.filter(t=>/^[RC]$/.test(t.s))){
+   const sub=text.find(s=>/^(?:[gfs]\d{1,2}|fil(?:t)?\d*|fINA)$/i.test(s.s)&&s.h<t.h*.92&&
+    s.x>t.x&&s.x-t.x<t.h*1.9&&s.y>t.y&&s.y-t.y<t.h*.65)
+   if(!sub)continue
+   const val=closest(text.filter(s=>s.x>sub.x&&s.x-sub.x<t.h*3.1&&Math.abs(s.y-t.y)<t.h*.27&&num(s.s)!==''),s=>s.x-sub.x)
+   if(val){
+    const left=t.x-t.w/2,right=val.x+val.w/2
+    t.x=(left+right)/2;t.w=right-left;t.s+=sub.s+' '+val.s
+   }
+  }
   for(const t of text.filter(t=>/^[RC]$/.test(t.s))){
    const sub=text.find(s=>/^[A-Z]\d?$/.test(s.s)&&s.x>t.x&&s.x-t.x<t.h*1.2&&s.y>t.y&&s.y-t.y<t.h*.65&&s.h<t.h)
    if(!sub)continue
@@ -83,7 +95,7 @@ const Vector18=(()=>{
   }
   for(const t of text){
    if(/^BATT\s+[-+.0-9]/i.test(t.s))t.s=t.s.replace(/^BATT/i,"Vbatt")
-   const a=t.s.match(/^((?:SD|[RCULDQT])\d+[a-zA-Z]?|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
+   const a=t.s.match(/^((?:SD|[RCULDQT])\d+[a-zA-Z]?|[RC](?:flt|filt?|[fgs])\d{1,2}(?=\s+\d|$)|[RC]flt(?=$)|[RC][a-zA-Z]{1,9}(?=\s+\d)|V(?:[a-zA-Z_0-9+-]*))\s*(.*)$/)
    if(!a||t.s.length>35)continue
    const ref=a[1],family=ref.startsWith('SD')?'D':ref[0]
    let raw=a[2].trim()
@@ -117,6 +129,10 @@ const Vector18=(()=>{
   const adc=text.some(w=>w.s==='ADS8319')&&text.some(w=>w.s==='INP')&&text.some(w=>w.s==='INM')&&text.some(w=>/OPA365$/.test(w.s))
   const translator=adc||text.some(t=>/^(?:U\d+\s+)?OPA[xX]206A?$/.test(t.s))&&text.some(t=>/^[-−]15\s*V$/i.test(t.s))
   const ldo=text.some(w=>w.s==='TPS7A3901')&&['INP','INN','OUTP','OUTN','GND','FBP','FBN','BUF'].every(name=>text.some(w=>w.s===name))
+  const excluded=new Set()
+  const converters=text.filter(t=>/^ADS(?:7057|8910B|8860|8568)$/.test(t.s)&&
+   text.some(z=>/^(?:AINP|INP|CH_xx)$/.test(z.s)&&dist(point(z),point(t))<94))
+  const precision=converters.length>0
   const marks=labels.filter(l=>'RCU'.includes(l.family))
   const inferred=!marks.length
   if(inferred){
@@ -127,6 +143,11 @@ const Vector18=(()=>{
     // A numbered subscript can be valid even when the value is on another page.
     const numbered=/^\d{1,3}$/.test(sub.s)&&Math.abs(sub.x-sub.w/2-t.x-t.w/2)<t.h*.35
     const below=numbered&&text.find(s=>s!==sub&&s.h>=t.h*.8&&s.y>t.y+t.h*.7&&s.y<t.y+t.h*1.7&&Math.abs(t.x-s.x)<t.h&&num(s.s)!=='')
+    if(v.panel31&&/^(?:SHUNT|LIMIT|SENSE|DELAY)$/i.test(sub.s)){
+     const suffix=val&&/^\d$/.test(val.s)&&Math.abs(val.y-sub.y)<sub.h*.5?val.s:''
+     labels.push({...t,ref:t.s+sub.s+suffix,family:t.s,raw:''});marks.push(labels.at(-1))
+     continue
+    }
     if(!val&&!numbered)continue
     labels.push({...t,ref:t.s+sub.s,family:t.s,raw:below?.s||val?.s||''})
     marks.push(labels.at(-1))
@@ -138,8 +159,20 @@ const Vector18=(()=>{
    }
    if(marks.length)warnings.push('位号分离或缺失，按空间匹配。必须对照原图检查漏件和脚序。')
   }
-  if(!marks.length)return {parts,warnings:['未找到带位号的矢量电路'],labels}
-  const ymin=Math.min(...labels.map(a=>a.y))-125,ymax=inferred?high:Math.max(...labels.map(a=>a.y))+125
+  // Some schematics print only engineering values. Require multiple
+  // explicit capacitances and a chip label before using synthetic refs.
+  const anonymous=!marks.length&&!v.panel31&&text.filter(t=>/^\d+(?:\.\d+)?[pnuµμ]F$/.test(t.s)).length>=3&&
+   text.some(t=>/^(?:THS|OPA|ADS|INA)\d{3,}[A-Z0-9-]*$/.test(t.s))
+  if(anonymous){
+   const values=text.filter(t=>/^\d+(?:\.\d+)?(?:[kMΩ]|[pnuµμ]F)?$/.test(t.s)&&t.h<10)
+   for(const t of values){
+    const family=t.s.endsWith('F')?'C':'R'
+    labels.push({...t,ref:family,family,raw:t.s})
+   }
+   warnings.push('图纸只有数值，按符号距离预填。位号为临时编号，请核对器件、单位与引脚。')
+  }
+  if(!marks.length&&!v.panel31&&!anonymous)return {parts,warnings:['未找到带位号的矢量电路'],labels}
+  const ymin=v.panel31?0:Math.min(...labels.map(a=>a.y))-125,ymax=inferred?high:Math.max(...labels.map(a=>a.y))+125
   const adcShapes=[],dacShapes=[],lines=[],diags=[],tri=[],rects=[],round=[],dots=[],junctions=[]
   for(const p of v.paths){
    const bb=box([...p.lines,...p.curves].flat())
@@ -154,6 +187,8 @@ const Vector18=(()=>{
     continue
    }
    if(!ls.length||p.curves.length)continue
+   if(precision&&ls.length===5&&near(ls[0][0],ls[4][1],.35)&&
+     converters.some(t=>t.x>bb.l&&t.x<bb.r&&t.y>bb.t&&t.y<bb.b))continue
    if(adc&&ls.length===5&&near(ls[0][0],ls[4][1],.35)&&bb.h>20&&
      ls.filter(vertical).length===1&&ls.filter(horizontal).length===2&&text.some(w=>w.s==='ADS8319'&&w.x>bb.l&&w.x<bb.r&&w.y>bb.t&&w.y<bb.b)){
     if(!adcShapes.some(a=>near(point(a),point(bb))))adcShapes.push(bb)
@@ -240,6 +275,39 @@ const Vector18=(()=>{
     warnings.push('ADS8319 图中仅有模拟输入，需补齐供电、参考、数字接口和去耦。')
    }
   }
+  // ADC symbols can be a pentagon or five separate paths. Follow only
+  // leads aligned with printed port names. Never invent serial connections.
+  for(const model of converters){
+   // A separately drawn case also needs all three orthogonal edges
+   // removed, or its supply, ground and reference pins become one net.
+   for(const r of lines.filter(l=>vertical(l)&&length(l)>24&&l[0][0]>model.x&&
+     l[0][0]-model.x<76&&Math.abs(center(l)[1]-model.y)<length(l)*.24)){
+    const edges=r.map(pt=>lines.find(l=>horizontal(l)&&length(l)>24&&l.some(p=>near(p,pt))&&Math.min(l[0][0],l[1][0])<model.x))
+    if(edges.every(Boolean)&&Math.abs(length(edges[0])-length(edges[1]))<1)for(const l of [r,...edges])excluded.add(l)
+   }
+   const names=[],ports=[]
+   const side=text.filter(t=>/^(?:AIN[PM]|IN[PM]|CH_xx)$/.test(t.s)&&t.x<model.x&&
+    model.x-t.x<90&&Math.abs(t.y-model.y)<56)
+   for(const t of side){
+    const ends=lines.filter(l=>horizontal(l)&&length(l)>3).map(l=>l[0][0]>l[1][0]?l[0]:l[1])
+    const tap=closest(ends.filter(p=>Math.abs(p[1]-t.y)<t.h*1.1&&p[0]<t.x&&t.x-p[0]<t.h*6),p=>dist(p,point(t)))
+    if(!tap)continue
+    names.push(t.s);ports.push(tap)
+   }
+   if(!names.length)continue
+   for(const t of text.filter(t=>/^(?:GND|AVDD|DVDD|RVDD|VREF|HVDD|HVSS)$/i.test(t.s)&&
+    Math.abs(t.x-model.x)<56&&Math.abs(t.y-model.y)<56)){
+    const below=t.s==='GND'
+    const candidates=lines.filter(l=>vertical(l)&&length(l)>3&&Math.abs(l[0][0]-t.x)<t.h*1.4)
+     .flat().filter(p=>(p[1]-t.y)*(below?1:-1)>0&&Math.abs(p[1]-t.y)<t.h*3.4)
+    const tap=closest(candidates,p=>dist(p,point(t)))
+    if(!tap||names.includes(t.s.toUpperCase()))continue
+    names.push(t.s.toUpperCase());ports.push(tap)
+   }
+   const bb=box([...ports,[model.x+model.w*.65,model.y+model.h],[model.x,model.y-model.h]])
+   add('ic',{ref:'UADC'},bb,ports,names,'',model.s)
+   warnings.push(model.s+' 仅提取图中可见端子，需核对供电、数字接口、封装与去耦。')
+  }
   // A component outline does not carry current. Find isolated zigzag chains.
   const pending=new Set(diags)
   for(const first of pending){
@@ -251,6 +319,20 @@ const Vector18=(()=>{
    const t=bind('R',b,Math.max(15,b.w,b.h)*1.6)||bind('R',b,Math.max(30,b.w,b.h)*1.15)
    const ports=hor?[[b.l,b.y],[b.r,b.y]]:[[b.x,b.t],[b.x,b.b]]
    add('resistor',t,b,ports,['1','2'],num(t?.raw))
+  }
+  if(precision){
+   // Jointly match adjacent labels to parallel devices, independent of
+   // PDF drawing order. Penalise combinations which invert their order.
+   const resistors=parts.filter(p=>p.type==='resistor')
+   const tags=labels.filter(t=>t.family==='R')
+   const cost=(r,t)=>Math.hypot(r.x-t.x,r.y-t.y)
+   for(const a of resistors)for(const b of resistors){
+    if(a===b||Math.abs(a.x-b.x)>3||a.y>=b.y||b.y-a.y>32)continue
+    const u=tags.find(t=>a.ref===t.ref),v=tags.find(t=>b.ref===t.ref)
+    if(u&&v&&u.y>v.y&&cost(a,v)+cost(b,u)<cost(a,u)+cost(b,v)){
+     for(const k of ['ref','value'])[a[k],b[k]]=[b[k],a[k]]
+    }
+   }
   }
   if(dacShapes.length){
    // Some schematics print the designator and resistance on opposite sides.
@@ -277,7 +359,42 @@ const Vector18=(()=>{
   }
   const bars=lines.filter(l=>length(l)>2&&length(l)<48)
   const touched=(p,vert)=>lines.some(l=>vertical(l)===vert&&l.some(a=>near(p,a,1.5)))
-  const grounds=[],taps=[],excluded=new Set()
+  const grounds=[],taps=[]
+  if(anonymous){
+   for(const j of junctions){
+    if(!horizontal(j.side)||!j.tip||Math.abs(j.w-2*j.h)>.4)continue
+    const p=center(j.side)
+    if(lines.some(l=>vertical(l)&&Math.abs(center(l)[0]-p[0])<.25&&
+      Math.min(l[0][1],l[1][1])<p[1]&&Math.max(l[0][1],l[1][1])>p[1]))grounds.push(p)
+   }
+   for(const model of text.filter(t=>/^ADS\d{3,}$/.test(t.s))){
+    const pins=[],ports=[]
+    for(const c of text.filter(t=>/^ADC [AB]$/.test(t.s)&&Math.abs(t.x-model.x)<60&&Math.abs(t.y-model.y)<190)){
+     const candidates=lines.filter(l=>horizontal(l)&&length(l)>12).map(l=>l[0][0]>l[1][0]?l[0]:l[1])
+      .filter(p=>c.x>p[0]&&c.x-p[0]<c.h*5&&Math.abs(p[1]-c.y)<c.h*1.6)
+     if(candidates.length!==2)continue
+     ports.push(...candidates.sort((a,b)=>a[1]-b[1]))
+     pins.push(c.s.slice(-1)+'_TOP',c.s.slice(-1)+'_BOTTOM')
+    }
+    if(ports.length===4){
+     add('ic',{ref:'UADC'},box([...ports,[model.x+model.w,model.y]]),ports,pins,'',model.s)
+     warnings.push(model.s+' 只保留输入端的上、下位置，极性与物理脚号未确认。')
+    }
+   }
+  }
+  // A stack of four alternating plates may be a variable common-mode
+  // supply. Check it before treating two unequal plates as a ground.
+  if(precision)for(const a of bars.filter(horizontal)){
+   const [x,y]=center(a),n=length(a)
+   if(n<5||n>25||excluded.has(a)||!touched([x,y],true))continue
+   const plate=(dy,ratio)=>bars.find(l=>horizontal(l)&&Math.abs(center(l)[0]-x)<.32&&Math.abs(center(l)[1]-y-n*dy)<n*.07&&Math.abs(length(l)/n-ratio)<.07)
+   const stack=[a,plate(.32,.5),plate(.64,1),plate(.96,.5)]
+   if(!stack.every(Boolean)||!touched(center(stack[3]),true))continue
+   const cm=text.find(t=>/^CM$/i.test(t.s)&&dist(point(t),[x,y])<n*2.8)
+   if(!cm)continue
+   stack.forEach(l=>excluded.add(l))
+   add('input',{ref:'VCM'},box(stack.flat()),[center(a),center(stack[3])],['+','−'],'','共模电压输入')
+  }
   for(const a of bars){
    const x=center(a),n=length(a),hor=horizontal(a)
    if(!touched(x,hor)||excluded.has(a))continue
@@ -316,7 +433,7 @@ const Vector18=(()=>{
     if(Math.abs(length(b)/n-1)>.06||excluded.has(b)||excluded.has(a))continue
     const bb=box([...a,...b]),ports=[x,y].sort((l,r)=>l[hor?1:0]-r[hor?1:0])
     if(d>.27&&touched(y,hor)){
-     let t=bind('C',bb,n*2.7)
+     let t=bind('C',bb,n*(precision?3.25:2.7))
      if(!t&&ldo){
       const value=closest(text.filter(w=>/^\d+(?:\.\d+)?\s*[pnuµμm]?F$/.test(w.s)&&!used.has(w)),w=>dist(point(w),point(bb)))
       if(value&&dist(point(value),point(bb))<n*2.6){
@@ -428,6 +545,12 @@ const Vector18=(()=>{
     if(dist(ports[0],arrow.tip)<dist(ports[1],arrow.tip))ports.reverse()
     if(!tag||!/^I/i.test(tag.ref)){add('input',{ref:'Iin'},b,ports,['+','−'],'','电流输入');continue}
    }
+   if(precision&&junctions.some(t=>t.tip&&dist(point(t),point(b))<b.w*.4&&t.w<b.w*.55&&t.h<b.h*.55)){
+    const tip=junctions.find(t=>t.tip&&dist(point(t),point(b))<b.w*.4&&t.w<b.w*.55&&t.h<b.h*.55).tip
+    if(dist(ports[0],tip)<dist(ports[1],tip))ports.reverse()
+    add('input',{ref:'Iin'},b,ports,['+','−'],'','电流输入')
+    continue
+   }
    const voltageTag=tag||{ref:'Vin'}
    add('input',voltageTag,b,ports,['+','−'],'',voltageTag.ref)
    if(translator)parts.at(-1).adjustableSignal=true
@@ -436,6 +559,22 @@ const Vector18=(()=>{
    // Some exporters repeat the outline in three individual strokes.
    const side=b.ls.find(vertical)
    for(const l of lines)if(vertical(l)&&l.every(p=>side.some(q=>near(p,q,2))))excluded.add(l)
+   const section=text.find(s=>/^[AB]$/.test(s.s)&&dist(point(s),point(b))<b.h*.3)
+   if(anonymous&&section&&text.some(w=>w.s==='THS4552')){
+    const left=lines.filter(l=>horizontal(l)&&l.some(p=>Math.abs(p[0]-b.l)<.5&&Math.abs(p[1]-b.y)<b.h*.45))
+     .flat().filter(p=>Math.abs(p[0]-b.l)<.5)
+    const right=lines.filter(l=>horizontal(l)&&l.some(p=>p[0]>b.l&&p[0]<b.r&&Math.abs(p[1]-b.y)<b.h*.45))
+     .flat().filter(p=>p[0]>b.l&&p[0]<b.r)
+    const pair=ends=>[-1,1].map(d=>closest(ends.filter(p=>(p[1]-b.y)*d>1),p=>Math.abs(p[1]-b.y)))
+    const ports=[...pair(left),...pair(right)]
+    const top=text.find(t=>/^[+−–-]$/.test(t.s)&&t.y<b.y&&t.y>b.t&&t.x>b.l&&t.x<b.x)
+    if(ports.every(Boolean)&&top){
+     const pins=top.s==='+'?['IN+','IN-','OUT-','OUT+']:['IN-','IN+','OUT+','OUT-']
+     add('ic',{ref:'U1'+section.s},b,ports,pins,'','THS4552')
+     warnings.push('THS4552 '+section.s+' 为双通道内部单元，需合并封装并核实公共电源和共模端。')
+     continue
+    }
+   }
    let t=bind('U',b,b.h*2.7)
    if(!t){
     const quarter=text.find(s=>/^¼\s*TLV1704-SEP$/i.test(s.s)&&dist(point(s),point(b))<b.h*1.5)
@@ -443,6 +582,8 @@ const Vector18=(()=>{
     const m=closest(text.filter(s=>/^(?:TLV|OPA|LMV|THS)\d+/i.test(s.s)),s=>dist(point(s),point(b)))
     if(m&&dist(point(m),point(b))<b.h*2.2)t={raw:m.s}
    }
+   const special=closest(text.filter(w=>/^(?:INA826|THS4551)$/.test(w.s)),w=>dist(point(w),point(b)))
+   if(special&&dist(point(special),point(b))<b.h*1.25)t={raw:special.s}
    const base=b.ls.find(vertical)[0][0],tip=base===b.l?b.r:b.l
    const signs=text.filter(t=>/^[-+−]$/.test(t.s)&&Math.abs(t.x-base)<b.w*.26&&Math.abs(t.y-b.y)<b.h*.49)
    const minus=signs.find(t=>t.s!=='+'),plus=signs.find(t=>t.s==='+')
@@ -489,6 +630,36 @@ const Vector18=(()=>{
     warnings.push('四路比较器采用通道 1，需核对空闲通道、上拉与外接负载。')
     continue
    }
+   if(t?.raw==='THS4551'||t?.raw==='INA826'){
+    // Pin groups on the two sloping edges do not terminate at the apex.
+    const ina=t.raw==='INA826',d=b.h
+    const tap=(x,y,vert=false)=>{
+     const match=closest(lines.filter(l=>(vert?vertical(l):horizontal(l))&&length(l)>1.2).flat(),p=>dist(p,[x,y]))
+     return match&&dist(match,[x,y])<d*.085?match:[x,y]
+    }
+    const left=ina?[.1,.2,.8,.9]:[1/6,.5,5/6]
+    const ports=left.map(f=>tap(base,b.t+d*f))
+    const pins=ina?['IN-','RG1','RG2','IN+']:positiveTop?['IN+','VOCM','IN-']:['IN-','VOCM','IN+']
+    const upper=tap(offset,b.t+d/6,true),lower=tap(offset,b.b-d/6,true)
+    const positiveSupply=power?power.y<b.y:!ina
+    pins.push(positiveSupply?'VS+':'VS-',positiveSupply?'VS-':'VS+')
+    ports.push(upper,lower)
+    const x=base+(tip-base)*2/3
+    if(ina){
+     pins.push('REF','OUT');ports.push(tap(x,b.y+d/6,true),[tip,b.y])
+    }else{
+     pins.push(positiveTop?'OUT-':'OUT+',positiveTop?'OUT+':'OUT-')
+     for(const sign of [-1,1]){
+      const y=b.y+sign*d/6
+      const verticalLead=lines.find(l=>vertical(l)&&Math.abs(l[0][0]-x)<d*.03&&l.some(p=>Math.abs(p[1]-y)<d*.03))
+      ports.push(tap(x,y,!!verticalLead))
+     }
+    }
+    add('ic',t,b,ports,pins,'',t.raw)
+    parts.at(-1).unverified23=true
+    warnings.push(ina?'INA826 仪表放大器，核对增益电阻、参考端和电桥。':'THS4551 全差分放大器，检查双输出与 VOCM，另核对 PD。')
+    continue
+   }
    let model=t?.raw||''
    if(translator){
     const name=closest(text.filter(w=>/^(?:U\d+\s+)?OPA[xX](?:206A?|328)$/.test(w.s)),w=>dist(point(w),point(b)))
@@ -516,6 +687,7 @@ const Vector18=(()=>{
    add(type,tag,box(arms.flat()),[arms[e][1],b,arms[1-e][1]],['E','B','C'],'100',tag.raw)
   }
   for(const b of rects){
+   const sense=text.find(s=>/^INA240A[1-4]$/.test(s.s)&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
    const timer=text.find(s=>/^TLC555(?:-Q1)?$/i.test(s.s)&&s.x>b.l&&s.x<b.r&&s.y>b.t&&s.y<b.b)
    if(isolated){
     const iso=labels.find(t=>t.raw==='AMC23C14'&&!used.has(t)&&Math.abs(t.x-b.x)<b.w*.25&&Math.abs(t.y-b.t)<15)
@@ -551,7 +723,7 @@ const Vector18=(()=>{
      }
     }
    }
-   const t=timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
+   const t=sense?{ref:'USENSE',raw:sense.s}:timer?{ref:'U555',raw:timer.s}:bind('U',b,Math.max(b.w,b.h)*1.55)
    if(!t)continue
    const ports=[],pins=[]
    const numbered=/^(?:TPS7A3901|SN6505B)$/i.test(t.raw)
@@ -582,6 +754,7 @@ const Vector18=(()=>{
     const name=closest(text.filter(t=>t.x>=b.l&&t.x<=b.r&&t.y>=b.t&&t.y<=b.b&&t.s.length<=16),t=>dist(p,point(t)))
     ports.push(p);pins.push(name&&dist(p,point(name))<b.w*.36?name.s:'P'+ports.length)
    }
+   if(sense&&ports.length>=3)warnings.push(sense.s+' 电流检测，分流电阻的低阻倍率与共模源需另核对。')
    if(timer&&ports.length<8)warnings.push('555 图中未画出 '+['GND','TRIG','OUT','RESET','CONT','THRES','DISCH','VDD'].filter(s=>!pins.includes(s)).join('、')+'，请补齐后再装配')
    if(ports.length>=3&&ports.length<=32)add('ic',t,b,ports,pins,'',t.raw)
    else used.delete(t)
@@ -736,16 +909,26 @@ const Vector18=(()=>{
     }
    }
   }
-  if(translator&&g.length){
+  if(precision){
+   for(const t of text.filter(w=>w.s==='Vocm')){
+    const value=text.find(w=>/^\d+(?:\.\d+)?V$/.test(w.s)&&Math.abs(w.x-t.x)<t.h&&Math.abs(w.y-t.y)<t.h*1.6)
+    const ref=parts.find(p=>p.model==='THS4551'&&dist(point(p),point(t))<p.w*1.5)
+    const k=ref?.pins.indexOf('VOCM')
+    if(!value||!g.length||!(k>=0)||!ref.nets[k]||ref.nets[k]==='GND')continue
+    add('battery',{ref:'VOCM'},box([[t.x,t.y],[value.x,value.y]]),[ref.ports[k],grounds[0]],['+','−'],num(value.s))
+    parts.at(-1).nets=[ref.nets[k],'GND']
+   }
+  }
+  if((translator||precision)&&g.length){
    // A signed voltage next to a terminal bar refers to a DC supply relative to the drawn ground.
    const supplies=new Map()
    for(const t of text){
-    const m=t.s.match(/^([+−–-]?\d+(?:\.\d+)?)\s*V$/)
+    const m=(precision?t.s.replace(/^(?:\([Vv]s?[+-]\)|AVDD)\s*/,''):t.s).match(/^([+−–-]?\d+(?:\.\d+)?)\s*V$/)
     if(!m)continue
     const value=Number(m[1].replace(/[−–]/g,'-'))
     if(!Number.isFinite(value)||value===0)continue
-    const candidates=bars.filter(l=>length(l)<18&&(horizontal(l)&&touched(center(l),true)||adc&&vertical(l)&&touched(center(l),false))&&at(center(l))>=0&&
-      Math.abs(center(l)[0]-t.x)<t.w/2+t.h*.5&&Math.abs(center(l)[1]-t.y)<t.h*1.8)
+    const candidates=bars.filter(l=>length(l)<18&&(horizontal(l)&&touched(center(l),true)||(adc||precision)&&vertical(l)&&touched(center(l),false))&&at(center(l))>=0&&
+      Math.abs(center(l)[0]-t.x)<t.w/2+t.h*.5&&Math.abs(center(l)[1]-t.y)<t.h*(precision?2.55:1.8))
     const bar=closest(candidates,l=>dist(center(l),point(t)))
     if(!bar)continue
     const net=groups.get(root(at(center(bar))))
@@ -798,7 +981,7 @@ const Vector18=(()=>{
    if(/^(PTC|NTC|Electret|INA138|thermistor|LED|microphone)/i.test(label.s))warnings.push(label.s.slice(0,24)+' 检查是否漏件')
   }
   // Match isolated device labels only. A missing active part can leave a plausible passive network.
-  const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705|TPS7A3901|ADS8319)[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
+  const absent=new Set(text.map(t=>t.s).filter(s=>/^(?:AMC\d{4}|LM7705|TPS7A3901|ADS8319|THS4551|INA826|INA240A[1-4])[A-Z0-9]*$/i.test(s)&&!parts.some(p=>p.model?.toUpperCase()===s.toUpperCase())))
   for(const name of absent)warnings.push(name+' 型号有标注但无匹配器件，请补全芯片及脚序')
   if(dacShapes.length){
    for(const p of parts.filter(p=>p.type==='amp'&&!p.model)){
@@ -808,7 +991,8 @@ const Vector18=(()=>{
    warnings.push('请核对 DAC 参考源和运放通道，禁止按默认通道直接装配。')
   }
   if(isolated)warnings.push('隔离比较器的两侧电源与地必须分别核对，稳压管反向击穿未模拟。')
-  if(isolated||ldo||adc||absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
+  if(anonymous)for(const tag of text.filter(t=>/^ADS\d{3,}/.test(t.s)))warnings.push(tag.s+' 需补齐 ADC 通道与数字接口。')
+  if(precision||isolated||ldo||adc||absent.size||dacShapes.length)for(const p of parts)p.unverified23=true
   if(inferred)for(const p of parts){
    p.unverified23=true
    if(p.model==='TPS7A3901'){

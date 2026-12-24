@@ -4,6 +4,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const colors=['#e84844','#f38a23','#f3c124','#1daf81','#1987e6','#8663d9','#354353'];
 const icons={
+ marquee:'M3 7V3h4m4 0h2m4 0h4v4M3 11v2m0 4v4h4m4 0h2m8-10v2M15 15l2 7 1.6-3.4L22 17z',
+ bend:'M3 5h13v14h5m-4-4 4 4-4 4M3 13V5m0 0 4 4M3 5h4',
+ loopWire:'M3 6h12a5 5 0 0 1 0 10H4m4-4-4 4 4 4M2 4h4v4H2z',
  ruler15:'M2 6h20v12H2zM6 6v5m4-5v3m4-3v5m4-5v3',
  parts15:'M5 5h14v14H5zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3M9 9h6v6H9z',
  tune15:'M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10M7 3h4v4H7zM13 10h4v4h-4zM7 17h4v4H7z',

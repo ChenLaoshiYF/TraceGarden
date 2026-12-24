@@ -121,7 +121,9 @@ function library(){
  (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件仅在开启后可检索，新设置不改变已有工程。</p>':'')
 }
 function button(action,pic,title,active=false,disable=false){
- return `<button data-do="${action}" class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}</button>`
+ const toggle=['select','hand','wire','note','boxSelect','inkSettings','mesh'].includes(action)
+ const label={select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
+ return `<button data-do="${action}" ${toggle?'aria-pressed="'+active+'"':''} class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}${label?'<span class="caption31">'+label+'</span>':''}</button>`
 }
 function row(a,b){return `<div class="line"><span>${esc(a)}</span>${b}</div>`}
 function field(a,id,value,more=''){return row(a,`<input aria-label="${esc(a)}" data-field="${id}" value="${esc(value)}" ${more}>`)}
@@ -233,11 +235,11 @@ function details(){
 }
 function refresh(){
  $('#title').textContent=project.name;document.title=project.name+' · 迹光 TraceGarden';
- $('#views').innerHTML=Object.entries(vNames).map(([k,t])=>`<button data-view="${k}" class="${view===k?'active':''}" title="${t}">${icon(k)}<span>${t}</span></button>`).join('');
- $('#run').innerHTML=icon(running?'stop':'play',15,true)+'<span>'+(running?'停止':'仿真')+'</span>';$('#run').classList.toggle('active',running);
+ $('#views').innerHTML=Object.entries(vNames).map(([k,t])=>`<button data-view="${k}" aria-pressed="${view===k}" class="${view===k?'active':''}" title="${t}">${icon(k)}<span>${t}</span></button>`).join('');
+ $('#run').setAttribute('aria-pressed',String(running));$('#run').innerHTML=icon(running?'stop':'play',15,true)+'<span>'+(running?'停止':'仿真')+'</span>';$('#run').classList.toggle('active',running);
  const sep='<b class="sep"></b>',p=component();
  $('#tools').innerHTML=['select','hand','wire','note'].map((t,i)=>button(t,t,['选择 V','平移 H','连线 W','注释 T'][i],tool===t)).join('')+sep+
- button('boxSelect','box','框选子电路 B',tool==='box')+button('inkSettings','pen','批注图层 P',tool==='ink')+sep+
+ button('boxSelect','marquee','框选子电路 B',tool==='box')+button('inkSettings','pen','批注图层 P',tool==='ink')+sep+
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
  (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel();

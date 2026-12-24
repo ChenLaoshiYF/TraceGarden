@@ -19,6 +19,20 @@ function review18(source,data,opt={}){
   canvas.height=crop&&all.length?Math.max(1,Math.min(source.height,Math.ceil(Math.max(...all.map(r=>r.y+r.h/2))*scale)+90)-y0):source.height
   overlay(-1)
  }
+ if(opt.figures?.length){
+  const select=document.createElement('select')
+  select.setAttribute('aria-label','选择独立子图')
+  for(const {name,a} of opt.figures){
+   const o=new Option(name+' · '+a.parts.length+' 项',name)
+   o.disabled=!a.parts.length;o.selected=a===data;select.add(o)
+  }
+  const current=select.value
+  select.onchange=()=>{
+   if(!confirm('切换图号会替换当前复核表，是否继续？')){select.value=current;return}
+   review18(source,opt.figures.find(f=>f.name===select.value).a,opt)
+  }
+  $('#frame18').before(select)
+ }
  $('#frame18').onclick=()=>{crop=!crop;frame()}
  frame()
  $('#alt18').onclick=opt.back

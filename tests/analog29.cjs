@@ -13,6 +13,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    join('U4:0','C1:0');join('U4:1','U4:4');join('U4:2','V1:1');join('U4:3','V1:0')
    const configs=[{id:'U1',mode:'clock'},{id:'U2',mode:'relay'},{id:'U3',mode:'relay'}]
    const sim=await Parallel.run(validate(q),configs,256,r=>[r.diff('U1:0','V1:1'),r.diff('U3:5','V1:1'),r.diff('C1:0','V1:1'),r.diff('U4:4','V1:1')])
+   const loaded=structuredClone(q)
+   for(const [id,type,value,x] of [['RLED','resistor',330,900],['DLED','led',1.9,1000]]){
+    loaded.parts.push({...template(type),id,value,bb:pos(x,700),sch:pos(x,700),pcb:pos(x,700)})
+   }
+   for(const [a,b] of [['U4:4','RLED:0'],['RLED:1','DLED:0'],['DLED:1','V1:1']]){
+    loaded.wires.push({id:'w'+loaded.wires.length,a,b,layer:0,bb:[],sch:[],pcb:[],color:'#257875'})
+   }
+   const led=await Parallel.run(validate(loaded),configs,256,r=>[r.diff('U4:4','V1:1'),r.result.readings.DLED.current,r.result.readings.RLED.current])
    const comparator=blank('函数源比较器');comparator.breadboard=false
    function part(type,id,value,pins){
     const p={...template(type,id,pins,value),id,bb:pos(0,0),sch:pos(0,0),pcb:pos(0,0)}
@@ -33,14 +41,21 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    delete input.generator
    input.pulse={low:1.5,high:3.5,delay:2e-6,rise:0,fall:0,width:3e-6,period:8e-6,cycles:1}
    const pulse=wave()
-   return {q,sim,square,pulse}
+   return {q,sim,square,pulse,led,loaded}
   },fs.readFileSync(path.resolve(__dirname,'../examples/mixed25.tgarden'),'utf8'))
   assert.equal(report.sim.samples.length,256)
+  assert.ok(report.led.samples.some(r=>r[1]>.008)&&report.led.samples.some(r=>r[1]<1e-8))
+  for(const [v,i,j] of report.led.samples){
+   assert.ok(Math.abs(i-j)<1e-9)
+   assert.ok(Math.abs(i-Math.max(0,(v-1.9)/331))<1e-9)
+  }
   assert.deepEqual(report.square.slice(0,8),[5,5,5,5,0,0,0,0])
   assert.deepEqual(report.pulse.slice(0,8),[0,0,5,5,5,0,0,0])
   for(const row of report.sim.samples)assert.ok(row.slice(2).every(Number.isFinite))
   assert.ok(report.sim.samples.some(r=>r[3]>4)&&report.sim.samples.some(r=>r[3]<1))
   assert.ok(Math.abs(report.sim.samples.at(-1)[3]-report.sim.samples.at(-1)[2])<.3)
+  if(process.argv[4])fs.writeFileSync(process.argv[4],JSON.stringify(report.loaded))
+  if(process.argv[5])fs.writeFileSync(process.argv[5],['tick,Vout_V,I_LED_A,I_R_A',...report.led.samples.map((row,i)=>[i,...row].join(','))].join('\n'))
   if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(report.q))
   if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report.sim))
   console.log('PASS MCU to RC and feedback amplifier',report.sim.samples.at(-1))
