@@ -26,11 +26,11 @@ def main():
     p.add_argument("--sdk",default=os.getenv("ANDROID_SDK_ROOT") or os.getenv("ANDROID_HOME"))
     p.add_argument("--jdk",default=os.getenv("JAVA_HOME"))
     p.add_argument("--android-api",default="34")
-    p.add_argument("--build-tools",default="34.0.0")
+    p.add_argument("--build-tools",default="35.0.0")
     p.add_argument("--r8",type=Path,help="Optional standalone R8 jar for newer JDKs")
     p.add_argument("--editor",type=Path,default=HERE.parents[2]/"TraceGarden.html")
     p.add_argument("--wasm",type=Path,help="Optional Wasm with compact relocation encodings for old WebViews")
-    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.33.3-Android.apk")
+    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.34.2-Android.apk")
     p.add_argument("--work",type=Path,required=True,help="Private build directory, outside the source tree.")
     args = p.parse_args()
     if not args.sdk or not args.jdk:

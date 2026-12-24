@@ -34,7 +34,7 @@ const PrintScan=(()=>{
     images.push(a)
     if(images.length===4)break
    }
-   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Glyph32.recover(Vector18.capture(page,content,ops,pdf.OPS))}
+   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Eagle34.capture(Vector18.capture(page,content,ops,pdf.OPS))}
   }finally{await task.destroy()}
  }
  function assignments(text){
@@ -247,6 +247,9 @@ const PrintScan=(()=>{
  async function open(file,num){
   const {c,text,pages,full,vector,a,raster,selected,figures}=num?await analyze(file,num):await locate(file)
   num=num||selected
+  let draft
+  try{draft=Eagle34.fromPage(vector,num)}catch(e){a.warnings.unshift('矢量图复核 · '+e.message)}
+  if(draft)return Eagle34.load(draft)
   await coverage(file,a)
   const options={text,num,pages,figures,sheets:()=>Sheets32.open(file,()=>open(file,num)),go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})

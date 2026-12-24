@@ -11,7 +11,7 @@ const Sheets32=(()=>{
   return []
  }
  const nearest=(xs,fn,limit=Infinity)=>{let best=null;for(const x of xs){const d=fn(x);if(d<limit){best=x;limit=d}}return best}
- function scan(v,page){
+ function scan(v,page,trace){
   const words=v.words.filter(w=>w.s.length<100&&!/^(?:PI[A-Z]+\d+0|CO[A-Z]+\d|NL[A-Z])/.test(w.s)).slice(0,8000)
   const models=words.filter(w=>names.test(w.s))
   const boxes=[],wires=[],strokes=[]
@@ -99,6 +99,7 @@ const Sheets32=(()=>{
    if(a.l>b.r+.16||a.r<b.l-.16||a.t>b.b+.16||a.b<b.t-.16)continue
    if(Math.min(dist(a.x,a.y,b),dist(a.X,a.Y,b),dist(b.x,b.y,a),dist(b.X,b.Y,a))<.16)parent[find(i)]=find(j)
   }
+  if(trace)trace.lines=graph.map((s,i)=>({...s,net:find(i)}))
   const labels=[],byNet=new Map()
   for(const w of words){
    if(!symbols.test(w.s)||boxes.some(b=>inner(w,b)))continue

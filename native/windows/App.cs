@@ -12,8 +12,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.33.3.0")]
-[assembly: AssemblyFileVersion("0.33.3.0")]
+[assembly: AssemblyVersion("0.34.2.0")]
+[assembly: AssemblyFileVersion("0.34.2.0")]
 
 namespace TraceGarden {
     static class Program {

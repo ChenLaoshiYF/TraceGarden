@@ -2,8 +2,16 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
 const inspect=async({data,full})=>{
  const file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],'unlabeled.pdf',{type:'application/pdf'})
- const {a,selected,figures}=await PrintScan.locate(file)
+ const {a,selected,figures,vector}=await PrintScan.locate(file)
  const result={selected,parts:a.parts.map(r=>({ref:r.ref,nets:r.nets,model:r.model||'',value:r.value})),warnings:a.warnings}
+ let draft
+ try{draft=Eagle34.fromPage(vector,selected)}catch(e){result.vectorBlock=e.message}
+ if(draft){
+  // Exercise exactly the standard open-file path, including page selection.
+  await PrintScan.open(file)
+  if(JSON.stringify(project.wires)!==JSON.stringify(draft.wires)||!project.pdf34)throw Error('standard PDF open mismatch')
+  result.vectorProject=structuredClone(project)
+ }
  try{const {q}=Assembly18.build(structuredClone(a.parts));result.candidate=q.parts.length}catch(e){result.block=e.message}
  if(result.candidate){
   result.detectedMissing=await PrintScan.coverage(file,a)
@@ -135,6 +143,15 @@ const inspect=async({data,full})=>{
     await page.screenshot({path:path.join(root,'sboa165-placed.png')})
    }
   }
+  if(input.file.startsWith('A000053-')){
+   assert.ok(!r.vectorProject&&r.vectorBlock?.includes('RP3'),'Do not promote an incomplete single-controller Micro drawing')
+  }
+  if(r.vectorProject){
+   const q=r.vectorProject
+   r.vectorInfo={parts:q.parts.length-q.pdf34.markers,nets:q.pdf34.netCount,contacts:q.pdf34.terminals,physical:q.breadboard}
+   fs.writeFileSync(path.join(root,'vector-'+input.sha256+'.json'),JSON.stringify(q))
+   delete r.vectorProject
+  }
   // Isolated candidates have no independent full-document equivalence evidence.
   const required=input.devices.split(' / ').map(s=>s.match(/^P[0-9]+ (.+) ([0-9]+)$/)).filter(t=>t&&Number(t[2])>=8)
   const missing=required.filter(t=>!r.parts?.some(p=>p.model.toUpperCase()===t[1].toUpperCase()&&p.nets.filter(Boolean).length>=Number(t[2]))).map(t=>t[1])
@@ -146,7 +163,9 @@ const inspect=async({data,full})=>{
   fs.writeFileSync(path.join(root,'results33.json'),JSON.stringify(rows,null,2))
  }
  assert.equal(rows.length,39)
+ console.log('P28',rows.filter(t=>t.vectorInfo).map(t=>[t.name,t.vectorInfo]))
  console.log('P01',rows.filter(r=>!r.reason).length,'/',rows.length)
+ assert.equal(rows.filter(r=>r.error).length,0,'scan errors, examine results33.json')
  console.log('PDF',rows.length,'partial',rows.filter(r=>r.parts?.length).length,'candidates',rows.filter(r=>r.candidate).length,'errors',rows.filter(r=>r.error).length)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

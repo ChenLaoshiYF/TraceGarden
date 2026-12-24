@@ -7613,6 +7613,7 @@ function bounds(v){
    add(x,y,66*cs+27*sn,66*sn+27*cs)
   }else add(x,y,a,v==='bb'?59:v==='pcb'?26:48)
  }
+ if(v==='sch'&&project.pdf34)for(const p of project.parts)add(p.sch.x,p.sch.y,188,50)
  if(v==='sch')for(const pair of planLabels(project.parts,project.wires,pinPositions(project,v)).values())for(const m of pair)add(m.x,m.y,m.w,m.h);
  for(const w of project.wires)for(const q of w[v])add(q.x,q.y,9);
  for(const q of Object.values(pinPositions(project,v)))add(q.x,q.y,24);
@@ -7782,7 +7783,7 @@ function paintPart(p,v,clean){
    const width=Math.max(34,Math.min(120,p.id.length*7+10));
    s+='<g transform="rotate('+((r%360+360)%360===180?180:0)+' 0 '+(yy-4)+')">'+rect(-width/2,yy-12,width,16,2,hi?'#006893':'#222a32ed','stroke="#f4f5edb0" stroke-width=".6"')+label(0,yy,p.id.slice(0,15),10.4,'#fff')+'</g>'
   }else if(isPCB)s+=label(0,-h-4,p.id,8,'#fff');
-  else if(!isBB&&!labelPlan.has(p.id))s+=label(0,-h-8,p.id,14,'#345063')+label(0,h+16,caption(p).slice(0,15),13,'#1c7765')
+  else if(!isBB&&!labelPlan.has(p.id))s+=label(0,-h-8,p.id,14,'#345063')+label(0,h+16,(p.evidence34&&['led','diode'].includes(p.type)?p.name:caption(p)).slice(0,15),13,'#1c7765')
  }
  s+='</g>';
  if(v==='sch'&&labelPlan.has(p.id)){
@@ -7877,8 +7878,9 @@ function renderScene(v,clean=false){
  const lines=computed.wires.filter(w=>!pristine||!w.sourceTrack)
   .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
- labelPlan=v==='sch'?planLabels(project.parts,lines,pins):new Map()
- return html+lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')+project.parts.map(p=>{
+ const tags34=v==='sch'&&project.pdf34?Eagle34.tags(project,pins,clean):null
+ labelPlan=v==='sch'&&tags34===null?planLabels(project.parts,lines,pins):new Map()
+ return html+(tags34??(lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')))+project.parts.map(p=>{
   if(v==='bb'&&p.type==='ground'&&p.reference21&&pins[p.reference21]){
    const a=pins[p.reference21]
    return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'
@@ -11422,7 +11424,7 @@ const Sheets32=(()=>{
   return []
  }
  const nearest=(xs,fn,limit=Infinity)=>{let best=null;for(const x of xs){const d=fn(x);if(d<limit){best=x;limit=d}}return best}
- function scan(v,page){
+ function scan(v,page,trace){
   const words=v.words.filter(w=>w.s.length<100&&!/^(?:PI[A-Z]+\d+0|CO[A-Z]+\d|NL[A-Z])/.test(w.s)).slice(0,8000)
   const models=words.filter(w=>names.test(w.s))
   const boxes=[],wires=[],strokes=[]
@@ -11510,6 +11512,7 @@ const Sheets32=(()=>{
    if(a.l>b.r+.16||a.r<b.l-.16||a.t>b.b+.16||a.b<b.t-.16)continue
    if(Math.min(dist(a.x,a.y,b),dist(a.X,a.Y,b),dist(b.x,b.y,a),dist(b.X,b.Y,a))<.16)parent[find(i)]=find(j)
   }
+  if(trace)trace.lines=graph.map((s,i)=>({...s,net:find(i)}))
   const labels=[],byNet=new Map()
   for(const w of words){
    if(!symbols.test(w.s)||boxes.some(b=>inner(w,b)))continue
@@ -11632,6 +11635,384 @@ const Sheets32=(()=>{
   $('#import32').onclick=()=>{try{const selected=[...document.querySelectorAll('#sheets32 input:checked')].map(x=>report.links[+x.value].name);const q=projectFrom(report,selected);replace(q);$('#modal').close();changeView('sch');show('已导入部分网络，请核对缺失器件、引脚和未布线端子')}catch(e){show(e.message)}}
  }
  return {scan,packagePins,links,read,open,projectFrom,units33}
+})()
+
+</script>
+<script>
+// Printed EAGLE symbols. Source coordinates are in PDF points. No board file,
+// reference netlist, file name or page fingerprint is consulted by the decoder.
+const Eagle34=(()=>{
+ const originals=new WeakMap()
+ function capture(raw){
+  const v=Glyph32.recover(raw)
+  if(v.stroke32&&raw.paths.length<50000)originals.set(v,raw)
+  return v
+ }
+ const extra={
+  '05161626263535302040':'J','00010123234141402326':'Y','006060060666':'z',
+  '06424240402020222242':',','060003303050':'r','001010160626':'l',
+  '26565665656262505020200202050526':'o','000505161635354646656560':'w',
+  '56262605050101202050506161636303':'e','46161605050101101040406161636303':'e',
+  '46262605050101202040406161636303':'e','46262605050202202040406262636303':'e',
+  '46262604040101202040406161636303':'e','56262604040101202050506161636303':'e'
+ }
+ function glyphs(raw){
+  const chars=[],words=[]
+  const letter=g=>{
+   const k=Glyph32.signature(g)
+   if(/^060000[45]0[45]06[12]6[12]66$/.test(k))return 'n'
+   if(/^000[45]0[45][12]6[12]6666660$/.test(k))return 'u'
+   return extra[k]||Glyph32.map[k]||'?'
+  }
+  function fragment(paths){
+   const pts=paths.flatMap(p=>p.lines.flat()),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+   return {paths,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)}
+  }
+  for(const red of [false,true])for(const rot of [false,true]){
+   const paths=raw.paths.map(p=>({...p,ink:p.ink===(red?'#800000':'#505050')?'#505050':'',
+    lines:rot?p.lines.map(l=>l.map(([x,y])=>[-y,x])):p.lines}))
+   const groups=[]
+   for(const g of Glyph32.groups(paths)){
+    if(g.ink!=='#505050')continue
+    // Some pen streams run the last pin number into a reference. Split
+    // only when two valid letters on distinct baselines give one solution.
+    if(!rot&&!red&&letter(g)==='?'&&g.paths.length>=6&&g.paths.length<=35){
+     const options=[]
+     for(let i=3;i<g.paths.length-2;i++){
+      const a=fragment(g.paths.slice(0,i)),b=fragment(g.paths.slice(i))
+      if(/^(?:[1-8]R|R[1-8])$/.test(letter(a)+letter(b))&&Math.abs(a.t+a.b-b.t-b.b)>4)options.push([a,b])
+     }
+     if(options.length===1){groups.push(...options[0]);continue}
+    }
+    groups.push(g)
+   }
+   const gs=groups.map(g=>({...g,s:letter(g)}))
+   for(let i=0;i<gs.length;i++){
+    const g=gs[i]
+    if(g.s==='?')continue
+    let text=''
+    for(let j=i;j<gs.length&&j<i+12;j++){
+     const h=gs[j]
+     if(j>i&&(h.l<=gs[j-1].l||h.l-gs[j-1].l>6||Math.abs(h.b-g.b)>2))break
+     text+=h.s
+     const x=(g.l+h.r)/2,y=(g.t+g.b)/2
+     const item={s:text,x:rot?y:x,y:rot?-x:y,half:(h.r-g.l)/2,rot,red}
+     if(i===j)chars.push(item)
+     if(/^\d+MHz$/.test(text)&&i&&/\d/.test(gs[i-1].s)&&g.l-gs[i-1].l<6&&Math.abs(g.b-gs[i-1].b)<1)continue
+     if(/^(?:Red|Green|Yellow|J\d+|Y\d+|RP\d+[A-D]|D\d+|SS\d+P\d+L|\d+MHz)$/.test(text))words.push(item)
+     if(!red&&/^\d+(?:,\d+)?[un]F(?:-\d+V)?$/.test(text)){
+      if(i&&/[\d,]/.test(gs[i-1].s)&&g.l>gs[i-1].l&&g.l-gs[i-1].l<6&&Math.abs(g.b-gs[i-1].b)<2)continue
+      if(text.endsWith('F')&&gs[j+1]?.s==='-'&&gs[j+1].l-h.l<6)continue
+      words.push(item)
+     }
+    }
+   }
+  }
+  return {words,chars}
+ }
+ function decode(v,page=1,raw=originals.get(v)){
+  if(!raw||!v.words.some(w=>/^RP\d+[A-D]$/.test(w.s))||!v.words.some(w=>/STRIP|^VBUS$/.test(w.s)))return null
+  const trace={},sheet=Sheets32.scan(v,page,trace)
+  if(sheet.limited||!sheet.devices.some(d=>d.pins.length>=16)||!trace.lines?.length)return null
+  const green=trace.lines
+  if(v.paths.some(p=>p.dashed&&p.ink==='#008000'))throw Error('存在虚线网络，需核对')
+  const red=v.paths.filter(p=>p.ink==='#800000'&&!p.dashed)
+  const lines=red.flatMap(p=>p.lines.map(([[x,y],[X,Y]])=>({x,y,X,Y,l:Math.min(x,X),r:Math.max(x,X),t:Math.min(y,Y),b:Math.max(y,Y)})))
+  if(lines.length>4500)throw Error('图面过密，请分区复核')
+  const near=(x,y,t=.17)=>Math.abs(x-y)<t
+  const edge=(x,y,u,v)=>lines.some(r=>near(r.x,x)&&near(r.y,y)&&near(r.X,u)&&near(r.Y,v)||near(r.X,x)&&near(r.Y,y)&&near(r.x,u)&&near(r.y,v))
+  function at(x,y){
+   const hits=new Set()
+   for(const w of green)if(Math.hypot(Math.max(w.l-x,x-w.r,0),Math.max(w.t-y,y-w.b,0))<.16)hits.add(w.net)
+   return hits.size===1?[...hits][0]:undefined
+  }
+  const {words:read,chars}=glyphs(raw)
+  const words=v.words.concat(read,chars.filter(t=>!t.rot&&!t.red&&/^\d$/.test(t.s)))
+  function closest(x,y,rx,max,list=words,box=false){
+   let best
+   for(const w of list){
+    if(!rx.test(w.s))continue
+    let dx=Math.abs(w.x-x),dy=Math.abs(w.y-y)
+    if(box){if(w.rot)[dx,dy]=[dy,dx];dx=Math.max(0,dx-w.half)}
+    const dist=Math.hypot(dx,dy)
+    if(dist<max){max=dist;best=w}
+   }
+   return best?.s
+  }
+  const names=new Map(),sources=[]
+  function mark(n,label,x,y){
+   if(n==null)return
+   if(names.has(n)&&names.get(n)!==label)throw Error('同一段导线上有不同的网络标记 '+label+' / '+names.get(n))
+   names.set(n,label);sources.push({n,label,x,y})
+  }
+  for(const a of lines){
+   if(!near(a.y,a.Y)||a.r-a.l<4)continue
+   const x=(a.l+a.r)/2,y=a.y,w=a.r-a.l
+   if(edge(x,y,x,y-w*5/6)&&[1,2,3].every(i=>edge(x-w*[0,1/3,1/6,1/24][i],y+i*w/6,x+w*[0,1/3,1/6,1/24][i],y+i*w/6))){
+    if(!v.words.some(t=>Math.abs(t.x-x)<w&&t.y>y&&t.y<y+2*w&&/GND|VSS|COM/i.test(t.s)))mark(at(x,y-w*5/6),'GND',x,y)
+   }else if([.875,.8125].some(ratio=>edge(a.l,y,x,y-w*ratio)&&edge(a.r,y,x,y-w*ratio))&&edge(x,y,x,y+w*1.25)){
+    const labels=v.words.filter(t=>Math.abs(t.x-x)<w&&t.y<y-w*.88&&t.y>y-w*2.5&&/^(?:\+?\d{1,2}(?:\.\d+)?V|\dV\d|VIN|VUSB|VCC|VDD)$/.test(t.s))
+    if(labels.length===1)mark(at(x,y+w*1.25),labels[0].s,x,y)
+   }
+  }
+  for(const w of v.words){
+   if(!/^(?:D\d+(?:\/(?:RX|TX|MOSI|MISO|SCK))?|A\d+|AREF|RESET|TX|RX)$/.test(w.s))continue
+   // A signal legend must sit above a horizontal wire, never on a symbol.
+   const aligned=green.filter(a=>near(a.t,a.b)&&Math.min(w.x+w.w/2,a.r)-Math.max(w.x-w.w/2,a.l)>Math.min(3,w.w*.45))
+   const candidates=aligned.filter(a=>Math.abs(a.y-w.y-3.2)<1.5)
+   // A label below the last parallel line is valid only if it has
+   // no preferred upper association and touches one unambiguous track.
+   if(!candidates.length)candidates.push(...aligned.filter(a=>Math.abs(w.y-a.y-4.65)<.4&&!names.has(a.net)))
+   if(new Set(candidates.map(s=>s.net)).size===1)mark(candidates[0].net,w.s,w.x,w.y)
+  }
+  const parts=[],warnings=[]
+  function add(ref,model,x,y,pins,more={}){
+   if(!ref||!model||!pins.length||pins.some(p=>!p.pad)||new Set(pins.map(p=>p.pad)).size!==pins.length)throw Error('器件或脚号不完整 '+(ref||model))
+   if(parts.some(p=>p.ref===ref))throw Error('重复位号 '+ref)
+   parts.push({ref,model,x,y,pins,...more})
+  }
+  const pin=(pad,x,y,label='')=>({pad:String(pad),label,x,y,track:at(x,y)})
+  for(const d of sheet.devices){
+   if(d.excluded33||!d.pins.length)continue
+   if(d.missing.length||d.conflicts.length)throw Error('芯片脚号不完整 '+d.model)
+   const pins=d.pins.map(p=>({...p}))
+   for(const p of pins){
+    if(p.track!=null||p.side!=='L')continue
+    for(const r of red){
+     if(r.curves.length!==4||r.curves.some(([a,b],i)=>Math.hypot(b[0]-r.curves[(i+1)%4][0][0],b[1]-r.curves[(i+1)%4][0][1])>.16))continue
+     const pts=r.curves.map(c=>c[0]),left=Math.min(...pts.map(a=>a[0]))
+     if(p.x-left<2||p.x-left>8||!pts.some(([x,y])=>near(x,p.x)&&near(y,p.y)))continue
+     const stub=lines.find(l=>near(l.r,left)&&near(l.t,p.y)&&near(l.b,p.y)&&l.l<left-2)
+     if(stub&&names.get(at(stub.l,p.y))&&p.label.includes('/'+names.get(at(stub.l,p.y))))p.track=at(stub.l,p.y)
+    }
+   }
+   const mid=pins.reduce((s,p)=>s+p.x,0)/pins.length
+   const ref=d.ref||closest(mid,Math.max(...pins.map(p=>p.y))+13,/^(?:U|IC)\d+$/,40)
+   add(ref,d.model,mid,pins.reduce((s,p)=>s+p.y,0)/pins.length,pins)
+  }
+
+  const arrays=new Map()
+  for(const a of lines)for(const vertical of [false,true]){
+   if(vertical?!near(a.x,a.X):!near(a.y,a.Y))continue
+   const width=vertical?a.b-a.t:a.r-a.l
+   const x=(a.l+a.r)/2,y=(a.t+a.b)/2
+   const pt=(u,v)=>vertical?[x+v,y+u]:[x+u,y+v]
+   const bar=(u,v,r,s)=>edge(...pt(u,v),...pt(r,s))
+   if(near(width,14.4)&&bar(-7.2,4.32,7.2,4.32)&&[-1,1].every(k=>bar(k*7.2,2.16,k*14.4,2.16))){
+    const [cx,cy]=pt(0,2.16)
+    const id=closest(cx,cy,/^RP\d+[A-D]$/,17),value=closest(cx,cy,/^\d+K$/,20)
+    if(!id||!value)continue
+    const ref=id.slice(0,-1)
+    if(!arrays.has(ref))arrays.set(ref,[])
+    const pins=[-1,1].map(k=>pin(closest(...pt(k*10.2,2.16),/^[1-8]$/,4.2)||'',...pt(k*14.4,2.16),id))
+    arrays.get(ref).push({id,pins,x:cx,y:cy,value})
+   }
+   const polar=near(width,9.36)
+   if(!polar&&!near(width,11.52))continue
+   if(polar){
+    if(!bar(-4.32,-2.16,4.32,-2.16)||!bar(0,-4.68,0,-11.88)||!bar(0,2.52,0,9.72))continue
+   }else if(![1.44,2.88,4.32].every(q=>bar(-width/2,q,width/2,q))||!bar(0,-1.44,0,-8.64)||!bar(0,5.76,0,12.96))continue
+   const [cx,cy]=pt(0,polar?-1.08:2.16)
+   const ref=closest(cx,cy,/^C\d+$/,18),model=closest(cx,cy,/^\d+(?:,\d+)?[un]F(?:-\d+V)?$/,18,read,true)
+   if(!ref||!model)throw Error('电容位号或容量不明确')
+   const value=parseFloat(model.replace(',','.'))*(model.includes('nF')?1e-9:1e-6)
+   // EAGLE emits the terminal paths in symbol order, even when a
+   // non-polarized part has been rotated through 180 degrees. Confirm
+   // both stubs are present. The marked + plate takes precedence.
+   const contacts=[pt(0,polar?-11.88:-8.64),pt(0,polar?9.72:12.96)]
+   if(!polar){
+    const order=contacts.map(([u,v])=>lines.findIndex(s=>
+     near(Math.hypot(s.X-s.x,s.Y-s.y),7.2)&&
+     (near(s.x,u)&&near(s.y,v)||near(s.X,u)&&near(s.Y,v))))
+    if(order.includes(-1))throw Error('电容引线缺失 '+ref)
+    if(order[0]>order[1])contacts.reverse()
+   }
+   add(ref,model,cx,cy,contacts.map((point,i)=>pin(i+1,...point)),{value,polar,type:'capacitor'})
+  }
+  for(const [ref,units] of arrays){
+   if(units.length!==4||new Set(units.map(u=>u.id)).size!==4)throw Error('排阻单元不全 '+ref)
+   add(ref,'4 × '+units.map(u=>u.value).filter((s,i,a)=>a.indexOf(s)===i).join('/'),units[0].x,units[0].y,
+    units.flatMap(u=>u.pins).sort((a,b)=>+a.pad- +b.pad),{units})
+  }
+  // Lines and pin numbers around connector bodies (single strip, two rows, shield).
+  const headers=read.filter(w=>/^J\d+$/.test(w.s)&&!w.rot&&!w.red)
+  const digit=(x,y,t=3)=>closest(x,y,/^\d{1,2}$/,t,v.words)
+  for(const h of headers){
+   const candidates=lines.filter(s=>near(s.t,s.b)&&s.t>h.y&&s.t<h.y+12&&s.l<h.x+1&&s.r>h.x-1&&s.r-s.l>15)
+   const top=candidates.sort((a,b)=>a.t-b.t)[0]
+   if(!top)continue
+   const {l,r,t}=top,pins=[]
+   let model
+   if(near(r-l,21.6)){
+    const left=edge(l-14.4,t+7.2,l,t+7.2)
+    const x=left?l-14.4:r+14.4
+    for(let k=1;k<=60;k++){
+     const y=t+k*7.2
+     if(!edge(x,y,left?l:r,y))break
+     const num=digit((l+r)/2,y,4)
+     if(+num!==k)throw Error('排针编号不连续 '+h.s+' / '+k+' / '+num)
+     pins.push(pin(num,x,y))
+    }
+    model='排针 1×'+pins.length
+   }else if(near(r-l,43.2)&&edge(l,t,l,t+28.8)){
+    model='双排插针'
+    for(const side of [0,1])for(let k=1;k<=3;k++){
+     const x=side?r-10.8:l+10.8,y=t+7.2*k
+     const num=digit(x,y-3.2,2.8)
+     if(!num||!lines.some(a=>near(a.y,y)&&near(a.Y,y)&&(near(a.x,x)||near(a.X,x))))throw Error('双排插针缺编号')
+     pins.push(pin(num,x,y))
+    }
+   }else if(near(r-l,43.2)&&edge(l,t,l,t+43.2)&&closest(l+14,t+7,/^VBUS$/,7)){
+    model='USB · 屏蔽端子'
+    for(const side of [0,1])for(let k=1;k<=5;k++){
+     const x=side?r+14.4:l-14.4,y=t+7.2*k
+     if(!edge(x,y,side?r:l,y))continue
+     const num=digit(x+(side?-6:5),y-3.2)
+     const label=closest(side?r-13:l+12,y,/^(?:D[+-]|GND|ID|VBUS|SH\d)$/,5,v.words)
+     if(!num||!label)throw Error('USB 编号不明确 '+num)
+     pins.push(pin(num,x,y,label))
+    }
+   }
+   if(pins.length)add(h.s,model,h.x,t+30,pins.sort((a,b)=>+a.pad- +b.pad))
+  }
+  for(const a of lines){
+   const {l,r,t,b}=a,x=(l+r)/2,y=(t+b)/2
+   // Regulator with the tab rendered as its own numbered contact.
+   if(near(r-l,36)&&near(t,b)&&edge(l,t,l,t+25.2)&&edge(r,t,r,t+25.2)){
+    const ref=closest(l,t,/^IC\d+$/,14)
+    const model=closest(x,t-6,/^LM1117\w*-\d[?.]\d$/,20)
+    if(!ref||!model)continue
+    const pins=[]
+    for(const s of lines){
+     if(near(s.t,s.b)&&s.t>t&&s.t<t+25.2&&near(s.r-s.l,7.2)&&(near(s.r,l)||near(s.l,r))){
+      const input=near(s.r,l)
+      pins.push(pin(digit((s.r+s.l)/2,s.t-3.2)||'',input?s.l:s.r,s.t,input?'IN':'OUT'))
+     }
+     if(near(s.l,s.r)&&s.l>l&&s.l<r&&near(s.t,t+25.2)&&near(s.b-s.t,7.2))pins.push(pin(digit(s.l-3.2,(s.b+s.t)/2)||'',s.l,s.b))
+    }
+    add(ref,model.replace('?','.'),x,t+12,pins.sort((a,b)=>+a.pad- +b.pad))
+   }
+   if(near(t,b)&&near(r-l,14.4)&&edge(l,t,l,t+5.04)&&edge(r,t,r,t+5.04)&&edge(l-7.2,t+2.52,l,t+2.52)){
+    const ref=closest(x,t,/^F\d+$/,20)
+    if(ref)add(ref,closest(x,t,/^MFF\w+$/,35),x,t+2.52,[pin(1,l-7.2,t+2.52),pin(2,r+7.2,t+2.52)])
+   }
+   if(near(t,b)&&near(r-l,8.64)&&edge(l,t,l,t+2.88)&&edge(r,t,r,t+2.88)&&edge(x-21.6,t+1.44,x-14.4,t+1.44)){
+    const ref=closest(x,t,/^Y\d+$/,25)
+    if(ref)add(ref,closest(x,t,/^\d+MHz$/,19,read),x,t+1.44,[pin(1,x,y+8.64),pin(2,x-21.6,y+1.44),pin(3,x,y-5.76)])
+   }
+   if(near(r-l,12.96)&&near(t,b)&&edge(l,t,l,t+5.04)&&edge(r,t,r,t+5.04)){
+    const ref=closest(x,t,/^SW\d+$/,24)
+    if(ref)add(ref,'常开开关',x,t,[pin(1,x-21.6,t+12.24),pin(2,x+21.6,t+12.24)],{type:'switch',value:0})
+   }
+   if(near(l,r)&&near(b-t,7.2)&&edge(l,t,l,t-7.2)&&edge(l,b,l,b+7.2)&&edge(l-3.6,t,l,b)&&edge(l+3.6,t,l,b)){
+    const ref=closest(l+7,y,/^(?:RX|TX|PWR|LED\d+)$/,14)||closest(l+7,y,/^L$/,9,chars.filter(g=>g.rot&&!g.red))
+    const color=closest(l+13,y,/^(Red|Green|Yellow)$/,11,read)
+    if(ref)add(ref,color?color+' LED':'LED',l,y,[pin('A',l,t-7.2),pin('C',l,b+7.2)],{type:'led',value:2,assumed:'正向压降 2 V，待核对'})
+   }
+   if(near(t,b)&&near(r-l,16.2)&&edge(r,t,r+5.4,t-3.6)&&edge(r,t,r+5.4,t+3.6)&&edge(r+5.4,t,r+19.8,t)){
+    const ref=closest(r,t,/^D\d+$/,13,read.filter(x=>x.red))
+    if(ref)add(ref,closest(r,t,/^SS\d+P\d+L$/,14,read),r,t,[pin('P$2',r+19.8,t,'A'),pin('P$1',l,t,'K')],{type:'diode',value:.35,assumed:'正向压降 0.35 V，待核对'})
+   }
+  }
+  for(const w of v.words.filter(w=>/^D[+-]$/.test(w.s))){
+   const dot=red.find(r=>r.curves.length===4&&r.curves.some(([a])=>Math.hypot(a[0]-w.x,a[1]-w.y)<9))
+   if(!dot)continue
+   const x=dot.curves.reduce((s,[a])=>s+a[0],0)/4,y=dot.curves.reduce((s,[a])=>s+a[1],0)/4
+   if(!edge(x,y-5.76,x,y-2.16))continue
+   const p=pin('X',x,y-5.76)
+   if(p.track!=null)add(w.s,'测试点',x,y,[p],{marker:true})
+  }
+  for(const d of parts)for(const p of d.pins){
+   if(p.track!=null)p.net=names.get(p.track)||'#'+p.track
+   else if(!d.model.match(/^(FT|328P|USB)/))warnings.push(d.ref+'.'+p.pad+' 未检测到导线')
+  }
+  // Keep physical pad numbers apart from application pin indices. A grouped
+  // reference is one component even when it has several schematic units.
+  for(const p of parts)if(p.pins.some(t=>t.fromCad33))warnings.push(p.ref+' 的底焊盘按已知封装共脚映射，非独立图示引脚')
+  // Never replace a drawing with just a controller if a peripheral family
+  // was visible but its geometry or units could not be resolved.
+  const refs=new Set(parts.map(p=>p.ref))
+  const missing=new Set()
+  for(const w of v.words){
+   if(/^(?:RP[0-9]+[A-D]|(?:C|R|SW|U|IC|F|J|L|Y)[0-9]+)$/.test(w.s)){
+    const id=w.s.replace(/^(RP[0-9]+)[A-D]$/,'$1')
+    if(!refs.has(id))missing.add(id)
+   }
+  }
+  if(missing.size||parts.length===1||warnings.some(s=>s.includes('未检测到导线')))
+   throw Error('未覆盖全部可见位号或引脚，保留原图复核：'+[...missing].slice(0,12).join('、'))
+  return {parts,sources,warnings,page}
+ }
+ function projectFrom(report){
+  const q=blank('PDF · 第 '+report.page+' 页 · 网络复核')
+  q.breadboard=false
+  const nets=new Map(),points=new Map(),cols=[0,0,0,0],index=new Map()
+  const devices=report.parts.slice().sort((a,b)=>b.pins.length-a.pins.length||a.y-b.y||a.x-b.x)
+  for(const [i,d] of devices.entries()){
+   const id=d.marker?(d.ref==='D+'?'TP_DP':'TP_DM'):d.ref
+   const legs=d.pins.map(t=>t.pad+(t.label?' '+t.label:''))
+   const part=template(d.type||'custom',d.model,legs,d.value??0)
+   const col=cols.indexOf(Math.min(...cols)),height=100+Math.ceil(legs.length/2)*20
+   const sch=pos(220+col*410,60+cols[col]+height/2)
+   cols[col]+=height
+   const posX=i%5,posY=Math.floor(i/5)
+   if(part.type==='led')part.color=({'Red LED':'#d03939','Green LED':'#22944b','Yellow LED':'#d59b14'})[d.model]||part.color
+   Object.assign(part,{id,sch,bb:pos(220+posX*340,120+posY*170),pcb:pos(120+posX*225,80+posY*130),evidence34:d})
+   q.parts.push(part);points.set(id,sch)
+   d.pins.forEach((t,k)=>{
+    if(!t.net)return
+    if(!nets.has(t.net))nets.set(t.net,[])
+    const key=id+':'+k
+    nets.get(t.net).push(key);index.set(key,t.net)
+   })
+  }
+  q.board={...q.board,x:0,y:0,w:1150,h:Math.ceil(devices.length/5)*130+60}
+  for(const [name,keys] of nets){
+   // A short spanning tree preserves all same-net terminals with N-1 links.
+   const used=[keys[0]],pending=keys.slice(1)
+   while(pending.length){
+    let best=Infinity,a,b
+    for(const start of used)for(const end of pending){
+     const u=points.get(start.split(':')[0]),v=points.get(end.split(':')[0])
+     const dist=Math.abs(u.x-v.x)+Math.abs(u.y-v.y)
+     if(dist<best){a=start;b=end;best=dist}
+    }
+    q.wires.push({a,b,id:'W'+(q.wires.length+1),bb:[],sch:[],pcb:[],layer:0,unrouted:true,color:'#008b99',net34:name})
+    pending.splice(pending.indexOf(b),1);used.push(b)
+   }
+  }
+  if(devices.some(t=>t.assumed))report.warnings.push('LED 和二极管的正向压降为试算值，待核对')
+  q.pdf34={page:report.page,markers:devices.filter(d=>d.marker).length,terminals:index.size,netCount:nets.size,
+   warnings:report.warnings,stamp:stamp(q)}
+  return validate(q)
+ }
+ function stamp(q){return JSON.stringify([q.parts.map(p=>[p.id,p.pins,p.sch.r]),q.wires.map(w=>[w.id,w.a,w.b,w.sch])])}
+ function tags(q,pins,clean){
+  if(!q.pdf34||q.pdf34.stamp!==stamp(q))return null
+  const seen=new Set(),svg=[]
+  for(const w of q.wires)for(const id of [w.a,w.b]){
+   if(seen.has(id)||!pins[id]||typeof w.net34!=='string')continue
+   seen.add(id)
+   const part=q.parts.find(p=>p.id===id.split(':')[0])
+   const {x,y}=pins[id],dir=x<part.sch.x?-1:1
+   const name=w.net34,ground=name==='GND',power=/^\+|^\dV|^V(?:USB|IN)$/.test(name)
+   const tone=ground?'#31596c':power?'#af4334':'#006a64'
+   const hot=!clean&&(selected===w.id||focusNet&&analysis.pinNet[id]===focusNet)
+   svg.push('<g '+(clean?'':'class="wirehit" data-wire="'+w.id+'"')+'><path d="M'+x+' '+y+'h'+dir*17+'" stroke="'+tone+'" stroke-width="'+(hot?3:1.5)+'"/><text x="'+(x+dir*21)+'" y="'+(y+4)+'" text-anchor="'+(dir<0?'end':'start')+'" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="'+tone+'">'+esc(name.slice(0,18))+'</text></g>')
+  }
+  return svg.join('')
+ }
+ function fromPage(v,n){
+  const r=decode(v,n)
+  if(!r)return null
+  return projectFrom(r)
+ }
+ function load(q){
+  replace(q)
+  changeView('sch')
+  show('第 '+q.pdf34.page+' 页 · '+(q.parts.length-q.pdf34.markers)+' 个器件 · '+q.pdf34.markers+' 个测试点 · '+q.pdf34.netCount+' 组网络。仅逻辑连接，核对封装后再装配。')
+ }
+ return {capture,decode,projectFrom,fromPage,load,tags}
 })()
 
 </script>
@@ -12520,7 +12901,7 @@ const PrintScan=(()=>{
     images.push(a)
     if(images.length===4)break
    }
-   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Glyph32.recover(Vector18.capture(page,content,ops,pdf.OPS))}
+   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Eagle34.capture(Vector18.capture(page,content,ops,pdf.OPS))}
   }finally{await task.destroy()}
  }
  function assignments(text){
@@ -12733,6 +13114,9 @@ const PrintScan=(()=>{
  async function open(file,num){
   const {c,text,pages,full,vector,a,raster,selected,figures}=num?await analyze(file,num):await locate(file)
   num=num||selected
+  let draft
+  try{draft=Eagle34.fromPage(vector,num)}catch(e){a.warnings.unshift('矢量图复核 · '+e.message)}
+  if(draft)return Eagle34.load(draft)
   await coverage(file,a)
   const options={text,num,pages,figures,sheets:()=>Sheets32.open(file,()=>open(file,num)),go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
@@ -31649,7 +32033,7 @@ const Lab32=(()=>{
   const board=project.parts.find(uno)
   if(!board)throw Error('未找到 Uno')
   const ports=board.pins.map(s=>s.match(/^D\d+/)?.[0]).filter(Boolean)
-  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select><pre></pre></div>')
+  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
   const run=()=>{
    const m=$('#level32').value
    try{
@@ -31659,6 +32043,7 @@ const Lab32=(()=>{
    }catch(e){$('#usb32 pre').textContent=e.message}
   }
   if($('#nominal33'))$('#nominal33').onchange=e=>{const enabled=e.target.checked;commit(()=>{project.nominal33=enabled});show(enabled?'已启用标称供电假设':'仅按显式电源求解')}
+  $('#sketch34').onclick=()=>Sketch34.panel(project)
   $('#port32').onchange=$('#level32').onchange=run;run()
  }
  async function sample(q,args={}){
@@ -31735,6 +32120,150 @@ const Lab32=(()=>{
 
 </script>
 <script>
+// Bounded interpreter for a small teaching subset. No dynamic code execution.
+// One setup + one loop. A delay samples static GPIO states, not timer edges.
+const Sketch34=(()=>{
+ function trace(source){
+  if(typeof source!=='string'||source.length>16384)throw Error('仅支持 16 KiB 以内的教学程序')
+  const s=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,' ')
+  const t=s.match(/[A-Za-z_]\w*|\d+|\+\+|--|\+=|-=|<=|>=|\S/g)||[]
+  if(t.length>1200)throw Error('程序过长')
+  let i=0,budget=12000,depth=0
+  const vars=new Map(),drive=new Map(),frames=[]
+  const check=(ok)=>{if(!ok)throw Error('未支持的语句或参数，位置 '+i)}
+  const eat=w=>{check(t[i]===w);i++}
+  const ident=()=>{const v=t[i++];check(/^[a-zA-Z_]\w*$/.test(v||''));return v}
+  function value(){
+   const k=t[i++]
+   const v=/^\d+$/.test(k)?Number(k):vars.get(k)
+   if(Array.isArray(v)){
+    eat('[');const n=t[i++];const j=/^\d+$/.test(n)?+n:vars.get(n);eat(']')
+    check(Number.isInteger(j)&&j>=0&&j<v.length)
+    return v[j]
+   }
+   check(Number.isInteger(v)&&v>=0&&v<=65535)
+   return v
+  }
+  function expr(){
+   let n=value()
+   if(t[i]==='+'||t[i]==='-'){const sign=t[i++]==='+'?1:-1;n+=sign*value()}
+   check(n>=-32768&&n<65536)
+   return n
+  }
+  function declaration(){
+   eat('int');const key=ident();check(!vars.has(key))
+   if(t[i]==='['){
+    eat('[');eat(']');eat('=');eat('{');const list=[value()]
+    while(t[i]===','){i++;list.push(value())}
+    eat('}');vars.set(key,list)
+   }else{eat('=');vars.set(key,expr())}
+   eat(';');return key
+  }
+  function repeat(){
+   eat('for');eat('(')
+   const key=declaration()
+   eat(key);const op=t[i++];check(['<','<=','>','>='].includes(op))
+   const stop=expr();eat(';');eat(key)
+   const update=t[i++]
+   let step
+   if(update==='++'||update==='--')step=update==='++'?1:-1
+   else if(update==='+='||update==='-=')step=(update==='+='?1:-1)*value()
+   else{check(update==='=');eat(key);const sign=t[i++];check(sign==='+'||sign==='-');step=(sign==='+'?1:-1)*value()}
+   eat(')')
+   check(op.startsWith('<')?step>0:step<0)
+   const start=i
+   const inside=n=>op==='<'?n<stop:op==='<='?n<=stop:op==='>'?n>stop:n>=stop
+   check(inside(vars.get(key)))
+   while(inside(vars.get(key))){
+    check(--budget>0)
+    i=start;block()
+    vars.set(key,vars.get(key)+step)
+   }
+   vars.delete(key)
+  }
+  function block(){
+   check(++depth<=4);eat('{')
+   while(t[i]!=='}'){
+    check(--budget>0)
+    if(t[i]==='for'){repeat();continue}
+    const fn=ident();eat('(');const pin=value()
+    if(fn==='delay'){
+     check(pin>0&&frames.length<1024)
+     frames.push({ms:pin,ports:Object.fromEntries(drive)})
+    }else{
+     check(pin<=13);eat(',')
+     if(fn==='pinMode'){eat('OUTPUT');drive.set(pin,0)}
+     else if(fn==='digitalWrite'){
+      check(drive.has(pin)&&['LOW','HIGH'].includes(t[i]))
+      drive.set(pin,t[i++]==='HIGH'?255:0)
+     }else{
+      check(fn==='analogWrite'&&[3,5,6,9,10,11].includes(pin))
+      const duty=value();check(duty<=255);drive.set(pin,duty)
+     }
+    }
+    eat(')');eat(';')
+   }
+   i++;depth--
+  }
+  while(t[i]==='int')declaration()
+  for(const name of ['setup','loop']){
+   eat('void');eat(name);eat('(');eat(')');block()
+  }
+  check(i===t.length&&frames.length>0)
+  return frames
+ }
+ function simulate(q,source){
+  const boards=q.parts.filter(Lab32.uno)
+  if(boards.length!==1)throw Error('仅支持单块 Uno 教学程序')
+  const board=boards[0],frames=trace(source),cache=new Map()
+  function solve(outputs){
+   const key=JSON.stringify(outputs)
+   if(!cache.has(key)){
+    if(cache.size>=64)throw Error('独立输出状态超过 64')
+    const result=Lab32.dc(q,true,outputs)
+    if(!result.ok)throw Error('直流解不可用')
+    const currents={}
+    for(const p of q.parts.filter(p=>p.type==='led'||p.type==='resistor')){
+     const r=result.readings[p.id]
+     if(r)currents[p.id]=Math.abs(r.current)
+    }
+    cache.set(key,currents)
+   }
+   return cache.get(key)
+  }
+  let ms=0
+  for(const f of frames){
+   const states={},pwm=[]
+   for(const [k,v] of Object.entries(f.ports)){
+    const key=board.id+':D'+k
+    states[key]=v===255?1:0
+    if(v>0&&v<255)pwm.push([key,v])
+   }
+   if(pwm.length>1)throw Error('不支持多路 PWM 相位')
+   const lo=solve(states)
+   let hi=lo,fraction=0
+   if(pwm.length){
+    const [key,duty]=pwm[0]
+    hi=solve({...states,[key]:1});fraction=duty/255
+   }
+   f.amps=Object.fromEntries(Object.keys(lo).map(k=>[k,lo[k]*(1-fraction)+hi[k]*fraction]))
+   f.start=ms;ms+=f.ms
+  }
+  return {frames,ms,states:cache.size}
+ }
+ function panel(q){
+  const target=$('#usb32 pre')
+  try{
+   const r=simulate(q,q.code)
+   const lines=r.frames.map(f=>f.start+' ms  '+Object.entries(f.ports).map(([p,v])=>'D'+p+'='+v).join(' ')+'  '+Object.entries(f.amps).filter(([,a])=>a>1e-9).map(([k,v])=>k+' '+(v*1000).toFixed(3)+' mA').join('  '))
+   target.textContent=['教学程序 · setup + 1 次 loop · '+r.ms+' ms，'+r.frames.length+' 个延时段','仅静态试算。引脚值 0–255，5 V 串 33 Ω，PWM 显示高低两态加权平均，未模拟定时器。',...lines].join('\n')
+  }catch(e){target.textContent='程序未试算 · '+e.message+'。可读入 Blink、Fading 或 Chaserlights 的 .ino。'}
+ }
+ return {trace,simulate,panel}
+})()
+
+</script>
+<script>
 // Desktop automation surface. No eval, file system, CSS selectors or native commands.
 const Live32=(()=>{
  let serial=0,seen='',active=false
@@ -31806,9 +32335,22 @@ const Live32=(()=>{
     if(!['undo','redo'].includes(a.action))throw Error('无效历史操作')
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
-   case 'tg_dc':return {...s,dc:Lab32.dc(project,a.usb,a.outputs)}
+   case 'tg_dc':
+    if(a.sketch===true){
+     if(a.usb!==undefined||a.outputs!==undefined)throw Error('程序试算不能叠加手动端口或 USB 参数')
+     return {...s,scenario:'教学程序单周期 · GPIO 5 V 串 33 Ω，PWM 高低态电流加权，不模拟定时器',trace:Sketch34.simulate(project,project.code)}
+    }
+    return {...s,dc:Lab32.dc(project,a.usb,a.outputs)}
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
-   case 'tg_pdf':return await Sheets32.read(new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))]))
+   case 'tg_pdf':{
+    const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
+    if(a.vectorPage===undefined)return await Sheets32.read(file)
+    if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
+    const {vector}=await PrintScan.extract(file,a.vectorPage)
+    const draft=Eagle34.fromPage(vector,a.vectorPage)
+    if(!draft)throw Error('本页未取得可核对的器件与网络')
+    return {project:draft}
+   }
    default:throw Error('未知命令')
   }
   return state()

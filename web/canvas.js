@@ -44,6 +44,7 @@ function bounds(v){
    add(x,y,66*cs+27*sn,66*sn+27*cs)
   }else add(x,y,a,v==='bb'?59:v==='pcb'?26:48)
  }
+ if(v==='sch'&&project.pdf34)for(const p of project.parts)add(p.sch.x,p.sch.y,188,50)
  if(v==='sch')for(const pair of planLabels(project.parts,project.wires,pinPositions(project,v)).values())for(const m of pair)add(m.x,m.y,m.w,m.h);
  for(const w of project.wires)for(const q of w[v])add(q.x,q.y,9);
  for(const q of Object.values(pinPositions(project,v)))add(q.x,q.y,24);
@@ -213,7 +214,7 @@ function paintPart(p,v,clean){
    const width=Math.max(34,Math.min(120,p.id.length*7+10));
    s+='<g transform="rotate('+((r%360+360)%360===180?180:0)+' 0 '+(yy-4)+')">'+rect(-width/2,yy-12,width,16,2,hi?'#006893':'#222a32ed','stroke="#f4f5edb0" stroke-width=".6"')+label(0,yy,p.id.slice(0,15),10.4,'#fff')+'</g>'
   }else if(isPCB)s+=label(0,-h-4,p.id,8,'#fff');
-  else if(!isBB&&!labelPlan.has(p.id))s+=label(0,-h-8,p.id,14,'#345063')+label(0,h+16,caption(p).slice(0,15),13,'#1c7765')
+  else if(!isBB&&!labelPlan.has(p.id))s+=label(0,-h-8,p.id,14,'#345063')+label(0,h+16,(p.evidence34&&['led','diode'].includes(p.type)?p.name:caption(p)).slice(0,15),13,'#1c7765')
  }
  s+='</g>';
  if(v==='sch'&&labelPlan.has(p.id)){
@@ -308,8 +309,9 @@ function renderScene(v,clean=false){
  const lines=computed.wires.filter(w=>!pristine||!w.sourceTrack)
   .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
- labelPlan=v==='sch'?planLabels(project.parts,lines,pins):new Map()
- return html+lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')+project.parts.map(p=>{
+ const tags34=v==='sch'&&project.pdf34?Eagle34.tags(project,pins,clean):null
+ labelPlan=v==='sch'&&tags34===null?planLabels(project.parts,lines,pins):new Map()
+ return html+(tags34??(lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')))+project.parts.map(p=>{
   if(v==='bb'&&p.type==='ground'&&p.reference21&&pins[p.reference21]){
    const a=pins[p.reference21]
    return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'
