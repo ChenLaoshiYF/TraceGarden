@@ -55,6 +55,33 @@ const assert=require('node:assert/strict'),path=require('node:path')
  assert.equal((await state()).a,before.a)
  assert.deepEqual(errors,[])
  console.log('PASS',touch?'touch':'mouse',setup.join(' → '),'move, EC change, occupied, cancel, reconnect, undo')
+ if(!touch){
+  await p.evaluate(()=>replace(validate(structuredClone(DUPLEX32))))
+  const ids=await p.evaluate(()=>[...canvas.querySelectorAll('.plug32')].map(el=>[el.dataset.wire,el.dataset.plug32]))
+  assert.equal(ids.length,110)
+  const result=[]
+  for(const [id,end] of ids){
+   const info=await p.evaluate(([id,end])=>{
+    const old=plugs14.ends.get(id)[end],other=end==='a'?'b':'a',fixed=plugs14.ends.get(id)[other]?.name
+    const coord=h=>{const t=new DOMPoint(h.x,h.y).matrixTransform(canvas.getScreenCTM());return [t.x,t.y]}
+    const dest=id==='W50'&&end==='b'?plugs14.a.names.get('B5.A19'):[...plugs14.a.names.values()].filter(h=>!plugs14.used.has(h.name)&&!plugs14.blocked.has(h.name)&&!plugs14.bus.get(h.group)?.length&&h.group!==old.group&&h.group!==plugs14.ends.get(id)[other]?.group&&/\.[A-J][0-9]+$/.test(h.name)).sort((a,b)=>Math.hypot(a.x-old.x,a.y-old.y)-Math.hypot(b.x-old.x,b.y-old.y))[0]
+    return {old:old.name,from:coord(old),fixed,other,to:coord(dest),dest:dest.name}
+   },[id,end])
+   await p.mouse.move(...info.from);await p.mouse.down();await p.mouse.move(...info.to,{steps:2});await p.mouse.up()
+   const out=await p.evaluate(([id,end,info])=>{
+    const ends=plugs14.ends.get(id),target=ends?.[end]?.name,fixed=ends?.[info.other]?.name,issues=plugs14.issues.length,tip=$('#toast').textContent
+    const linked=()=>analysis.pinNet['U4:0']===analysis.pinNet['U5:14']
+    const disconnected=!linked()
+    if(target!==info.old)undo()
+    if(id==='W50'&&(!disconnected||!linked()))throw Error('W50 did not disconnect and reconnect')
+    return {target,fixed,issues,tip,restored:plugs14.ends.get(id)?.[end]?.name===info.old}
+   },[id,end,info])
+   result.push({id,end,old:info.old,dest:info.dest,...out,ok:out.target===info.dest&&out.fixed===info.fixed&&out.issues===0&&out.restored})
+  }
+  assert.deepEqual(result.filter(r=>!r.ok),[])
+  assert.deepEqual(errors,[])
+  console.log('PASS six-board plug sweep',ids.length,'ends moved and undone; W50 continuity restored')
+ }
  await p.close()
  }
  }finally{await browser.close()}
