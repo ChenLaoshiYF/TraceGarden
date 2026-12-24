@@ -18,6 +18,28 @@ const assert=require('node:assert/strict')
   },sample)
   console.log(rc)
   assert.match(rc,/电路响应/)
+  const meter=await page.evaluate(()=>{
+   const select=document.querySelector('#channels select')
+   const press=v=>document.querySelector('#meterKeys31 button[value="'+v+'"]').click()
+   press('mA')
+   const branch=select.value==='mA'&&select.parentNode.querySelectorAll('select')[2].disabled
+   press('mW');const power=select.value
+   press('mV');document.querySelector('#readDC').click()
+   const mode=document.querySelector('#meterMode31').textContent
+   select.parentNode.querySelector('button').click()
+   const next=document.querySelector('#meterMode31').textContent
+   document.querySelector('#channels button').click()
+   press('V')
+   return {branch,power,mode,next,added:document.querySelectorAll('#channels>div').length}
+  })
+  assert.ok(meter.branch&&meter.power==='mW'&&meter.mode.includes('直流')&&meter.mode.endsWith('mV'))
+  assert.match(meter.next,/CH2/)
+  assert.equal(meter.added,1)
+  for(const width of [390,768,1280]){
+   await page.setViewportSize({width,height:820})
+   const extra=await page.locator('#rack').evaluate(el=>el.scrollWidth-el.clientWidth)
+   assert.ok(extra<3,'Rack overflow '+width+' +'+extra)
+  }
   await page.reload()
   const values=await page.evaluate(()=>{
    const q=blank()

@@ -117,8 +117,8 @@ const Parallel=(()=>{
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
   root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分，单极点运放与函数源可同步运行。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
-   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
-   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button><div role="status" id="summary23"></div></details>'
+   list.map(p=>'<div class="chip31"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
+   '<div class="clock31"><label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button></div><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
   root.querySelectorAll('input[type=file]').forEach((el,i)=>el.onchange=()=>rows[i].value='file')
   $('#link23').onclick=()=>{
@@ -142,6 +142,7 @@ const Parallel=(()=>{
   $('#stop23').onclick=()=>{stopped=true}
   button.onclick=async()=>{
    stopped=false;button.disabled=true;deck.disabled=csv.disabled=true;
+   Rack.meterHeader('待测')
    $('#digital').textContent='HOLD'
    $('#rack').querySelectorAll('output').forEach(o=>o.textContent='—')
    $('#trace22').getContext('2d').clearRect(0,0,900,236)
@@ -202,6 +203,7 @@ const Parallel=(()=>{
      saveFile('avr-gpio.csv',new Blob([data],{type:'text/csv'})).catch(failure)
     }
     message.textContent=warnings.join(' · ')||'完成 · '+samples.length+' 点'
+    Rack.meterHeader('采样末值')
     pairs.forEach(([m],i)=>{
      const ys=samples.map(row=>row[4+i])
      const out=$('#channels').children[i]?.querySelector('output')

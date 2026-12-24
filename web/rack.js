@@ -52,27 +52,37 @@ const Rack=(()=>{
   const ports=opts(labels),branches=opts(project.parts.filter(p=>p.type!=='note').map(p=>[p.id,p.id+' '+p.name]))
   modal('多通道电表 / 联合仿真',`<div id="rack" class="instrument" style="width:min(1120px,85vw);max-height:76vh;overflow:auto">
   <div id="faces"></div><div id="parallel23"></div><p>${project.breadboard?Benches.config(project).length:0} 块面包板　${devices.length} 个控制器　高阻差分采样 · 支路按器件方向计量</p>
-  <button id="addChannel">＋ 测量通道</button> <button id="addDrive" ${devices.length?'':'disabled'}>＋ GPIO 驱动</button> <button id="rackRun" class="primary">联合求解</button>
+  <div id="rackActions31"><button id="addChannel">＋ 测量通道</button> <button id="addDrive" ${devices.length?'':'disabled'}>＋ GPIO 驱动</button> <button id="rackRun" class="primary">直流求解</button></div>
   <h3>控制器　/　输出脚　/　参考脚　/　电平 V　/　串阻 Ω</h3><div id="drivers"></div>
   <h3>通道　/　功能　/　HI 或支路　/　LO　/　读数</h3><div id="channels"></div>
   <p id="rackNote" role="status"></p><small>下方手动 GPIO 属于静态试验，固件模式单独运行。各控制器需接参考地。OL 表示缺少模型、悬空或未确认共用直流参考。未建模器件按开路处理。设置仅在本次窗口有效。</small></div>`)
   const rack=$('#rack'),note=$('#rackNote')
-  const reset=()=>{$("#digital").textContent="HOLD";rack.querySelectorAll('output').forEach(o=>o.textContent='—');note.textContent=''}
+  const reset=()=>{meterHeader('待测');$("#digital").textContent="HOLD";rack.querySelectorAll('output').forEach(o=>o.textContent='—');note.textContent=''}
   function line(parent,html){
    const el=document.createElement('div')
    el.style.cssText='display:flex;align-items:center;gap:6px;margin:6px 0;min-width:650px'
    el.innerHTML=html+'<output style="flex:1;min-width:145px;font:14px monospace"></output><button title="移除该行">×</button>'
    el.querySelectorAll('select').forEach(s=>s.style.cssText='width:18%;max-width:190px')
+   el.querySelectorAll('select').forEach((s,i)=>s.setAttribute('aria-label',parent==='#channels'?['测量功能','HI 或支路','LO'][i]:['控制器','输出脚','参考脚'][i]))
    el.querySelector('button').onclick=()=>{el.remove();reset()}
    $(parent).append(el);reset();return el
   }
   let index=0
   $('#addChannel').onclick=()=>{
-   const el=line('#channels','CH'+(++index)+'<select><option>V</option><option>mV</option><option>mA</option><option>mW</option></select><select>'+ports+'</select><select>'+ports+'</select>')
+   const el=line('#channels','<b>CH'+(++index)+'</b><select><option>V</option><option>mV</option><option>mA</option><option>mW</option></select><select>'+ports+'</select><select>'+ports+'</select>')
    const [mode,a,b]=el.querySelectorAll('select')
    b.value=labels.find(([id])=>project.parts.some(p=>p.type==='ground'&&id===p.id+':0'))?.[0]||labels[1]?.[0]||''
    a.selectedIndex=(index-1)%Math.max(1,labels.length)
-   mode.onchange=()=>{const branch=mode.selectedIndex>=2;if(b.disabled!==branch)a.innerHTML=branch?branches:ports;b.disabled=branch}
+   mode.onchange=()=>{
+    const branch=mode.selectedIndex>=2
+    if(b.disabled!==branch){
+     const previous=a.value
+     a.innerHTML=branch?branches:ports
+     const target=branch?previous.split(':')[0]:previous+':0'
+     if([...a.options].some(o=>o.value===target))a.value=target
+    }
+    b.disabled=branch;reset()
+   }
   }
   $('#addDrive').onclick=()=>{
    const el=line('#drivers','<select>'+opts(devices.map(p=>[p.id,p.id+' '+p.name]))+'</select><select></select><select></select><input type="number" aria-label="输出电平 V" style="width:70px" value="3.3" step=".1"><input type="number" aria-label="串阻 Ω" style="width:70px" value="33">')
@@ -85,6 +95,7 @@ const Rack=(()=>{
    };m.onchange()
   }
   rack.oninput=reset
+  rack.onchange=e=>{if(e.target.closest('#channels'))reset()}
   $('#rackRun').onclick=()=>{
    reset()
    try{
@@ -100,6 +111,7 @@ const Rack=(()=>{
      const x=[r.diff(a.value,b.value),r.diff(a.value,b.value),branch?.current,branch?.power][m.selectedIndex]
      el.querySelector('output').textContent=Number.isFinite(x)?fmt(x*(m.selectedIndex?1000:1))+' '+m.value:'OL'
     }
+    meterHeader('直流')
     $('#digital').textContent=$('#channels output')?.textContent||'OL'
     note.textContent=(r.outputs.some(o=>o.conflict)?'存在输出争用，请检查驱动方向。':'')+'网络数 '+r.result.nets.length+'　未建模 '+r.result.unmodeled.length
    }catch(e){note.textContent=e.message}
@@ -108,6 +120,14 @@ const Rack=(()=>{
   Parallel.attach(devices,settings)
   $('#addChannel').click();$('#addChannel').click()
  }
+function meterHeader(state){
+ const row=$('#channels>div')
+ const [m,hi,lo]=row?[...row.querySelectorAll('select')]:[]
+ $('#meterMode31').textContent=row?row.querySelector('b').textContent+'  /  '+state+'  /  '+m.value:'未设置测量通道'
+ const name=s=>s?.selectedOptions[0]?.textContent||'—'
+ $('#meterPins31').textContent=!row?'请先添加通道':m.selectedIndex>=2?'支路  '+name(hi):'HI  '+name(hi)+'   /   LO  '+name(lo)
+ $('#meterKeys31').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(m?.value===b.value)))
+}
 function front(q,ports){
  const dc=q.parts.filter(p=>p.type==='battery'&&!p.generator&&!p.pulse).slice(0,3)
  const colors=['#ffd550','#59dbee','#f28dda','#82aaff']
@@ -146,9 +166,9 @@ function front(q,ports){
  @media(max-width:600px){#faces{padding:3px}#faces section{padding:12px 15px}#faces footer:before{display:none}#faces select,#faces input{max-width:22%}}
  </style>`+
  box('PS3　直流电源 · 临时设定','<div class="screen">'+(bodies||'未接入直流电源')+'</div>',dc.map((_,i)=>jack('#be393c',i+1+' +')+jack('#343638','−')).join(''))+
- box('DM　台式万用表','<div class="screen">CH1　AUTO　/　DC<strong id="digital">HOLD</strong></div><button id="readDC">RUN</button> <button id="plusDC">＋ 通道</button>',jack('#282f34','LO')+jack('#d14642','HI')+'　见下方各通道')+
- box('FG2　函数源 · 选择一路激励','<div class="screen">'+[0,1].map(i=>'<label style="color:'+colors[i]+'">G'+(i+1)+'<select><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option></select><input type="number" value="'+(i?2000:1000)+'">Hz<input type="number" step=".1" value="1">Vpp</label>').join('')+'</div><select id="whichG"><option>G1</option><option>G2</option></select> <button id="previewG">源预览</button>',jack('#848586','G1')+jack('#848586','G2'))+
- box('DS4　四通道示波器','<canvas width="900" height="236" id="trace22"></canvas><div id="probes22">'+colors.map((c,i)=>'<select aria-label="CH'+(i+1)+'" style="border-bottom:3px solid '+c+'">'+ports+'</select>').join('')+'</div>COM <select id="common22">'+ports+'</select> <button id="runScope">电路响应</button><div id="range22"></div>',colors.map((c,i)=>jack(c,i+1)).join(''))
+ box('DM　台式万用表','<div class="screen"><span id="meterMode31"></span><strong id="digital" aria-live="polite">HOLD</strong><div id="meterPins31"></div></div><div class="keys31"><div id="meterKeys31">'+['V','mV','mA','mW'].map(v=>'<button value="'+v+'" aria-pressed="false">'+v+'</button>').join('')+'</div><button id="readDC">直流读数</button> <button id="plusDC">＋ 通道</button></div>',jack('#282f34','LO')+jack('#d14642','HI / 支路'))+
+ box('FG2　函数源 · 选择一路激励','<div class="screen">'+[0,1].map(i=>'<label style="color:'+colors[i]+'">G'+(i+1)+'<select><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option></select><input type="number" value="'+(i?2000:1000)+'">Hz<input type="number" step=".1" value="1">Vpp</label>').join('')+'</div><div class="keys31"><select id="whichG"><option>G1</option><option>G2</option></select> <button id="previewG">源预览</button></div>',jack('#848586','G1')+jack('#848586','G2'))+
+ box('DS4　四通道示波器','<canvas width="900" height="236" id="trace22"></canvas><div id="probes22">'+colors.map((c,i)=>'<select aria-label="CH'+(i+1)+'" style="border-bottom:3px solid '+c+'">'+ports+'</select>').join('')+'</div><div class="keys31">COM <select id="common22">'+ports+'</select> <button id="runScope">电路响应</button><div id="range22"></div></div>',colors.map((c,i)=>jack(c,i+1)).join(''))
  const settings=()=>{
   const v=structuredClone(q)
   $('#faces').querySelectorAll('.supply').forEach((el,i)=>{
@@ -165,6 +185,15 @@ function front(q,ports){
    el.onclick=()=>fn(i)
    el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();fn(i)}}
   })
+ }
+ $('#meterKeys31').onclick=e=>{
+  const key=e.target.closest('button')
+  if(!key)return
+  if(!$('#channels>div'))$('#addChannel').click()
+  const mode=$('#channels select')
+  mode.value=key.value
+  mode.dispatchEvent(new Event('input',{bubbles:true}))
+  mode.dispatchEvent(new Event('change',{bubbles:true}))
  }
  function choose(s){
   if(!s||s.disabled)return
@@ -221,5 +250,5 @@ function front(q,ports){
  return settings
 }
 
- return {solve,open}
+ return {solve,open,meterHeader}
 })()

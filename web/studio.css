@@ -306,3 +306,65 @@ body :is(header,#ribbon,#stage,#rail10,aside,#modal,#fly10) button:enabled:activ
  #stage #tools button,#stage :is(.next31,.prev31){min-width:34px;height:33px}
  #stage #tools{gap:4px}
 }
+
+/* Instrument housings, tactile keys, readable probe assignments. */
+#modal #rack{scrollbar-width:thin;scrollbar-color:#8293a7 transparent;max-width:100%;color:#243444}
+#modal #rack #faces{background:linear-gradient(#303943,#151c22);padding:11px;gap:11px}
+#modal #faces section{display:flex;flex-direction:column;align-items:flex-start;padding:12px 23px 14px;border-radius:7px;gap:6px;
+ background:linear-gradient(90deg,#333b41,#839097 4px,#4c585f 9px,transparent 10px calc(100% - 10px),#465058 calc(100% - 9px),#7f8a90 calc(100% - 4px),#374047),linear-gradient(145deg,#f6f5f0,#c3c9ca 75%,#a1aaad)}
+#modal #faces section:nth-of-type(3){background:linear-gradient(90deg,#121619,#42484d 6px,#11161a 10px,transparent 12px calc(100% - 11px),#181e24 calc(100% - 10px),#485157 calc(100% - 5px),#1d2024),linear-gradient(#353b40,#1f262c);color:#eef3f6;border-color:#596067}
+#modal #faces section:nth-of-type(3) :is(header,footer){color:#e3e6ea;text-shadow:none;border-color:#596067;box-shadow:none}
+#modal #faces section:nth-of-type(3) footer:before{background:radial-gradient(#0b1015 1.3px,transparent 1.8px) 0 0/5px 5px}
+#modal #faces header{display:flex;align-items:center;gap:7px;box-shadow:none;font:600 12px var(--font10);letter-spacing:.65px;padding:0 0 3px}
+#modal #faces :is(.screen,canvas,footer,header,#probes22){width:100%}
+#modal #faces .screen{min-height:113px;padding:9px 12px;font-family:var(--mono15)}
+#modal #faces section:first-of-type .screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px}
+#modal #faces .screen label{font:13px var(--mono15);min-width:0;gap:5px}
+#modal #faces .screen :is(input,select){font-family:var(--mono15);height:29px;border-color:#597385;color-scheme:dark}
+#modal #faces .screen .supply{margin-left:auto;width:42%;font-size:18px;text-align:right;color:#83edd2!important}
+#modal #faces #digital{line-height:1.12;padding:5px 0 8px;font-weight:500}
+#meterMode31{color:#8adac8;letter-spacing:.65px}
+#meterPins31{font-size:12px;color:#c4d5e8;white-space:normal;overflow-wrap:anywhere}
+#modal #faces footer{margin-top:auto;padding:11px 3px 2px;border-top:1px solid #899097;min-height:40px}
+#modal #faces footer span{display:inline-flex!important;align-items:center;gap:5px;min-height:26px}
+#modal #faces footer span i{height:21px!important;width:21px!important;border-width:5px!important}
+#modal #faces #meterKeys31{display:flex;gap:5px}
+#modal #faces button{min-height:28px;height:29px;margin:2px 0;padding:0 13px;min-width:46px;font:600 12px var(--font10);border-radius:4px}
+#modal #faces button:hover{border-color:#247e7d;filter:brightness(1.06)}
+#modal #faces button[aria-pressed=true]{background:#193844;color:#a7ffef;border:1px solid #152f3c;box-shadow:inset 0 2px 4px #0006,0 1px 1px #fff}
+#modal #faces #readDC,#modal #faces #runScope{background:linear-gradient(#23685e,#164b42);color:white;border-color:#193c39}
+#modal #faces #readDC,#modal #faces #plusDC,#modal #faces #whichG,#modal #faces #previewG{display:inline-flex}
+#modal #faces #probes22{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#modal #faces #probes22 select{width:100%;font:12px var(--mono15)}
+#modal #faces .keys31{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-bottom:6px}
+#modal #faces #range22{font:12px var(--mono15);margin-left:auto}
+#modal #faces #common22{width:115px}
+#modal #rack #parallel23:empty{display:none}
+#modal #rack #parallel23:not(:empty){background:#e9eef4;border:1px solid #b4c1d0;border-radius:5px;margin:13px 0;padding:10px 13px}
+#modal #parallel23 summary{font-size:14px}
+#modal #parallel23 details>p{margin:7px 0 10px;line-height:1.55;color:#4b6176;font-size:12px}
+#modal #parallel23 .chip31{display:grid;grid-template-columns:minmax(110px,1fr) minmax(155px,1.3fr) 2fr;align-items:center;gap:8px;border-top:1px solid #cbd4df;padding:4px 0}
+#modal #parallel23 .chip31 :is(input,select){width:100%!important;min-width:0;font-size:12px;height:31px;padding:3px 7px}
+#modal #parallel23 input::file-selector-button{border:0;border-radius:3px;background:#dce6f0;color:#17314c;cursor:pointer;font:12px var(--font10);padding:3px 9px;margin-right:9px}
+#modal #rack .clock31,#modal #rackActions31{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 0 2px}
+#modal #parallel23 .clock31 label{display:flex;align-items:center;gap:5px;margin:0 6px 0 0;font-size:12px;white-space:nowrap}
+#modal #parallel23 .clock31 input{width:100px;height:31px;font:13px var(--mono15)}
+#modal #rack :is(.clock31,#rackActions31) button{width:auto;min-height:31px;font-size:12px;margin:0;padding:0 12px;border-radius:4px}
+#modal #rack :is(.clock31,#rackActions31) button:not(.primary){background:#fff;color:#20374d;border:1px solid #a8b7c6;box-shadow:0 1px 2px #1f33401a}
+#modal #rack :is(.clock31,#rackActions31) button:not(.primary):enabled:hover{background:#e5f3f1;border-color:#418179}
+#modal #rack #summary23:not(:empty){margin-top:8px;line-height:1.5;font-size:12px;color:#614718}
+#modal #rack :is(#channels,#drivers)>div{min-width:0!important;flex-wrap:wrap}
+#modal #rack :is(#channels,#drivers) output{background:#182a38;color:#93edd4;padding:7px;border-radius:3px}
+#modal #rack :is(#channels,#drivers) select{min-width:72px;flex:1}
+#modal #rack :is(#channels,#drivers) button{width:31px;height:31px;padding:0}
+@media(max-width:720px){
+ #modal #rack #faces{padding:5px;grid-template-columns:minmax(0,1fr)}
+ #modal #faces section{padding:12px 15px}
+ #modal #faces footer span{margin:0 3px!important}
+ #modal #parallel23 .chip31{grid-template-columns:1fr}
+ #modal #faces .screen label{flex-wrap:wrap;font-size:11px}
+ #modal #faces #probes22{grid-template-columns:1fr 1fr}
+ #modal #faces #meterKeys31{gap:3px}
+ #modal #faces button{padding:0 9px}
+ #modal #rack :is(#channels,#drivers)>div{border-bottom:1px solid #bdcbd9;padding:5px 0}
+}

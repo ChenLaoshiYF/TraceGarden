@@ -920,6 +920,68 @@ body :is(header,#ribbon,#stage,#rail10,aside,#modal,#fly10) button:enabled:activ
  #stage #tools button,#stage :is(.next31,.prev31){min-width:34px;height:33px}
  #stage #tools{gap:4px}
 }
+
+/* Instrument housings, tactile keys, readable probe assignments. */
+#modal #rack{scrollbar-width:thin;scrollbar-color:#8293a7 transparent;max-width:100%;color:#243444}
+#modal #rack #faces{background:linear-gradient(#303943,#151c22);padding:11px;gap:11px}
+#modal #faces section{display:flex;flex-direction:column;align-items:flex-start;padding:12px 23px 14px;border-radius:7px;gap:6px;
+ background:linear-gradient(90deg,#333b41,#839097 4px,#4c585f 9px,transparent 10px calc(100% - 10px),#465058 calc(100% - 9px),#7f8a90 calc(100% - 4px),#374047),linear-gradient(145deg,#f6f5f0,#c3c9ca 75%,#a1aaad)}
+#modal #faces section:nth-of-type(3){background:linear-gradient(90deg,#121619,#42484d 6px,#11161a 10px,transparent 12px calc(100% - 11px),#181e24 calc(100% - 10px),#485157 calc(100% - 5px),#1d2024),linear-gradient(#353b40,#1f262c);color:#eef3f6;border-color:#596067}
+#modal #faces section:nth-of-type(3) :is(header,footer){color:#e3e6ea;text-shadow:none;border-color:#596067;box-shadow:none}
+#modal #faces section:nth-of-type(3) footer:before{background:radial-gradient(#0b1015 1.3px,transparent 1.8px) 0 0/5px 5px}
+#modal #faces header{display:flex;align-items:center;gap:7px;box-shadow:none;font:600 12px var(--font10);letter-spacing:.65px;padding:0 0 3px}
+#modal #faces :is(.screen,canvas,footer,header,#probes22){width:100%}
+#modal #faces .screen{min-height:113px;padding:9px 12px;font-family:var(--mono15)}
+#modal #faces section:first-of-type .screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px}
+#modal #faces .screen label{font:13px var(--mono15);min-width:0;gap:5px}
+#modal #faces .screen :is(input,select){font-family:var(--mono15);height:29px;border-color:#597385;color-scheme:dark}
+#modal #faces .screen .supply{margin-left:auto;width:42%;font-size:18px;text-align:right;color:#83edd2!important}
+#modal #faces #digital{line-height:1.12;padding:5px 0 8px;font-weight:500}
+#meterMode31{color:#8adac8;letter-spacing:.65px}
+#meterPins31{font-size:12px;color:#c4d5e8;white-space:normal;overflow-wrap:anywhere}
+#modal #faces footer{margin-top:auto;padding:11px 3px 2px;border-top:1px solid #899097;min-height:40px}
+#modal #faces footer span{display:inline-flex!important;align-items:center;gap:5px;min-height:26px}
+#modal #faces footer span i{height:21px!important;width:21px!important;border-width:5px!important}
+#modal #faces #meterKeys31{display:flex;gap:5px}
+#modal #faces button{min-height:28px;height:29px;margin:2px 0;padding:0 13px;min-width:46px;font:600 12px var(--font10);border-radius:4px}
+#modal #faces button:hover{border-color:#247e7d;filter:brightness(1.06)}
+#modal #faces button[aria-pressed=true]{background:#193844;color:#a7ffef;border:1px solid #152f3c;box-shadow:inset 0 2px 4px #0006,0 1px 1px #fff}
+#modal #faces #readDC,#modal #faces #runScope{background:linear-gradient(#23685e,#164b42);color:white;border-color:#193c39}
+#modal #faces #readDC,#modal #faces #plusDC,#modal #faces #whichG,#modal #faces #previewG{display:inline-flex}
+#modal #faces #probes22{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#modal #faces #probes22 select{width:100%;font:12px var(--mono15)}
+#modal #faces .keys31{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-bottom:6px}
+#modal #faces #range22{font:12px var(--mono15);margin-left:auto}
+#modal #faces #common22{width:115px}
+#modal #rack #parallel23:empty{display:none}
+#modal #rack #parallel23:not(:empty){background:#e9eef4;border:1px solid #b4c1d0;border-radius:5px;margin:13px 0;padding:10px 13px}
+#modal #parallel23 summary{font-size:14px}
+#modal #parallel23 details>p{margin:7px 0 10px;line-height:1.55;color:#4b6176;font-size:12px}
+#modal #parallel23 .chip31{display:grid;grid-template-columns:minmax(110px,1fr) minmax(155px,1.3fr) 2fr;align-items:center;gap:8px;border-top:1px solid #cbd4df;padding:4px 0}
+#modal #parallel23 .chip31 :is(input,select){width:100%!important;min-width:0;font-size:12px;height:31px;padding:3px 7px}
+#modal #parallel23 input::file-selector-button{border:0;border-radius:3px;background:#dce6f0;color:#17314c;cursor:pointer;font:12px var(--font10);padding:3px 9px;margin-right:9px}
+#modal #rack .clock31,#modal #rackActions31{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 0 2px}
+#modal #parallel23 .clock31 label{display:flex;align-items:center;gap:5px;margin:0 6px 0 0;font-size:12px;white-space:nowrap}
+#modal #parallel23 .clock31 input{width:100px;height:31px;font:13px var(--mono15)}
+#modal #rack :is(.clock31,#rackActions31) button{width:auto;min-height:31px;font-size:12px;margin:0;padding:0 12px;border-radius:4px}
+#modal #rack :is(.clock31,#rackActions31) button:not(.primary){background:#fff;color:#20374d;border:1px solid #a8b7c6;box-shadow:0 1px 2px #1f33401a}
+#modal #rack :is(.clock31,#rackActions31) button:not(.primary):enabled:hover{background:#e5f3f1;border-color:#418179}
+#modal #rack #summary23:not(:empty){margin-top:8px;line-height:1.5;font-size:12px;color:#614718}
+#modal #rack :is(#channels,#drivers)>div{min-width:0!important;flex-wrap:wrap}
+#modal #rack :is(#channels,#drivers) output{background:#182a38;color:#93edd4;padding:7px;border-radius:3px}
+#modal #rack :is(#channels,#drivers) select{min-width:72px;flex:1}
+#modal #rack :is(#channels,#drivers) button{width:31px;height:31px;padding:0}
+@media(max-width:720px){
+ #modal #rack #faces{padding:5px;grid-template-columns:minmax(0,1fr)}
+ #modal #faces section{padding:12px 15px}
+ #modal #faces footer span{margin:0 3px!important}
+ #modal #parallel23 .chip31{grid-template-columns:1fr}
+ #modal #faces .screen label{flex-wrap:wrap;font-size:11px}
+ #modal #faces #probes22{grid-template-columns:1fr 1fr}
+ #modal #faces #meterKeys31{gap:3px}
+ #modal #faces button{padding:0 9px}
+ #modal #rack :is(#channels,#drivers)>div{border-bottom:1px solid #bdcbd9;padding:5px 0}
+}
 </style>
 </head>
 <body>
@@ -6079,8 +6141,8 @@ const Parallel=(()=>{
   const root=$('#parallel23'),list=devices.filter(supported)
   if(!list.length)return
   root.innerHTML='<details open><summary>MCU 固件并行运行 · '+list.length+' 颗</summary><p>同频时钟 · GPIO 逐周期采样 · 33 Ω 输出 · 10 kΩ 上拉。AVR、PIC16F84A 与 8051 指令子集，RLC 逐拍积分，单极点运放与函数源可同步运行。8051 使用 P1.0 / P1.1，支持 T0/T1 内部计数与轮询，不含定时中断与串口。</p>'+
-   list.map(p=>'<div style="display:flex;gap:10px;align-items:center"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
-   '<label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button><div role="status" id="summary23"></div></details>'
+   list.map(p=>'<div class="chip31"><b>'+esc(p.id+' '+p.name)+'</b><select style="width:185px"><option value="">未启用</option><option value="clock">RB0 / PB0 / P1.0 方波</option><option value="relay">RB1 / PB1 / P1.1 转发</option><option value="file">Intel HEX</option></select><input type="file" accept=".hex,.ihex" style="width:235px"></div>').join('')+
+   '<div class="clock31"><label>时钟 Hz <input type="number" id="freq23" value="1000000"></label><label>周期数 <input type="number" id="cycles23" value="256"></label><button id="link23">四路输出测量</button><button id="run23" class="primary">运行固件并采样</button> <button id="stop23">停止</button> <button id="csv23" disabled>导出逐周期 CSV</button><button id="pwl25" disabled>SPICE 激励回放</button></div><div role="status" id="summary23"></div></details>'
   const rows=Array.from(root.querySelectorAll('select'))
   root.querySelectorAll('input[type=file]').forEach((el,i)=>el.onchange=()=>rows[i].value='file')
   $('#link23').onclick=()=>{
@@ -6104,6 +6166,7 @@ const Parallel=(()=>{
   $('#stop23').onclick=()=>{stopped=true}
   button.onclick=async()=>{
    stopped=false;button.disabled=true;deck.disabled=csv.disabled=true;
+   Rack.meterHeader('待测')
    $('#digital').textContent='HOLD'
    $('#rack').querySelectorAll('output').forEach(o=>o.textContent='—')
    $('#trace22').getContext('2d').clearRect(0,0,900,236)
@@ -6164,6 +6227,7 @@ const Parallel=(()=>{
      saveFile('avr-gpio.csv',new Blob([data],{type:'text/csv'})).catch(failure)
     }
     message.textContent=warnings.join(' · ')||'完成 · '+samples.length+' 点'
+    Rack.meterHeader('采样末值')
     pairs.forEach(([m],i)=>{
      const ys=samples.map(row=>row[4+i])
      const out=$('#channels').children[i]?.querySelector('output')
@@ -6232,27 +6296,37 @@ const Rack=(()=>{
   const ports=opts(labels),branches=opts(project.parts.filter(p=>p.type!=='note').map(p=>[p.id,p.id+' '+p.name]))
   modal('多通道电表 / 联合仿真',`<div id="rack" class="instrument" style="width:min(1120px,85vw);max-height:76vh;overflow:auto">
   <div id="faces"></div><div id="parallel23"></div><p>${project.breadboard?Benches.config(project).length:0} 块面包板　${devices.length} 个控制器　高阻差分采样 · 支路按器件方向计量</p>
-  <button id="addChannel">＋ 测量通道</button> <button id="addDrive" ${devices.length?'':'disabled'}>＋ GPIO 驱动</button> <button id="rackRun" class="primary">联合求解</button>
+  <div id="rackActions31"><button id="addChannel">＋ 测量通道</button> <button id="addDrive" ${devices.length?'':'disabled'}>＋ GPIO 驱动</button> <button id="rackRun" class="primary">直流求解</button></div>
   <h3>控制器　/　输出脚　/　参考脚　/　电平 V　/　串阻 Ω</h3><div id="drivers"></div>
   <h3>通道　/　功能　/　HI 或支路　/　LO　/　读数</h3><div id="channels"></div>
   <p id="rackNote" role="status"></p><small>下方手动 GPIO 属于静态试验，固件模式单独运行。各控制器需接参考地。OL 表示缺少模型、悬空或未确认共用直流参考。未建模器件按开路处理。设置仅在本次窗口有效。</small></div>`)
   const rack=$('#rack'),note=$('#rackNote')
-  const reset=()=>{$("#digital").textContent="HOLD";rack.querySelectorAll('output').forEach(o=>o.textContent='—');note.textContent=''}
+  const reset=()=>{meterHeader('待测');$("#digital").textContent="HOLD";rack.querySelectorAll('output').forEach(o=>o.textContent='—');note.textContent=''}
   function line(parent,html){
    const el=document.createElement('div')
    el.style.cssText='display:flex;align-items:center;gap:6px;margin:6px 0;min-width:650px'
    el.innerHTML=html+'<output style="flex:1;min-width:145px;font:14px monospace"></output><button title="移除该行">×</button>'
    el.querySelectorAll('select').forEach(s=>s.style.cssText='width:18%;max-width:190px')
+   el.querySelectorAll('select').forEach((s,i)=>s.setAttribute('aria-label',parent==='#channels'?['测量功能','HI 或支路','LO'][i]:['控制器','输出脚','参考脚'][i]))
    el.querySelector('button').onclick=()=>{el.remove();reset()}
    $(parent).append(el);reset();return el
   }
   let index=0
   $('#addChannel').onclick=()=>{
-   const el=line('#channels','CH'+(++index)+'<select><option>V</option><option>mV</option><option>mA</option><option>mW</option></select><select>'+ports+'</select><select>'+ports+'</select>')
+   const el=line('#channels','<b>CH'+(++index)+'</b><select><option>V</option><option>mV</option><option>mA</option><option>mW</option></select><select>'+ports+'</select><select>'+ports+'</select>')
    const [mode,a,b]=el.querySelectorAll('select')
    b.value=labels.find(([id])=>project.parts.some(p=>p.type==='ground'&&id===p.id+':0'))?.[0]||labels[1]?.[0]||''
    a.selectedIndex=(index-1)%Math.max(1,labels.length)
-   mode.onchange=()=>{const branch=mode.selectedIndex>=2;if(b.disabled!==branch)a.innerHTML=branch?branches:ports;b.disabled=branch}
+   mode.onchange=()=>{
+    const branch=mode.selectedIndex>=2
+    if(b.disabled!==branch){
+     const previous=a.value
+     a.innerHTML=branch?branches:ports
+     const target=branch?previous.split(':')[0]:previous+':0'
+     if([...a.options].some(o=>o.value===target))a.value=target
+    }
+    b.disabled=branch;reset()
+   }
   }
   $('#addDrive').onclick=()=>{
    const el=line('#drivers','<select>'+opts(devices.map(p=>[p.id,p.id+' '+p.name]))+'</select><select></select><select></select><input type="number" aria-label="输出电平 V" style="width:70px" value="3.3" step=".1"><input type="number" aria-label="串阻 Ω" style="width:70px" value="33">')
@@ -6265,6 +6339,7 @@ const Rack=(()=>{
    };m.onchange()
   }
   rack.oninput=reset
+  rack.onchange=e=>{if(e.target.closest('#channels'))reset()}
   $('#rackRun').onclick=()=>{
    reset()
    try{
@@ -6280,6 +6355,7 @@ const Rack=(()=>{
      const x=[r.diff(a.value,b.value),r.diff(a.value,b.value),branch?.current,branch?.power][m.selectedIndex]
      el.querySelector('output').textContent=Number.isFinite(x)?fmt(x*(m.selectedIndex?1000:1))+' '+m.value:'OL'
     }
+    meterHeader('直流')
     $('#digital').textContent=$('#channels output')?.textContent||'OL'
     note.textContent=(r.outputs.some(o=>o.conflict)?'存在输出争用，请检查驱动方向。':'')+'网络数 '+r.result.nets.length+'　未建模 '+r.result.unmodeled.length
    }catch(e){note.textContent=e.message}
@@ -6288,6 +6364,14 @@ const Rack=(()=>{
   Parallel.attach(devices,settings)
   $('#addChannel').click();$('#addChannel').click()
  }
+function meterHeader(state){
+ const row=$('#channels>div')
+ const [m,hi,lo]=row?[...row.querySelectorAll('select')]:[]
+ $('#meterMode31').textContent=row?row.querySelector('b').textContent+'  /  '+state+'  /  '+m.value:'未设置测量通道'
+ const name=s=>s?.selectedOptions[0]?.textContent||'—'
+ $('#meterPins31').textContent=!row?'请先添加通道':m.selectedIndex>=2?'支路  '+name(hi):'HI  '+name(hi)+'   /   LO  '+name(lo)
+ $('#meterKeys31').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(m?.value===b.value)))
+}
 function front(q,ports){
  const dc=q.parts.filter(p=>p.type==='battery'&&!p.generator&&!p.pulse).slice(0,3)
  const colors=['#ffd550','#59dbee','#f28dda','#82aaff']
@@ -6326,9 +6410,9 @@ function front(q,ports){
  @media(max-width:600px){#faces{padding:3px}#faces section{padding:12px 15px}#faces footer:before{display:none}#faces select,#faces input{max-width:22%}}
  </style>`+
  box('PS3　直流电源 · 临时设定','<div class="screen">'+(bodies||'未接入直流电源')+'</div>',dc.map((_,i)=>jack('#be393c',i+1+' +')+jack('#343638','−')).join(''))+
- box('DM　台式万用表','<div class="screen">CH1　AUTO　/　DC<strong id="digital">HOLD</strong></div><button id="readDC">RUN</button> <button id="plusDC">＋ 通道</button>',jack('#282f34','LO')+jack('#d14642','HI')+'　见下方各通道')+
- box('FG2　函数源 · 选择一路激励','<div class="screen">'+[0,1].map(i=>'<label style="color:'+colors[i]+'">G'+(i+1)+'<select><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option></select><input type="number" value="'+(i?2000:1000)+'">Hz<input type="number" step=".1" value="1">Vpp</label>').join('')+'</div><select id="whichG"><option>G1</option><option>G2</option></select> <button id="previewG">源预览</button>',jack('#848586','G1')+jack('#848586','G2'))+
- box('DS4　四通道示波器','<canvas width="900" height="236" id="trace22"></canvas><div id="probes22">'+colors.map((c,i)=>'<select aria-label="CH'+(i+1)+'" style="border-bottom:3px solid '+c+'">'+ports+'</select>').join('')+'</div>COM <select id="common22">'+ports+'</select> <button id="runScope">电路响应</button><div id="range22"></div>',colors.map((c,i)=>jack(c,i+1)).join(''))
+ box('DM　台式万用表','<div class="screen"><span id="meterMode31"></span><strong id="digital" aria-live="polite">HOLD</strong><div id="meterPins31"></div></div><div class="keys31"><div id="meterKeys31">'+['V','mV','mA','mW'].map(v=>'<button value="'+v+'" aria-pressed="false">'+v+'</button>').join('')+'</div><button id="readDC">直流读数</button> <button id="plusDC">＋ 通道</button></div>',jack('#282f34','LO')+jack('#d14642','HI / 支路'))+
+ box('FG2　函数源 · 选择一路激励','<div class="screen">'+[0,1].map(i=>'<label style="color:'+colors[i]+'">G'+(i+1)+'<select><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option></select><input type="number" value="'+(i?2000:1000)+'">Hz<input type="number" step=".1" value="1">Vpp</label>').join('')+'</div><div class="keys31"><select id="whichG"><option>G1</option><option>G2</option></select> <button id="previewG">源预览</button></div>',jack('#848586','G1')+jack('#848586','G2'))+
+ box('DS4　四通道示波器','<canvas width="900" height="236" id="trace22"></canvas><div id="probes22">'+colors.map((c,i)=>'<select aria-label="CH'+(i+1)+'" style="border-bottom:3px solid '+c+'">'+ports+'</select>').join('')+'</div><div class="keys31">COM <select id="common22">'+ports+'</select> <button id="runScope">电路响应</button><div id="range22"></div></div>',colors.map((c,i)=>jack(c,i+1)).join(''))
  const settings=()=>{
   const v=structuredClone(q)
   $('#faces').querySelectorAll('.supply').forEach((el,i)=>{
@@ -6345,6 +6429,15 @@ function front(q,ports){
    el.onclick=()=>fn(i)
    el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();fn(i)}}
   })
+ }
+ $('#meterKeys31').onclick=e=>{
+  const key=e.target.closest('button')
+  if(!key)return
+  if(!$('#channels>div'))$('#addChannel').click()
+  const mode=$('#channels select')
+  mode.value=key.value
+  mode.dispatchEvent(new Event('input',{bubbles:true}))
+  mode.dispatchEvent(new Event('change',{bubbles:true}))
  }
  function choose(s){
   if(!s||s.disabled)return
@@ -6401,7 +6494,7 @@ function front(q,ports){
  return settings
 }
 
- return {solve,open}
+ return {solve,open,meterHeader}
 })()
 
 </script>
