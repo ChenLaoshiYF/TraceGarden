@@ -11,7 +11,7 @@ import Foundation
     private let maxBytes = 16 * 1024 * 1024
     private let chunk = 48 * 1024
     private let inputs = Set("tgarden dxf svg step stp zip gtp gbp json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc pdf png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
-    private let outputs = Set("tgarden dxf svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
+    private let outputs = Set("tgarden dxf svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
     private var data = Data()
     private var cursor = 0
     private var length = 0
@@ -60,8 +60,20 @@ import Foundation
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard CommandLine.arguments.contains("--self-test") else { return }
+        let films = ["gbr","gtl","gbl","gko","gm1","gts","gbs","gto","gbo","drl"]
+        guard films.allSatisfy({ valid("lab.\($0)", inputs) && valid("lab.\($0)", outputs) }),
+              !valid("bad/part.gko", outputs), !valid("lab.exe", outputs) else {
+            print("CAM file type check failed")
+            NSApplication.shared.terminate(nil)
+            return
+        }
+        print("CAM picker validation 10/10")
         print("Navigation complete. Checking RC response and FZZ import.")
         let test = """
+        if (!await Engine.ready) throw Error('Rust kernel')
+        if (Math.abs(Lesson36.solve({load:2000}).volts-2.5)>1e-6) throw Error('loaded divider')
+        const testBoard = Profile36.make(project.board, Profile36.preset('slot',90,60))
+        if (Contours36.dxf(Fixture.drawing(testBoard)).rings.length!==2) throw Error('slot DXF')
         const q = Signals.example()
         const a = Engine.analyze(q)
         const freq = 1 / (.002 * Math.PI)
