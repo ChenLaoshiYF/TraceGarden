@@ -1,16 +1,18 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**0.36.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**0.37.1**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.36.1-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.36.1 通用 DMG](packages/TraceGarden-0.36.1-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.36.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.37.1-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.36.1 通用 DMG](packages/TraceGarden-0.36.1-macOS.dmg?raw=true)　·　[下载 Android APK](packages/TraceGarden-0.37.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+
+[面包板留孔、斜插引线与六板时序](docs/37.md) · 拖元件本体移动元件，拖插头换孔，拖线身调整形状。按 Shift 拖电阻或二极管的一只脚，另一只脚留在原孔。
 
 [双层布线优化工具与 MCP 读取示例](integrations/routing/README.md) · 扩展命令可读入 Windows 当前工程或本地 FZZ，按原网表复核，候选另存。安装包内默认布线算法保持原样。
 
-[异形板与铣槽、交互实验、24 项 Windows MCP 工具](docs/36.md) · [下载三个可编辑教学工程](packages/TraceGarden-0.36.1-Tutorials.zip?raw=true) · [分压器](examples/tutorial36/divider.tgarden) · [U 形电桥板](examples/tutorial36/bridge.tgarden) · [环形 LED 板](examples/tutorial36/led.tgarden)
+[异形板与铣槽、交互实验、24 项 Windows MCP 工具](docs/36.md) · [下载三个可编辑教学工程](packages/TraceGarden-0.37.1-Tutorials.zip?raw=true) · [分压器](examples/tutorial36/divider.tgarden) · [U 形电桥板](examples/tutorial36/bridge.tgarden) · [环形 LED 板](examples/tutorial36/led.tgarden)
 
 [矢量 PDF 导入、双板试排与端口扫描](docs/34.md) · [标称供电与原图复核](docs/33.md) · [六板六型号联调工程](examples/duplex32.tgarden) · [换孔、实时 MCP 与识图检查](docs/32.md)
 
-[工作台、混合仿真和 PDF 识别验证](docs/31.md) · [三架构 MCU 与 LED 联调工程](examples/led31.tgarden) · [OpenHarmony 0.36.1 未签名包](packages/TraceGarden-0.36.1-OpenHarmony-unsigned.hap?raw=true)
+[工作台、混合仿真和 PDF 识别验证](docs/31.md) · [三架构 MCU 与 LED 联调工程](examples/led31.tgarden) · [OpenHarmony 0.37.1 未签名包](packages/TraceGarden-0.37.1-OpenHarmony-unsigned.hap?raw=true)
 
 [跨页供电表、ADC 与直角布线](docs/30.md) · [电压转换器识图及 MCU/运放联合仿真](docs/29.md) · [隔离比较器与跨线复核](docs/28.md) · [DAC 模拟端与反馈复核](docs/27.md) · [跨页阻值预填和独立盲测](docs/26.md)
 

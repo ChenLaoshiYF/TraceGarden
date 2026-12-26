@@ -32,7 +32,7 @@ const Benches=(()=>{
   const list=q.breadboard?config(q):[],sig=q.breadboard?JSON.stringify(list):'off'
   if(cache?.sig===sig)return cache
   verify(list.length?list:[primary()])
-  const cells=new Map(),groups=new Map(),names=new Map(),frames=[]
+  const cells=new Map(),groups=new Map(),names=new Map(),frames=[],slots=[null]
   let art=''
   list.forEach((b,i)=>{
    const [,cols,rail]=sizes[b.kind],f=frame(b),id='B'+(i+1),y0=f.y
@@ -52,6 +52,8 @@ const Benches=(()=>{
     const name=id+'.'+row+col,group=id+'/'+bus
     const c={x:x+b.x,y:y+b.y,group,name,col,row,index:i}
     if(!groups.has(group))groups.set(group,[])
+    c.strip=groups.get(group)[0]?.strip||groups.size
+    c.slot=slots.length;slots.push(c)
     groups.get(group).push(c);cells.set(key(c),c);names.set(name,c)
     s+=' <use href="#socket" x="'+c.x+'" y="'+c.y+'" data-hole="'+name+'"/>'
    }
@@ -80,49 +82,64 @@ const Benches=(()=>{
    })
    art+=s
   })
-  return cache={cells,groups,names,art,frames,sig}
+  const xy=new Float64Array(cells.size*2)
+  for(const h of cells.values()){xy[2*h.slot-2]=h.x;xy[2*h.slot-1]=h.y}
+  return cache={cells,groups,names,art,frames,sig,slots,xy}
  }
  function contact(a,pt){return pt&&a.cells.get(key(pt))}
  function hits(q,positions=pinPositions(q,'bb')){
   const a=atlas(q),used=new Map(),issues=[],bus=new Map()
+  const landed=new Map()
+  if(!q.breadboard)return {a,bus,used,issues,landed}
+  const entries=[],input=[a.cells.size,0]
   for(const p of q.parts){
    if(accessory(p))continue
    for(let i=0;i<p.pins.length;i++){
     const id=p.id+':'+i,h=contact(a,positions[id])
     if(!h)continue
-    if(!bus.has(h.group))bus.set(h.group,[])
-    bus.get(h.group).push(id)
+    entries.push({p,id,h});landed.set(id,h)
+    input.push(h.slot,h.strip,Number(!!p.anchor14))
+   }
+  }
+  input[1]=entries.length
+  if(entries.length&&Engine.available){
+   const groups=Engine.contacts('pins',input)
+   for(let i=0;i<entries.length;i++){
+    const {p,id,h}=entries[i],key=entries[groups[2*i]-1].h.group
+    if(!bus.has(key))bus.set(key,[])
+    bus.get(key).push(id)
     if(p.anchor14)continue
-    if(used.has(h.name))issues.push({id:p.id,level:'error',message:h.name+' 共孔 · '+id+' 与 '+used.get(h.name)})
+    const prior=groups[2*i+1]
+    if(prior)issues.push({id:p.id,level:'error',message:h.name+' 共孔 · '+id+' 与 '+entries[prior-1].id})
     else used.set(h.name,id)
    }
-  }
-  return {a,bus,used,issues}
+  }else if(!Engine.available)issues.push({level:'error',id:'',message:'暂时无法计算面包板触点。'})
+  return {a,bus,used,issues,landed}
+ }
+ function model(p){
+  const nano=Controllers.isNano(p),led=p.type==='led'
+  const w=nano?136:p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):led?18:28
+  const h=nano?56:p.smallCap19||p.span17?6.999:p.adapter18?24.999:p.dip14?p.dip14*8-6.001:p.type==='custom'?24.999:13.999
+  return [Math.round((p.bb?.r||0)/90)+(p.flex37?LeadFit.angle(p)/90:0),-w,w,led?-52:-h,led?-.001:h]
+ }
+ function spatial(a,task,count,data){
+  const input=new Float64Array(2+a.xy.length+data.length)
+  input[0]=a.cells.size;input[1]=count
+  input.set(a.xy,2);input.set(data,2+a.xy.length)
+  return Engine.contacts(task,input)
  }
  function plan(q,ps=pinPositions(q,'bb')){
-  const {a,bus,used,issues}=hits(q,ps),ends=new Map(),pending=[]
-  const socketFor=id=>{
-   const h=contact(a,ps[id])
-   return h&&bus.get(h.group)?.includes(id)?h:null
-  }
-  const blocked=new Set()
-  if(q.breadboard)for(const p of q.parts){
-   if(accessory(p)||p.type==="junction")continue
-   const {x,y,r}=p.bb,rot=r%180!==0
-   const size=Controllers.isNano(p)?136:p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):p.type==='led'?18:28
-   const height=Controllers.isNano(p)?56:p.smallCap19?7:p.adapter18?25:p.span17?7:p.dip14?p.dip14*8-6:p.type==='custom'?25:p.type==='led'?55:14
-   const L=rot?height:size,H=rot?size:height
-   if(Controllers.isNano(p)){
-    for(const h of a.cells.values())if(Math.abs(h.x-x)<=L&&Math.abs(h.y-y)<=H)blocked.add(h.name)
-    continue
-   }
-   for(let u=-L;u<=L;u+=1){
-    if(u%8)continue
-    for(let v=-H;v<=H;v+=8){
-     const px=x+u,py=y+v,h=contact(a,{x:Math.round((px-8)/16)*16+8,y:Math.round((py-4)/16)*16+4})
-     if(!h)continue
-     const dx=h.x-x,dy=h.y-y,tx=rot?dy:dx,ty=(rot?-dx:dy)*((r+360)%360>=180?-1:1)
-     if(Math.abs(tx)<=size&&(p.type==='led'?ty<0&&ty>=-52:Math.abs(ty)<height))blocked.add(h.name)
+  const {a,bus,used,issues,landed}=hits(q,ps),ends=new Map(),requests=[]
+  const socketFor=id=>landed.get(id)||null
+  const blocked=new Set(),covers=new Map()
+  if(q.breadboard&&Engine.available){
+   const bodies=q.parts.filter(p=>!accessory(p)&&p.type!=='junction')
+   if(bodies.length){
+    const rows=bodies.flatMap(p=>[p.bb.x,p.bb.y,...model(p)])
+    const cover=spatial(a,'coverage',bodies.length,rows)
+    for(let i=0;i<cover.length;i++)if(cover[i]){
+     const name=a.slots[i+1].name
+     blocked.add(name);covers.set(name,bodies[cover[i]-1].id)
     }
    }
   }
@@ -154,39 +171,47 @@ const Benches=(()=>{
    }
    ends.set(w.id,pair)
    if(!q.breadboard)continue
+   const base=requests.length
    for(const end of ['a','b']){
     const h=socketFor(w[end]),name=w.seat14?.[end]
-    if(!name){if(h)pending.push({w,end,h,pair});continue}
-    const manual=a.names.get(name)
-    if(manual&&manual.group===h?.group&&!used.has(name)&&!blocked.has(name)){
-     used.set(name,w.id);pair[end]=manual
+    const other=end==='a'?'b':'a',bend=end==='a'?w.bb[0]:w.bb.at(-1)
+    requests.push({w,end,h,name,pair,target:bend||pair[other]||h,ref:bend?0:base+(end==='a'?2:1)})
+   }
+  }
+  // Reserve manual plugs before settling unassigned ends on a copper strip.
+  function choose(list){
+   const input=[a.cells.size,list.length]
+   for(const h of a.cells.values())input.push(h.x,h.y,h.strip,used.has(h.name)?1:blocked.has(h.name)?2:0)
+   for(const {h,name,target,ref} of list){
+    const manual=name?(a.names.get(name)?.slot||a.slots.length):0
+    input.push(h?.slot||0,manual,target?.x||0,target?.y||0,ref||0)
+   }
+   return Engine.contacts('plugs',input)
+  }
+  if(requests.length&&Engine.available){
+   const chosen=choose(requests)
+   for(const fixed of [true,false])requests.forEach(({w,end,h,name,pair},i)=>{
+    if(!!name!==fixed)return
+    const slot=chosen[i]
+    if(slot===0)return
+    if(slot>0){
+     pair[end]=a.slots[slot];used.set(pair[end].name,w.id)
+     return
+    }
+    pair[end]=null
+    if(!name){
+     issues.push({level:'error',id:w.id,message:w.id+' · '+h.name+' 同组无空孔。请移走元件或改用跨板转接。'})
     }else{
-     // Never rewrite an explicitly chosen physical contact. Keep the electrical
-     // edge available for repair even if an old file has a conflicting part.
-     const why=!manual?'已不存在':manual.group!==h?.group?'与引脚不在同一铜条':used.has(name)?'被 '+used.get(name)+' 占用':'被外壳遮挡'
-     pair[end]=null
+     const why=slot===-1?'已不存在':slot===-2?'与引脚不在同一铜条':slot===-3?'被 '+used.get(name)+' 占用':'被外壳遮挡'
      issues.push({level:'error',id:w.id,message:w.id+' 固定插孔 '+name+' '+why+'。请移动器件，或在跳线属性中解除固定。'})
     }
-   }
+   })
   }
   function free(h,target){
-   let best=null,score=Infinity
-   for(const v of a.groups.get(h.group)){
-    if(used.has(v.name)||blocked.has(v.name))continue
-    const d=Math.hypot(v.x-h.x,v.y-h.y)+.65*Math.hypot(v.x-target.x,v.y-target.y)
-    if(d<score){score=d;best=v}
-   }
-   return best
+   const slot=choose([{h,target}])[0]
+   return slot>0?a.slots[slot]:null
   }
-  for(const {w,end,h,pair} of pending){
-   const opposite=end==='a'?'b':'a',target=(end==='a'?w.bb[0]:w.bb.at(-1))||pair[opposite]||h
-   const seat=free(h,target)
-   if(!seat){
-    pair[end]=null
-    issues.push({level:'error',id:w.id,message:w.id+' · '+h.name+' 同组无空孔。请移走元件或改用跨板转接。'})
-   }else{used.set(seat.name,w.id);pair[end]=seat}
-  }
-  return {a,bus,used,issues,ends,free,socketFor,blocked}
+  return {a,bus,used,issues,ends,free,socketFor,blocked,covers}
  }
  function points(w,layout,ps){
   const pair=layout?.ends.get(w.id)
@@ -199,7 +224,8 @@ const Benches=(()=>{
    if(p.x===t.x)t.x=h.x
    else if(p.y===t.y)t.y=h.y
   }
-  align(ps[w.a],via[0],pair.a);align(ps[w.b],via.at(-1),pair.b)
+  if(!w.physical37||!pair.a.name)align(ps[w.a],via[0],pair.a)
+  if(!w.physical37||!pair.b.name)align(ps[w.b],via.at(-1),pair.b)
   if(!via.length&&pair.a.x!==pair.b.x&&pair.a.y!==pair.b.y&&pair.a.name&&pair.b.name){
    const x=(pair.a.x+pair.b.x)/2
    via.push({x,y:pair.a.y},{x,y:pair.b.y})
@@ -208,7 +234,7 @@ const Benches=(()=>{
  }
  // A DIP straddles the centre channel. Both rows must fit the same board.
  function mount(p,at,limit=Infinity){
-  const a=atlas(project),layout=plan(project),n=p.pins.length/2
+  const a=atlas(project),layout=drag?.seated37?.layout||plan(project),n=p.pins.length/2
   let best,score=limit
   if((p.bb?.r||0)%180)return null
   for(const b of config(project)){
@@ -235,15 +261,13 @@ const Benches=(()=>{
  function snap(p,at){
   if(!project.breadboard||!p||accessory(p))return null
   if(p.dip14)return mount(p,at,45)
-  const a=atlas(project),pin=localPins(p,'bb')[0]
-  if(!pin)return null
-  const r=(p.bb?.r||0)*Math.PI/180,ox=Math.round(pin.x*Math.cos(r)-pin.y*Math.sin(r)),oy=Math.round(pin.x*Math.sin(r)+pin.y*Math.cos(r))
-  let best,score=14
-  for(const h of a.cells.values()){
-   const dist=Math.hypot(h.x-at.x-ox,h.y-at.y-oy)
-   if(dist<score){score=dist;best={x:h.x-ox,y:h.y-oy}}
-  }
-  return best
+  const a=atlas(project),pattern=localPins(p,'bb')
+  if(!Engine.available||!pattern.length)return null
+  const r=(p.bb?.r||0)*Math.PI/180,c=Math.round(Math.cos(r)),s=Math.round(Math.sin(r))
+  const points=pattern.flatMap(pt=>[at.x+c*pt.x-s*pt.y,at.y+s*pt.x+c*pt.y])
+  const [dx,dy,seats]=spatial(a,'snap',pattern.length,points)
+  if(seats)return {x:Math.round((at.x+dx)*2)/2,y:Math.round((at.y+dy)*2)/2}
+  return null
  }
  function guard(old,q){
   if(!q.breadboard||!old.breadboard)return
@@ -257,6 +281,6 @@ const Benches=(()=>{
    return [w.id,w.a,show(pair.a),w.b,show(pair.b)]
   })]
  }
- return {atlas,contact,hits,plan,verify,config,sizes,frame,points,mount,snap,guard,ledger,accessory}
+ return {atlas,contact,hits,plan,verify,config,sizes,frame,points,mount,snap,guard,ledger,accessory,model,spatial}
 })()
 let plugs14=null

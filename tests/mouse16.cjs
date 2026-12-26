@@ -28,8 +28,14 @@ const samples={
   await right('[data-part="R1"]')
   assert.equal(await p.evaluate(()=>selected),'R1')
   if(process.env.MENU16&&view==='bb')await p.screenshot({path:process.env.MENU16})
+  const seats=()=>project.wires.map(w=>[w.id,...['a','b'].map(k=>Benches.plan(project).ends.get(w.id)?.[k]?.name||null)])
+  const before=view==='bb'?await p.evaluate(seats):null
   await cmd('trash')
-  assert.deepEqual(await p.evaluate(()=>[project.parts.length,project.wires.length]),[5,5])
+  assert.equal(await p.evaluate(()=>project.parts.some(p=>p.id==='R1')||project.wires.some(w=>w.a.startsWith('R1:')||w.b.startsWith('R1:'))),false)
+  if(view==='bb'){
+   assert.deepEqual(await p.evaluate(()=>[project.parts.filter(p=>!p.anchor14).length,project.parts.filter(p=>p.temporary37&&p.anchor14).length,project.wires.length]),[5,2,7])
+   assert.deepEqual(await p.evaluate(seats),before)
+  }else assert.deepEqual(await p.evaluate(()=>[project.parts.length,project.wires.length]),[5,5])
   await p.keyboard.press('Control+z')
   assert.deepEqual(await p.evaluate(()=>[project.parts.length,project.wires.length]),[6,7])
   await right('[data-pin="R1:0"]');await cmd('copy')

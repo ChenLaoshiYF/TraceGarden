@@ -5,27 +5,7 @@ const Signals=(()=>{
  const fail=m=>{throw Error(m)}
  const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
  const fmt=x=>Number(x.toPrecision(6))
- function solve(a){
-  const n=a.length
-  for(let k=0;k<n;k++){
-   let j=k
-   for(let i=k+1;i<n;i++)if(Math.abs(a[i][k])>Math.abs(a[j][k]))j=i
-   if(!(Math.abs(a[j][k])>1e-20))fail('电路浮空或矩阵奇异，请检查回路。')
-   ;[a[k],a[j]]=[a[j],a[k]]
-   for(let i=k+1;i<n;i++){
-    const f=a[i][k]/a[k][k]
-    if(f)for(let l=k+1;l<=n;l++)a[i][l]-=f*a[k][l]
-   }
-  }
-  const x=new Float64Array(n)
-  for(let i=n-1;i>=0;i--){
-   let t=a[i][n]
-   for(let j=i+1;j<n;j++)t-=a[i][j]*x[j]
-   x[i]=t/a[i][i]
-   if(!Number.isFinite(x[i]))fail('数值溢出，请检查量级。')
-  }
-  return x
- }
+ function solve(a){return Engine.linear(a)}
 
  function astable(q){
   const a=Engine.analyze(q)

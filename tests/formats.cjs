@@ -5,9 +5,10 @@ async function run(){
  const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||(process.platform==='win32'?'msedge':undefined),headless:true});
  try{
   const page=await b.newPage();
+  await require('./release-kernel.cjs')(page)
   await page.route('**/*',r=>r.abort());
   await page.evaluate(()=>window.PARTS=[]);
-  for(const file of ['meter','art','model','controllers','benches','layout','spiceblocks','formats','fab'])await page.addScriptTag({path:path.join(scripts,file+'.js')});
+  for(const file of ['meter','art','model','leadfit','controllers','benches','layout','spiceblocks','formats','fab'])await page.addScriptTag({path:path.join(scripts,file+'.js')});
   const result=await page.evaluate(async()=>{
    let assertions=0;
    const check=(b,t)=>{if(!b)throw Error(t);assertions++};

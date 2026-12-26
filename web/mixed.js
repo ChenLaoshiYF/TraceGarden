@@ -125,8 +125,9 @@ const Mixed=(()=>{
   return {cpu,ports}
  }
  // Common-reference modified nodal analysis for MCU and single-pole op-amp circuits.
- function analog(q,hz){
+ function analog(q,hz,substeps=1){
   if(!Number.isFinite(hz)||hz<=0)throw Error('采样频率无效')
+  if(!Number.isInteger(substeps)||substeps<1||substeps>64)throw Error('模拟子步应为 1–64 的整数')
   const graph=conductive(q),topology=Engine.analyze(graph),net=k=>topology.pinNet[k]
   const controller=graph.parts.find(Controllers.test)
   const pin=controller?.pins.findIndex(s=>/^(GND|VSS)$/.test(s))
@@ -147,11 +148,9 @@ const Mixed=(()=>{
     branches.push({p,n:ns,last:0})
    }else throw Error(p.id+' 暂无联合模拟模型')
   }
-  // Continuous two-slope I/V curve. 1 ohm forward incremental resistance,
-  // 10 pS reverse leakage. No avalanche, capacitance or thermal model.
-  const junctions=branches.filter(b=>['diode','led'].includes(b.p.type))
-  const leakage=1e-11
-  const dt=1/hz
+  const kind={resistor:0,capacitor:1,inductor:2,current:3,diode:4,led:4}
+  const dt=1/(hz*substeps)
+  const fixed=branches.concat(sources).flatMap(b=>[...b.n,...(b.control||[]),...(b.rails||[])])
   function sourceVoltage(p,time){
    if(p.generator)return Signals.excitation(p.generator,time)
    const shape=p.pulse
@@ -166,90 +165,34 @@ const Mixed=(()=>{
   }
   let tick=0
   function step(drivers){
-   const active=new Set(branches.concat(sources).flatMap(b=>[...b.n,...(b.control||[]),...(b.rails||[])]))
+   const active=new Set(fixed)
    for(const d of drivers){active.add(net(d.id+':'+d.pin));active.add(net(d.id+':'+d.ref))}
    active.delete(ref)
    const nodes=[...active],n=nodes.length,m=n+sources.length
-   if(m>96)throw Error('联合模拟矩阵超过 96 个未知量')
+   if(m>192)throw Error('联合模拟矩阵超过 192 个未知量')
    const index=new Map(nodes.map((k,i)=>[k,i]))
-   const idx=k=>k===ref?-1:index.get(k)
-   const modes=new Map(),on=new Set(junctions.filter(b=>b.on))
-   const limit=Math.max(18,2*junctions.length+8)
-   let solution,at
-   for(let iteration=0;iteration<limit;iteration++){
-    const a=Array.from({length:m},()=>new Float64Array(m+1))
-    const stamp=(i,j,x)=>{if(i>=0&&j>=0)a[i][j]+=x}
-    const rhs=(i,x)=>{if(i>=0)a[i][m]+=x}
-    function conduct(pair,g,h=0){
-     const [i,j]=pair.map(idx)
-     stamp(i,i,g);stamp(j,j,g);stamp(i,j,-g);stamp(j,i,-g)
-     rhs(i,-h);rhs(j,h)
-    }
-    for(const b of branches){
-     const {p,n,last}=b
-     if(p.type==='resistor')conduct(n,1/p.value)
-     else if(p.type==='capacitor')conduct(n,p.value/dt,-p.value/dt*last)
-     else if(p.type==='inductor')conduct(n,dt/p.value,last)
-     else if(p.type==='current')conduct(n,0,p.value)
-     else if(on.has(b))conduct(n,1,(leakage-1)*p.value)
-     else conduct(n,leakage)
-    }
-    for(const d of drivers){
-     const pair=[net(d.id+':'+d.pin),net(d.id+':'+d.ref)]
-     conduct(pair,1/d.ohms,-d.volts/d.ohms)
-    }
-    for(const [k,b] of sources.entries()){
-     const [i,j]=b.n.map(idx),r=n+k
-     stamp(i,r,1);stamp(j,r,-1)
-     stamp(r,i,1);stamp(r,j,-1)
-     if(!b.p.opamp){rhs(r,sourceVoltage(b.p,tick*dt));continue}
-     const mode=modes.get(k)
-     if(mode!==undefined){
-      stamp(r,idx(b.rails[mode]),-1)
-      continue
-     }
-     const op=b.p.opamp,mem=op.gain/(2*Math.PI*op.gbw*dt)
-     stamp(r,i,mem);stamp(r,j,-mem)
-     stamp(r,idx(b.control[0]),-op.gain);stamp(r,idx(b.control[1]),op.gain)
-     rhs(r,mem*b.last)
-    }
-    solution=Signals.solve(a)
-    at=k=>k===ref?0:index.has(k)?solution[index.get(k)]:null
-    let changed=false
-    for(const b of junctions){
-     const delta=at(b.n[0])-at(b.n[1])-b.p.value
-     if(delta>1e-12&&!on.has(b)){on.add(b);changed=true}
-     if(delta< -1e-12&&on.has(b)){on.delete(b);changed=true}
-    }
-    for(const [k,b] of sources.entries()){
-     if(!b.p.opamp)continue
-     const lo=at(b.rails[0]),hi=at(b.rails[1])
-     if(!(hi>lo))throw Error(b.p.id+' 请核对运放供电')
-     const op=b.p.opamp,mem=op.gain/(2*Math.PI*op.gbw*dt)
-     const demand=(op.gain*(at(b.control[0])-at(b.control[1]))+mem*b.last)/(1+mem)
-     const mode=demand<lo-1e-8?0:demand>hi+1e-8?1:undefined
-     if(mode!==modes.get(k)){modes.set(k,mode);changed=true}
-    }
-    if(!changed)break
-    if(iteration===limit-1)throw Error('二极管或运放限幅迭代未收敛，请检查反馈或缩短步长')
+   const idx=k=>k===ref?0:index.get(k)+1
+   const input=[n,branches.length,sources.length,drivers.length,dt,substeps]
+   for(const b of branches)input.push(kind[b.p.type],...b.n.map(idx),b.p.value,b.last)
+   for(const b of sources){
+    const op=b.p.opamp
+    input.push(+!!op,...b.n.map(idx))
+    if(op)input.push(...b.control.map(idx),...b.rails.map(idx),op.gain,op.gbw,b.last)
+    else for(let s=0;s<substeps;s++)input.push(sourceVoltage(b.p,(tick*substeps+s)*dt))
    }
+   for(const d of drivers)input.push(idx(net(d.id+':'+d.pin)),idx(net(d.id+':'+d.ref)),d.volts,d.ohms)
+   const solution=Engine.mixed(input,sources)
+   const at=k=>k===ref?0:index.has(k)?solution[index.get(k)]:null
    const diff=(a,b)=>{
     const x=at(net(a)),y=at(net(b))
     return x===null||y===null?null:x-y
    }
    const readings={}
+   let cursor=m
    for(const b of branches){
-    const v=at(b.n[0])-at(b.n[1]),p=b.p
-    let current
-    if(p.type==='resistor')current=v/p.value
-    else if(p.type==='current')current=p.value
-    else if(p.type==='diode'||p.type==='led'){
-     b.on=on.has(b)
-     current=b.on?v-p.value+leakage*p.value:leakage*v
-    }
-    else if(p.type==='capacitor'){current=p.value/dt*(v-b.last);b.last=v}
-    else{current=b.last+dt/p.value*v;b.last=current}
-    readings[p.id]={current,voltage:v,power:v*current}
+    const voltage=at(b.n[0])-at(b.n[1]),current=solution[cursor++]
+    b.last=solution[cursor++]
+    readings[b.p.id]={current,voltage,power:voltage*current}
    }
    for(const [k,b] of sources.entries()){
     const v=at(b.n[0])-at(b.n[1]),current=solution[n+k]

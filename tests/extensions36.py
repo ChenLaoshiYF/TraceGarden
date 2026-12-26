@@ -23,7 +23,7 @@ for key in ['inputs','outputs']:
     else:
         assert len(set(map(frozenset,t.values())))==1
         assert all({'svg','dxf','tgarden','zip','kicad_pcb'}<=x for x in t.values())
-with zipfile.ZipFile(root/'packages/TraceGarden-0.36.1-Tutorials.zip') as z:
+with zipfile.ZipFile(root/'packages/TraceGarden-0.37.1-Tutorials.zip') as z:
     assert z.testzip() is None and len(z.namelist())==4
     for file in (root/'examples/tutorial36').glob('*.tgarden'):
         assert z.read(file.name)==file.read_bytes()

@@ -5,10 +5,14 @@
 #scope32{position:absolute;z-index:6;bottom:0;left:0;right:0;height:clamp(160px,25vh,254px);background:#101a23;border-top:1px solid #415260;display:flex;flex-direction:column;color:#d4e0ed}
 #scope32 header{display:flex;align-items:center;gap:12px;padding:4px 9px;border-bottom:1px solid #304351;background:#1c2b38;font-size:12px}
 #scope32 strong{min-width:76px;color:#92e8d1}
-#scope32 span{flex:1;white-space:pre;font:12px Consolas,monospace}
+#scope32 span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1;white-space:pre;font:12px Consolas,monospace}
 #scope32 canvas{width:100%;min-height:0;flex:1;cursor:crosshair;touch-action:none}
-#scope32 button{height:25px;padding:1px 9px;font-size:12px;background:#263946;border:1px solid #42586a;color:#eff8ff;border-radius:3px}
+#scope32 header button{height:26px;flex:0 0 auto;white-space:nowrap;padding:1px 9px;font-size:12px;background:#263946;border:1px solid #42586a;color:#eff8ff;border-radius:3px}
 #scope32 button:hover{background:#356155}
+#scope32 select{width:auto;flex:0 0 auto;box-sizing:border-box;padding:1px 4px;height:26px;min-height:26px;line-height:22px;min-width:76px;background:#152431;color:#e1f3ff;border:1px solid #526a7c;border-radius:3px;font:12px 'Microsoft YaHei UI',sans-serif}
+#scope32 select:focus-visible{outline:2px solid #80e9d3}
+@media(max-width:480px){#scope32 header{padding-inline:5px}#scope32 strong{min-width:auto}#scope32 button{padding-inline:5px}#scope32 #warn32{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:355px){#scope32 strong{display:none}#scope32 #hide32{margin-left:auto}}
 #scope32 #warn32{color:#ffce86}
 #scope32 #hide32{font-size:17px}
 #stage:has(#scope32) #lower{bottom:calc(var(--traceHeight,0px) + 7px)}
@@ -16,3 +20,10 @@
 @media(max-width:640px){#scope32{height:clamp(214px,31vh,290px)}#scope32 span{display:none}#scope32 header{gap:5px}#scope32 strong{margin-right:auto}}
 
 #tool11 select.figure33{background:#17212b;color:#e4edf5;border:1px solid #536476;border-radius:3px;padding:4px 6px}#rows18 .fitrow17 label:first-of-type+label input{min-width:74px}
+
+#stage[data-lead37] #canvas,#stage[data-lead37] #canvas *{cursor:crosshair}
+#leadInfo37{position:absolute;left:18px;top:46px;max-width:calc(100% - 36px);z-index:12;pointer-events:none;background:#102636;color:#e6fff9;border:1px solid #4cbaa7;box-shadow:0 2px 7px #0005;padding:6px 10px;font:12px/1.5 'Microsoft YaHei UI',sans-serif;font-variant-numeric:tabular-nums}
+#leadInfo37.bad{color:#fff4ea;border-color:#fc815d}
+#details .leadBtns37{display:flex;gap:6px;margin:7px 0}
+#details .leadBtns37 button{flex:1;min-height:32px;font-size:12px;padding:3px 4px}
+@media(pointer:coarse){#details .leadBtns37 button{min-height:44px}}

@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),net=require('node:net')
 const pipe='\\\\.\\pipe\\',str={type:'string'},num={type:'number'},pid={type:'integer',minimum:1},rev={...str,description:'Revision returned by tg_state. Required for edits.'}
 const point={...str,description:'part ID:zero-based pin index, e.g. R1:0'}
-const fields={op:{enum:['set','move','wire','remove','add','rename']},id:str,a:point,b:point,kind:str,value:num,x:num,y:num,view:{enum:['bb','sch','pcb']},name:str}
+const fields={op:{enum:['set','move','moveLead','wire','remove','add','rename']},id:str,pin:{type:'integer',minimum:0,maximum:1},hole:str,a:point,b:point,kind:str,value:num,x:num,y:num,view:{enum:['bb','sch','pcb']},name:str}
 const list=(items,maxItems=64)=>({type:'array',items,maxItems,minItems:1})
 const defs=[]
 function tool(name,description,props={},required=[],write=false){
@@ -17,12 +17,12 @@ tool('project','读取当前可编辑工程 JSON，包括所有引脚、坐标�
 tool('open','打开本地绝对路径 .tgarden 工程，保留撤销历史',{rev,file:str},['rev','file'],true)
 tool('import','预检 KiCad、EAGLE、EasyEDA、Fritzing、SPICE、Gerber、Multisim 工程或 DXF、SVG 板框。默认不修改。写入工程再传 apply=true、预检的 sha256 与当前 rev。板框请用 tg_board 应用 rings。',{file:str,rev,sha256:str,apply:{type:'boolean'}},['file'],true)
 tool('example','打开内置六板六型号 MCU 实验，保留撤销历史',{rev},['rev'],true)
-tool('edit','一次提交 1–64 项编辑。set 改值、move 移动、add 添加、wire 接线、remove 删除、rename 改名。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
+tool('edit','一次提交 1–64 项编辑。set 改值、move 移动元件、moveLead 仅移动电阻或二极管一脚（pin 0/1，hole 如 B1.C10），add 添加、wire 接线、remove 删除、rename 改名。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
 tool('history','撤销或重做一次操作',{rev,action:{enum:['undo','redo']}},['rev','action'],true)
 tool('view','切换视图并适应画布，或打开仪表、关闭仪表、显示多板实时采样面板',{view:{enum:['bb','sch','pcb','code','rack','close','scope']}},['view'],true)
 tool('inspect','检查实际插孔占用、未建模设备、引脚网络及电气问题')
 tool('dc','计算当前工程直流工作点。默认按工程设置使用外接 Uno 标称电源轨，usb=false 仅原图显式电源，true 单独 USB 试算，outputs 可指定数字口状态，如 {"Arduino1:D13":1}。sketch=true 从代码页试算一轮教学程序，不能与 usb 或 outputs 同用。',{regulator:{type:'boolean',description:'5 V 稳压器，使用外接电源和测试电阻，仅限单独试算'},sweep:{type:'boolean',description:'扫描独立 GPIO、压电器件及显示器端点，不与 sketch、usb、outputs 同用'},sketch:{type:'boolean'},usb:{type:'boolean'},outputs:{type:'object',additionalProperties:{enum:[0,1]}}})
-tool('run','同步运行 MCU 和模拟电路，返回各通道采样及统计。省略设置使用工程内的实验配置',{devices:list({type:'object',properties:{id:str,mode:{enum:['clock','relay']}},required:['id','mode']},16),probes:list(point,12),reference:point,ticks:{type:'integer',minimum:8,maximum:4096},hz:num})
+tool('run','同步运行 MCU 和模拟电路，返回各通道采样及统计。省略设置使用工程内的实验配置',{devices:list({type:'object',properties:{id:str,mode:{enum:['clock','relay']}},required:['id','mode']},16),probes:list(point,12),reference:point,ticks:{type:'integer',minimum:8,maximum:4096},hz:num,substeps:{type:'integer',minimum:1,maximum:64,description:'每个 MCU 周期的模拟子步数。兼容的储能电路默认 16，时钟保持不变。'}})
 const outlineFields={
  kind:{enum:['rect','round','ellipse','ring','hex','l','u','slot']},width:num,height:num,radius:num,
  rings:{type:'array',minItems:1,maxItems:33,description:'一圈外框，其余为内铣槽，顶点 [x,y] 按毫米，左上为原点，向下为正。最多 2048 个点。',items:{type:'array',minItems:3,maxItems:2048,items:{type:'array',items:num,minItems:2,maxItems:2}}}
@@ -112,7 +112,7 @@ async function answer(line){
  try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
  if(!msg||!Object.hasOwn(msg,'id'))return
  const reply={jsonrpc:'2.0',id:msg.id}
- if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.36.1'}}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.37.1'}}
  else if(msg.method==='ping')reply.result={}
  else if(msg.method==='tools/list')reply.result={tools:defs}
  else if(msg.method==='tools/call'){

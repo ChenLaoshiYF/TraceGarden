@@ -133,7 +133,35 @@
       check(Assembly.unpack(project,Assembly.scan(tag)).p.id==="R1","R1 label")
       await Assembly.save("R1-label",tag)
       const voice=await traceFiles.speak(Assembly.instruction(project.parts.find(p=>p.id==="R1"),0))
-      window.tgReport={speechBytes:voice.bytes,cast:"loopback",label:"R1",matches,stripCuts:strips.cuts.length,matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
+      // Mechanical contacts and mixed-signal calculations in this exact
+      // installed WebView. No edits are made to the user's draft.
+      const mechanics37=await (async()=>{
+        const q=blank("Axial contact check")
+        q.parts=[{...template('resistor'),id:'R1',value:1000,bb:pos(296,180),sch:pos(296,180),pcb:pos(296,180)},
+          {...template('battery'),id:'V1',value:5,bb:pos(80,234),sch:pos(80,234),pcb:pos(140,234)}]
+        q.wires=[0,1].map(i=>({id:'W'+i,a:'R1:'+i,b:'V1:'+i,bb:[],sch:[],pcb:[],unrouted:true,layer:0,color:'#297ca8'}))
+        const current=x=>Engine.analyze(conductive(validate(x))).readings.R1?.current||0
+        const seats=x=>Benches.ledger(x).slice(1).map(r=>r[2]).join(',')
+        const old=seats(q)
+        check(Math.abs(current(q)-.005)<1e-9,'DC baseline')
+        const held=structuredClone(q)
+        held.parts[0].bb=pos(456,180)
+        Physical37.reconcile(q,held)
+        check(!current(held)&&seats(held)===old&&held.wires.length===2,'wire pull')
+        const skew=structuredClone(q)
+        Leads37.form(skew,'R1',1,'B1.H13')
+        Physical37.reconcile(q,skew)
+        check(!current(skew)&&seats(skew)===old,'lead movement')
+        const back=JSON.parse(JSON.stringify(skew))
+        Leads37.form(back,'R1',1,'B1.C12')
+        Physical37.reconcile(skew,back)
+        check(Math.abs(current(back)-.005)<1e-9&&back.parts.length===2&&seats(back)===old,'reseat')
+        const sample=await Lab32.sample(validate(structuredClone(DUPLEX32)))
+        check(sample.solver==='rust-mna'&&sample.substeps===16&&!sample.warnings.length&&sample.channels.length===10&&
+          sample.channels.every(c=>c.valid===512&&c.max>c.min),'MNA channels')
+        return {sockets:old,readings:[current(q),current(held),current(skew),current(back)],channels:sample.channels.length,steps:sample.substeps}
+      })()
+      window.tgReport={mechanics37,speechBytes:voice.bytes,cast:"loopback",label:"R1",matches,stripCuts:strips.cuts.length,matchMm:match.actual,viaOptions:options.filter(o=>o.out).length,copies:copies.created,directions:candidates.directions.length,stockOhms:offers[0].value,scope,faultCode:minimal.issue.code,ciLower:low,ohmsMeasured:ohms,oscillatorHz:hz,heldVolts:held,source:EXAMPLES[example][0],before,after,ohms:470,pins,board:project.board,wires:computed.wires,issues};
       window.tgSmokeResult="PASS";
     } catch (e) {window.tgSmokeResult=String(e);}
   })();

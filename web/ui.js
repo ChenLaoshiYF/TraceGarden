@@ -48,7 +48,7 @@ function choose(id){
  if(innerWidth>1050)document.body.classList.remove('collapsed');
  refresh()
 }
-function cancelWire(){Wiring.reset();routeStart='';corners=[];focusNet=''}
+function cancelWire(){Leads37.cancel();Wiring.reset();routeStart='';corners=[];focusNet=''}
 function newID(prefix){
  let i=1;
  while(project.parts.some(p=>p.id===prefix+i)||project.wires.some(w=>w.id===prefix+i))i++;
@@ -83,21 +83,19 @@ function addPart(d,target){
   p[v]={...snapPt,r:0}
  }
  document.body.classList.remove('parts');
- commit(()=>{project.parts.push(p);if(project.breadboard)Benches.guard(JSON.parse(historyPast.at(-1)),project);selected=id;tool='select';cancelWire()})
+ commit(()=>{project.parts.push(p);if(project.breadboard)Physical37.reconcile(JSON.parse(historyPast.at(-1)),project);selected=id;tool='select';cancelWire()})
 }
 function removeSelected(){
  if(!selected)return;
  if(project.wires.some(w=>w.routeLock&&(w.id===selected||[w.a,w.b].some(k=>k.startsWith(selected+':')))))throw Error('请先解除走线锁定。')
  if(wire()?.pair10||Traces.fixed(selected))throw Error('请先解除差分锁定。')
  commit(()=>{
-  project.parts=project.parts.filter(p=>p.id!==selected);
-  project.wires=project.wires.filter(w=>w.id!==selected&&![w.a,w.b].some(k=>k.startsWith(selected+':')));
-  project.parts=project.parts.filter(p=>!p.anchor14||project.wires.some(w=>w.a===p.id+':0'||w.b===p.id+':0'))
+  Physical37.remove(project,selected,view==='bb')
   selected='';cancelWire()
  })
 }
 function turn(){
- const p=component();if(p&&view!=='code')commit(()=>{p[view].r=(p[view].r+90)%360;if(view==='bb')Benches.guard(JSON.parse(historyPast.at(-1)),project)})
+ const p=component();if(p&&view!=='code')commit(()=>{p[view].r=(p[view].r+90)%360;if(view==='bb')Physical37.reconcile(JSON.parse(historyPast.at(-1)),project)})
 }
 function libKey(p){return p.moduleId||p.type+'|'+p.name+'|'+p.value}
 function library(){
@@ -146,9 +144,12 @@ function details(){
   }
   if(v==='bb'&&LeadFit.packages[p.type]&&p.pins.length===2){
    const [body,limit]=LeadFit.packages[p.type],span=p.span17||6
-   html+=field('跨距 · 格','span17',span,'type="number" min="1" max="19" step="1"')+
+   html+=field('跨距 · 格','span17',Number(span.toFixed(3)),'type="number" min="1" max="19" step="1"')+
     field('单侧引线 mm','lead17',p.lead17??limit,'type="number" min="1" max="'+limit+'" step="0.1"')+
-    '<small>固定首脚，移动末脚 · '+(span*2.54).toFixed(2)+' mm · '+(span<=2?'立装':'平放')+'<br>参考 '+(p.type==='resistor'?'MRS25':'1N4148 DO-35')+'，本体 '+body+' mm。改孔会改变连接。</small>'
+    '<small>针距 '+(span*2.54).toFixed(2)+' mm · '+(span<=3&&p.type==='resistor'?'立装':'平放')+' · '+(p.type==='resistor'?'MRS25':'1N4148 DO-35')+'<br>本体 '+body+' mm，弯折和插入按每侧 7 mm 预留。输入整数跨距可拉直。</small>'
+   if(project.breadboard&&Leads37.able(p)){
+    html+='<div class="leadBtns37"><button data-do="leadA37">移动第 1 脚</button><button data-do="leadB37">移动第 2 脚</button></div><small>选一脚再点目标孔，或按住 Shift 拖脚。另一脚和线头不动。</small>'
+   }
   }
   html+=Catalog.enter(p)
   if(p.pins.length&&!p.generator&&!p.scope&&p.type!=='junction')html+='<button data-do="substitute" class="wide">选型替代 · 库存与实测</button>'
@@ -191,9 +192,9 @@ function details(){
    html+=row('实际插孔','<b>'+[a.a,a.b].map(h=>h?h.name||'外接':'未落孔').join(' → ')+'</b>')
    for(const k of ['a','b']){
     const fixed=w.seat14?.[k],name=fixed||a[k]?.name
-    if(name)html+=row('固定 '+name,`<input aria-label="固定 ${esc(name)}" type="checkbox" data-field="seat15${k}" ${fixed?'checked':''}>`)
+    if(name)html+=row('固定 '+name,`<input aria-label="固定 ${esc(name)}" type="checkbox" data-field="seat15${k}" ${fixed||!w.autoSeat37?.[k]?'checked':''}>`)
    }
-   html+='<button data-do="benches" class="wide">插孔清单 / 拼装</button>'
+   html+='<p class="muted">拖动插头换孔。移动元件时，插头留在原孔。手动解除固定仅允许同一铜条内让位。</p><button data-do="benches" class="wide">插孔清单 / 拼装</button>'
   }
   if(w[v].length)html+='<div class="block"><h3>折点坐标 · '+(v==='pcb'?'mm':'绘图单位')+'</h3>'+w[v].map((pt,i)=>{
    const x=v==='pcb'?(pt.x-project.board.x)*.254:pt.x,y=v==='pcb'?(project.board.y+project.board.h-pt.y)*.254:pt.y
@@ -292,11 +293,17 @@ function changeField(key,input){
    p.type=text;p.value=next.value;running=false
   }
   if((key==='span17'||key==='lead17')&&p&&LeadFit.packages[p.type]){
-   const old=p.span17||6
+   const old=p.span17||6,first=pinPositions({parts:[p]},'bb')[p.id+':0']
    p.span17=old;p[key]=Number(text)
-   if(!LeadFit.valid(p))throw Error('超出引线长度或本体限制。电阻可立装 1–2 格或平放至少 4 格，二极管至少 3 格。')
-   const d=(p.span17-old)*8,angle=p.bb.r*Math.PI/180
-   p.bb.x+=Math.round(Math.cos(angle)*d);p.bb.y+=Math.round(Math.sin(angle)*d)
+   if(key==='span17'){
+    const turns=Math.round((p.bb.r+LeadFit.angle(p))/90)
+    p.bb.r=(turns%4+4)%4*90;delete p.flex37
+    const angle=p.bb.r*Math.PI/180
+    p.bb.x=first.x+Math.round(Math.cos(angle)*p.span17*8)
+    p.bb.y=first.y+Math.round(Math.sin(angle)*p.span17*8)
+   }
+   if(!LeadFit.valid(p))throw Error('超出引线长度或本体限制。电阻可立装 1–3 格或平放至少 4 格，二极管至少 3 格。')
+   Physical37.reconcile(JSON.parse(historyPast.at(-1)),project)
    const plan=Benches.plan(project)
    if(plan.issues.length)throw Error(plan.issues[0].message)
   }
@@ -305,6 +312,7 @@ function changeField(key,input){
    const y=Number(key.slice(4))
    project.railCuts=rails9.filter(n=>n===y?input.checked:project.railCuts?.includes(n))
   }
+  if(key.startsWith('rail'))Physical37.reconcile(JSON.parse(historyPast.at(-1)),project)
   if(key==='width'||key==='height'){
    const n=Number(text);
    if(!(n>=5&&n<=2000))throw Error('板长宽范围 5–2000 mm。');
@@ -332,16 +340,20 @@ function changeField(key,input){
     if(!text||!Number.isFinite(n))throw Error('坐标须为有效数字。')
     const b=project.board
     p[activeView()][key]=activeView()!=='pcb'?n:key==='x'?b.x+n/.254:b.y+b.h-n/.254
-    if(view==='bb')Benches.guard(JSON.parse(historyPast.at(-1)),project)
+    if(view==='bb')Physical37.reconcile(JSON.parse(historyPast.at(-1)),project)
   }
   if((key==='seat15a'||key==='seat15b')&&w){
    const k=key.at(-1),seat=Benches.plan(project).ends.get(w.id)[k]
    if(input.checked){
     if(!seat?.name)throw Error('请先连接到可用插孔。')
     w.seat14={...w.seat14,[k]:seat.name}
-   }else if(w.seat14){
-    delete w.seat14[k]
-    if(!Object.keys(w.seat14).length)delete w.seat14
+    if(w.autoSeat37)delete w.autoSeat37[k]
+   }else{
+    w.autoSeat37={...w.autoSeat37,[k]:true}
+    if(w.seat14){
+     delete w.seat14[k]
+     if(!Object.keys(w.seat14).length)delete w.seat14
+    }
    }
    Benches.guard(JSON.parse(historyPast.at(-1)),project)
   }

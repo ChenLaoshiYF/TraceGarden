@@ -16,7 +16,14 @@ function benchEditor(){
  const prev=signature(project),prior=Benches.plan(project)
  let proposal
  function render(){
-  const q={...project,breadboard:true,benches14:list},b=list[active],cols=Benches.sizes[b.kind][1]
+  const q={...structuredClone(project),breadboard:true,benches14:structuredClone(list)},b=list[active],cols=Benches.sizes[b.kind][1]
+  delete q.railCuts
+  // The proposal owns its plugs and virtual terminals. Cancelling the dialog
+  // must leave the original project and its automatic hole assignments intact.
+  let blocked=''
+  if(JSON.stringify(list)!==JSON.stringify(Benches.config(project))){
+   try{Physical37.preserve(project,q)}catch(e){blocked=e.message}
+  }
   confirm.checked=false
   sel.innerHTML=list.map((o,i)=>`<option value="${i}">B${i+1}　${Benches.sizes[o.kind][0]}</option>`).join('')
   sel.value=active;size.value=b.kind
@@ -30,9 +37,10 @@ function benchEditor(){
   $('#stats14').textContent=list.length+' 块　'+a.cells.size+' 孔　'+p.used.size+' 已用　'+p.issues.length+' 冲突'
   $('#seats14').innerHTML=Benches.ledger(q,p).slice(1,101).map(r=>`<div><b>${esc(r[0])}</b><div>${esc(r.slice(1).join('　'))}</div></div>`).join('')
   const lost=[...prior.bus.values()].flat().filter(id=>!p.socketFor(id)),changed=prev!==signature(q)||lost.length
-  apply.disabled=p.issues.length>0||!!changed
-  confirm.onchange=()=>apply.disabled=p.issues.length>0||!!changed&&!confirm.checked
-  status.textContent=p.issues[0]?.message||(changed?'连接有变化，脱离插孔 '+lost.length+' 个引脚，请确认。':'现有器件网络保持一致。')
+  apply.disabled=!!blocked||p.issues.length>0||!!changed
+  confirm.onchange=()=>apply.disabled=!!blocked||p.issues.length>0||!!changed&&!confirm.checked
+  $('#cut14').disabled=!!blocked
+  status.textContent=blocked||p.issues[0]?.message||(changed?'连接有变化，脱离插孔 '+lost.length+' 个引脚，请确认。':'现有器件网络保持一致。')
   proposal=q
  }
  function change(fn){
@@ -56,7 +64,8 @@ function benchEditor(){
  sel.onchange=()=>{active=+sel.value;render()}
  $('#cut14').onclick=()=>saveFile('contacts.csv',new Blob([csvText(Benches.ledger(proposal))],{type:'text/csv'})).catch(failure)
  apply.onclick=()=>{
-  commit(()=>{project.breadboard=true;project.benches14=structuredClone(list);delete project.railCuts})
+  if(apply.disabled)return
+  commit(()=>{project=structuredClone(proposal)})
   $('#modal').close();changeView('bb')
  }
  render()

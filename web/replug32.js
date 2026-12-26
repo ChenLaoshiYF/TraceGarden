@@ -41,9 +41,9 @@ const Replug32=(()=>{
   const pin=layout.bus.get(h.group)?.find(id=>id!==old)||layout.bus.get(h.group)?.[0]
   if(pin===w[other])throw Error('两端已在同一铜条')
   commit(()=>{
-   const dest=pin||Wiring.anchor('@'+h.name,h)
    const same=ends[end].group===h.group
    if(!same){
+    const dest=pin||Wiring.anchor('@'+h.name,h)
     w[end]=dest
     if(project.wires.some(z=>z!==w&&[z.a,z.b].includes(w.a)&&[z.a,z.b].includes(w.b)))throw Error('两端已有连线')
     w.unrouted=true;w.pcb=[];w.sch=[]
@@ -51,10 +51,11 @@ const Replug32=(()=>{
     if(!project.wires.some(z=>z.a===old||z.b===old)&&!project.parts.some(p=>p.reference21===old))
      project.parts=project.parts.filter(p=>p.id!==owner||!p.anchor14)
    }
+   if(w.autoSeat37)delete w.autoSeat37[end]
    w.seat14={...w.seat14,[end]:h.name}
    if(ends[other]?.name)w.seat14[other]=ends[other].name
-   w.bb=[]
-   Benches.guard(before,project)
+   w.bb=[];w.physical37=true
+   Physical37.reconcile(before,project,{except:z=>z.id===id})
    if(Benches.plan(project).ends.get(id)?.[end]?.name!==hole)throw Error('插孔冲突，已恢复')
    selected=id;focusNet=''
   })

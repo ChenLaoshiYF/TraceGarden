@@ -139,7 +139,7 @@ function paintWire(w,v,clean){
  const start=pins[w.a],end=pins[w.b];if(!start||!end)return '';
  const isBB=v==='bb',isPCB=v==='pcb'
  const bends=v==='sch'&&w.derived&&!w.sch.length?[{x:(start.x+end.x)/2,y:start.y},{x:(start.x+end.x)/2,y:end.y}]:w[v]
- const pts=isBB?Benches.points(w,plugs14,pins):[start,...bends,end];
+ const pts=isBB?Benches.points(w,plugs14,drag?.seated37?.pins||pins):[start,...bends,end];
  if(!pts.length)return clean?'':label(start.x,start.y-10,'未落孔 '+w.id,10,'#c93527')
  const d=curve(pts,isBB?16:(isPCB?0:2)),hot=!clean&&(w.id===selected||analysis.pinNet[w.a]===focusNet),fly=w.implicit||isPCB&&w.unrouted;
  const dim=!clean&&focusNet&&analysis.pinNet[w.a]!==focusNet
@@ -170,13 +170,15 @@ function footprint(p){
  return p.type==='led'||p.type==='capacitor'?dot(0,0,11,'none','stroke="#e9efe3" stroke-width="1"'):rect(-len/2,p.type==='custom'?-10:-6,len,p.type==='custom'?20:12,2,'none','stroke="#e9efe3" stroke-width="1"')
 }
 function paintPart(p,v,clean){
+ if(v==='bb'&&project.breadboard&&p.anchor14)return ''
  if(p.type==='junction'){
   const t=p[v],id=p.id+':0'
   return dot(t.x,t.y,v==='pcb'?3.4:4.6,v==='pcb'?'#e4ad53':'#097763')+(p.via10&&v==='pcb'?dot(t.x,t.y,1.97,'#091422'):'')+
    (clean?'':dot(t.x,t.y,7,'transparent','class="hit" data-pin="'+id+'"'))
  }
  const original=window.Formats?.partSVG(p,v,clean,!clean&&p.id===selected);if(original)return original;
- const {x,y,r}=p[v],a=localPins(p,v),isBB=v==='bb',isPCB=v==='pcb',isLED=p.type==='led',isNote=p.type==='note';
+ const {x,y}=p[v],a=localPins(p,v),isBB=v==='bb',isPCB=v==='pcb',isLED=p.type==='led',isNote=p.type==='note';
+ const r=p[v].r+(isBB&&p.flex37?LeadFit.angle(p):0)
  const hi=!clean&&p.id===selected,runningLED=running&&analysis.readings[p.id]?.current>0.00005;
  let w=isPCB?Math.max(16,...a.map(t=>Math.abs(t.x)+5)):p.type==='battery'&&isBB?120:!isBB&&p.type==='custom'?78:isNote?66:Math.max(31,...a.map(t=>Math.abs(t.x)+6));
  let h=isPCB?Math.max(14,...a.map(t=>Math.abs(t.y)+4)):p.type==='battery'&&isBB?50:p.type==='custom'?Math.max(37,...a.map(t=>Math.abs(t.y)+12)):isBB&&isLED?35:29;
@@ -282,11 +284,11 @@ function planLabels(parts,lines,positions){
  })
  return result
 }
-function renderScene(v,clean=false){
+function renderScene(v,clean=false,omitBench=false){
  const b=project.board;
  pins=pinPositions(project,v);
- if(v==='bb')plugs14=Benches.plan(project,pins)
- let html=v==='bb'&&project.breadboard?plugs14.a.art:'';
+ if(v==='bb')plugs14=drag?.seated37?.layout||Benches.plan(project,pins)
+ let html=!omitBench&&v==='bb'&&project.breadboard?plugs14.a.art:'';
  if(v==='pcb'){
   html+=b.profile36?Profile36.draw(b,!clean&&showGrid):rect(b.x,b.y+2,b.w,b.h,1,'#997948','filter="url(#shadow)"')+rect(b.x,b.y,b.w,b.h,1,'url(#solder15)','stroke="#e1ba6b" stroke-width=".65"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
   if(!clean)for(const p of project.parts)if(p.datum12)html+='<g pointer-events="none">'+Datum.draw(b,p)+'</g>'
@@ -316,9 +318,13 @@ function renderScene(v,clean=false){
    const a=pins[p.reference21]
    return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'
   }
-  return paintPart(p,v,clean)
+  const image=paintPart(p,v,clean)
+  if(v==='bb'&&!clean&&project.breadboard&&!p.anchor14&&!Benches.accessory(p))
+   return '<g data-lift37="'+p.id+'">'+image+'</g>'
+  return image
  }).join('')+(clean?'':Review.render(v)+(v==='bb'?Replug32.handles():''))
 }
+let mounted37=null
 function draw(){
  Studio.ticks()
  if(view==='code')return;
@@ -333,7 +339,24 @@ function draw(){
  let spacing=(view==='bb'?16:view==='pcb'?pcbGrid:10);
  while(spacing*scale<12)spacing*=2;
  const g=`<defs><pattern id="mesh" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse" x="${-spacing/2}" y="${-spacing/2}">${dot(spacing/2,spacing/2,.77/scale,view==='pcb'?'#74859490':view==='sch'?'#94a8ad9a':document.body.classList.contains('light10')?'#8da2afaa':'#8296aa73')}</pattern></defs>`;
- canvas.innerHTML=defs+g+(showGrid?rect(ll,tt,w,h,0,'url(#mesh)'):'')+renderScene(view)+'<g pointer-events="none" id="pending"></g>';
+ const board=view==='bb'&&project.breadboard?Benches.atlas(project):null
+ const camera=[ll,tt,w,h,spacing,showGrid].join('|')
+ const overlay='<g pointer-events="none" id="pending"></g>'
+ if(board&&mounted37?.board===board&&mounted37.camera===camera&&mounted37.layer.isConnected){
+  // Replacing every socket and legend on a wire selection used to dominate
+  // large multi-board edits. The board remains under the interactive layer.
+  mounted37.layer.innerHTML=renderScene(view,false,true)
+ }else{
+  const prefix=defs+g+(showGrid?rect(ll,tt,w,h,0,'url(#mesh)'):'')
+  if(board){
+   const deck=board.art
+   canvas.innerHTML=prefix+'<g id="deck37" pointer-events="none">'+deck+'</g><g id="moving37">'+renderScene(view,false,true)+'</g>'+overlay
+   mounted37={board,camera,layer:canvas.querySelector('#moving37')}
+  }else{
+   mounted37=null
+   canvas.innerHTML=prefix+renderScene(view)+overlay
+  }
+ }
  updateEdge();
  $('#percent').textContent=Math.round(scale*100)+'%';pending()
 }

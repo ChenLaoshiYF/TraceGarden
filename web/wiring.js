@@ -138,7 +138,11 @@ const Wiring=(()=>{
    const w={id:newID('w'),a:begin,b:end,bb:[],sch:[],pcb:[],color:colors[project.wires.length%colors.length],layer:netLayer,unrouted:view!=='pcb'}
    if(firstHole||hit.hole)w.seat14={...(firstHole?{a:firstHole.name}:{}),...(hit.hole?{b:hit.hole.name}:{})}
    w[view]=chosen;project.wires.push(w)
-   if(project.breadboard)Benches.guard(JSON.parse(historyPast.at(-1)),project)
+   if(project.breadboard){
+    const prev=JSON.parse(historyPast.at(-1))
+    if(view==='bb')Physical37.reconcile(prev,project)
+    else Benches.guard(prev,project)
+   }
    selected=w.id;cancelWire();tool='select'
   })
   if(repeat)start(end)

@@ -60,14 +60,18 @@ const assert=require('node:assert/strict'),path=require('node:path')
   const ids=await p.evaluate(()=>[...canvas.querySelectorAll('.plug32')].map(el=>[el.dataset.wire,el.dataset.plug32]))
   assert.equal(ids.length,110)
   const result=[]
+  const start=Date.now()
   for(const [id,end] of ids){
+   if(result.length%10===0)console.log('plug',result.length+1,id,end,(Date.now()-start)+' ms')
    const info=await p.evaluate(([id,end])=>{
     const old=plugs14.ends.get(id)[end],other=end==='a'?'b':'a',fixed=plugs14.ends.get(id)[other]?.name
     const coord=h=>{const t=new DOMPoint(h.x,h.y).matrixTransform(canvas.getScreenCTM());return [t.x,t.y]}
     const dest=id==='W50'&&end==='b'?plugs14.a.names.get('B5.A19'):[...plugs14.a.names.values()].filter(h=>!plugs14.used.has(h.name)&&!plugs14.blocked.has(h.name)&&!plugs14.bus.get(h.group)?.length&&h.group!==old.group&&h.group!==plugs14.ends.get(id)[other]?.group&&/\.[A-J][0-9]+$/.test(h.name)).sort((a,b)=>Math.hypot(a.x-old.x,a.y-old.y)-Math.hypot(b.x-old.x,b.y-old.y))[0]
     return {old:old.name,from:coord(old),fixed,other,to:coord(dest),dest:dest.name}
    },[id,end])
+   if(process.env.TG_PLUG_TRACE)console.log('lift',id,end,info.old,info.dest,Date.now()-start)
    await p.mouse.move(...info.from);await p.mouse.down();await p.mouse.move(...info.to,{steps:2});await p.mouse.up()
+   if(process.env.TG_PLUG_TRACE)console.log('drop',Date.now()-start)
    const out=await p.evaluate(([id,end,info])=>{
     const ends=plugs14.ends.get(id),target=ends?.[end]?.name,fixed=ends?.[info.other]?.name,issues=plugs14.issues.length,tip=$('#toast').textContent
     const linked=()=>analysis.pinNet['U4:0']===analysis.pinNet['U5:14']

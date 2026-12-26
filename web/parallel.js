@@ -34,9 +34,14 @@ const Parallel=(()=>{
   else throw Error('请选择固件')
   return words
  }
- async function run(q,configs,ticks,read,stop=()=>false,hz=1e6){
+ async function run(q,configs,ticks,read,stop=()=>false,hz=1e6,steps){
   if(!(hz>=1&&hz<=20000000))throw Error("无效时钟")
-  const analog=q.parts.some(p=>p.opamp||p.generator||p.pulse)?Mixed.analog(q,hz):null
+  const dynamic=q.parts.some(p=>p.opamp||p.generator||p.pulse)
+  const storage=q.parts.some(p=>p.type==='capacitor'||p.type==='inductor')
+  const compatible=q.parts.every(p=>p.opamp||Controllers.test(p)||['ground','junction','note','battery','resistor','current','capacitor','inductor','diode','led'].includes(p.type))
+  const substeps=steps??(storage&&compatible?16:1)
+  if(!Number.isInteger(substeps)||substeps<1||substeps>64)throw Error('模拟子步应为 1–64 的整数')
+  const analog=dynamic||storage&&compatible||substeps>1?Mixed.analog(q,hz,substeps):null
   const state=analog?{graph:conductive(q),active:false}:Mixed.transient(q,hz)
   if(!Number.isInteger(ticks)||ticks<8||ticks>32768||!configs.length||new Set(configs.map(c=>c.id)).size!==configs.length)throw Error('请选择控制器及 8–32768 个时钟周期')
   const base=Rack.solve(state.graph,[],true),refs=new Map(base.result.nets.map(n=>[n.id,n.pins.length]))
@@ -94,7 +99,7 @@ const Parallel=(()=>{
    const hit=cache.get(code)
    previous=hit.result;samples.push(hit.row)
   }
-  return {samples,warnings:[...warnings],cycles:devices.map(d=>d.cpu.cycles)}
+  return {samples,warnings:[...warnings],cycles:devices.map(d=>d.cpu.cycles),substeps,solver:analog?'rust-mna':state.active?'rust-dc-companion':'rust-dc'}
  }
  function stats(values,hz){
   const a=values.filter(Number.isFinite)

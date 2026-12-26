@@ -178,7 +178,7 @@ function validate(q){
   if(['sourceFont13','font13'].some(k=>p[k]!==undefined&&(p.type!=='note'||!Lettering.valid(p[k]))))fail('注释字体')
   if(p.adapter18!==undefined&&!Assembly18.valid(p))fail('转接脚序')
   if(p.smallCap19!==undefined&&(p.smallCap19!==true||p.type!=='capacitor'||p.pins.length!==2||p.span17!==undefined))fail('电容脚距设置无效')
-  if(p.span17!==undefined&&!LeadFit.valid(p))fail('引线跨距超出封装限制')
+  if((p.span17!==undefined||p.flex37!==undefined)&&!LeadFit.valid(p))fail('引线跨距超出封装限制')
   if(p.datum12!==undefined)Datum.validate(p)
   if(p.room11!==undefined)Room.verifyPart(p)
   if(p.dimension8&&(![p.dimension8.width,p.dimension8.height,p.dimension8.pitch].every(x=>Number.isFinite(x)&&x>0&&x<=10000)||typeof p.dimension8.ref!=='string'||p.dimension8.ref.length>96||p.dimension8.module!==(p.moduleId||p.type)))fail('实物尺寸')
@@ -196,6 +196,7 @@ function validate(q){
  if(pins.size>16000)fail('引脚总数超出 16000');
  for(const w of q.wires){
   if(w.seat14!==undefined&&(!w.seat14||typeof w.seat14!=='object'||Object.entries(w.seat14).some(([k,v])=>!['a','b'].includes(k)||typeof v!=='string'||!/^B\d{1,2}\.[A-JTB][+-]?\d{1,2}$/.test(v))))fail('跳线插孔')
+  if(w.physical37!==undefined&&typeof w.physical37!=='boolean')fail('跳线几何')
   testId(w.id);checkColor(w);w.layer=w.layer===1?1:0;
   if(!pins.has(w.a)||!pins.has(w.b))fail('导线端点');
   for(const v of views){if(!Array.isArray(w[v])||w[v].length>2048)fail('折点');w[v].forEach(point)}

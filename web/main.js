@@ -19,7 +19,9 @@ async function act(k){
  if(k!=='menu')$('#popup').hidden=true;
  if($('#modal').open&&k!=='acceptText'&&k!=='makePart')$('#modal').close();
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
+ if(Leads37.active)Leads37.cancel()
  const actions={
+  leadA37:()=>Leads37.arm(0),leadB37:()=>Leads37.arm(1),
   style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
   clear15:()=>{cat='全部';family7='';$('#query').value='';library()},
   focus15:()=>Studio.toggle(k),pattern15:()=>Studio.toggle(k),mount15:()=>Studio.toggle(k),ruler15:()=>Studio.toggle(k),ref15:()=>Studio.toggle(k),mcu14:Controllers.catalogue,rack: Rack.open,drive14:Controllers.probe,benches:benchEditor,cast13:CastView.open,step13:()=>Step.open(),orient13:()=>Photos.open(true),repair13:()=>Photos.open(),assembly:()=>Assembly.open(),scan13:()=>Assembly.open(true),sheets:Sheets.open,merge:Merge.open,letters:Lettering.open,versions:()=>Revisions.open(),legacy13:()=>Revisions.open("aliases"),watch13:()=>Revisions.open("watch"),datum:Datum.open,integrity:()=>Integrity.open(),loop12:()=>Integrity.open("loop"),flex12:()=>Integrity.open("flex"),strip:stripEditor,films:()=>filmEditor(),room11:roomEditor,mechanical:()=>Tooling.open(),panel11:()=>Tooling.open('panel'),traces:()=>Traces.open(),timing:()=>Traces.open('tune'),via:()=>Traces.open('via'),returns:()=>Traces.open('return'),push:Traces.toggle,
@@ -227,11 +229,17 @@ function pinch(){
  return {mid:{clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2},d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 }
 function stopDrag(cancel=false){
+ if(drag?.kind==='lead37'){Leads37.cancel();drag=null;refresh();return}
  if(drag?.kind==='plug32'){Replug32.finish(cancel);return}
+ if(drag?.seated37)$('#liftHint32')?.remove()
  if(drag?.problem&&!cancel)show('已撤回移动 · '+drag.problem)
  if(drag?.moved&&drag.kind!=='pan'&&drag.prev){
   if(!cancel&&view==='bb'&&drag.kind==='move'){
-   try{Benches.guard(JSON.parse(drag.prev),project)}catch(e){cancel=true;show('已撤回 · '+e.message)}
+   try{
+    const count=Physical37.reconcile(JSON.parse(drag.prev),project,{prior:drag.seated37})
+    validate(project)
+    if(count)show('线头留在原孔 · '+count+' 个插头已与原引脚分开')
+   }catch(e){cancel=true;show('已撤回 · '+e.message)}
   }
   if(cancel)project=JSON.parse(drag.prev);
   else{historyPast.push(drag.prev);if(historyPast.length>65)historyPast.shift();historyNext=[];saveDraft()}
@@ -264,6 +272,7 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(tool==='ink'){Review.begin(at);return}
   if(tool==='box'){Modules.begin(at);return}
+  if(Leads37.down(e,d,at))return
   if(Replug32.start(d,at,e))return
   if(Wiring.down(e,d,at))return
   if(tool==='note'){noteAt=at;openInput('添加注释');return}
@@ -294,11 +303,23 @@ canvas.addEventListener('pointerdown',e=>{
    if(view==='pcb'&&Traces.fixed(p.id)){show('差分端点已固定。');return}
    if(double&&(p.generator||p.scope)){runAction('instruments');return}
    if(double&&p.type==='switch'){runAction('toggleSwitch');return}
-   drag={kind:'move',start:at,x:p[view].x,y:p[view].y,obj:p[view],prev:JSON.stringify(project)};return
+   const seated37=view==='bb'&&project.breadboard&&!Benches.accessory(p)?Physical37.snapshot(project):null
+   drag={kind:'move',start:at,x:p[view].x,y:p[view].y,obj:p[view],prev:JSON.stringify(project),seated37};return
   }
   choose('');drag={kind:'pan',cx,cy,x:e.clientX,y:e.clientY}
  }catch(err){failure(err)}
 });
+function applyDragPoint(e,a){
+ const dx=a.x-drag.start.x,dy=a.y-drag.start.y
+ if(!drag.moved&&Math.hypot(dx,dy)*scale<4)return false
+ const target=drag.kind==='move'?{x:drag.x+dx,y:drag.y+dy}:a
+ const pt=e.altKey?{x:Math.round(target.x),y:Math.round(target.y)}:snap(target,component())
+ if(drag.ctx){Traces.shift(drag,pt);return true}
+ if(drag.kind==='segment')Wiring.shift(drag,pt)
+ else Object.assign(drag.obj,pt)
+ drag.moved=true
+ return true
+}
 canvas.onpointermove=e=>{
  if(touches.has(e.pointerId)){
   if(drag?.kind==='ink'){Review.move(clientPt(e));return}
@@ -312,19 +333,14 @@ canvas.onpointermove=e=>{
  }
  const a=clientPt(e);pointer=a;
  $('#coordinates').textContent=view==='pcb'?`X ${((a.x-project.board.x)*.254).toFixed(2)}   Y ${((project.board.h-a.y+project.board.y)*.254).toFixed(2)} mm`:`X ${Math.round(a.x)}   Y ${Math.round(a.y)}`;
+ if(Leads37.active&&(!drag||drag.kind==='lead37')){Leads37.preview(a);return}
  if(drag?.kind==='plug32'){Replug32.move(a);return}
  if(!drag){if(routeStart)Wiring.move(e,a);return}
  if(drag.kind==='pan'){
   cx=drag.cx-(e.clientX-drag.x)/scale;cy=drag.cy-(e.clientY-drag.y)/scale;hasFit=false
  }else{
-  const dx=a.x-drag.start.x,dy=a.y-drag.start.y;
-  if(!drag.moved&&Math.hypot(dx,dy)*scale<4)return;
-  const target=drag.kind==='move'?{x:drag.x+dx,y:drag.y+dy}:a;
-  const pt=e.altKey?{x:Math.round(target.x),y:Math.round(target.y)}:snap(target,component());
-  if(drag.ctx){Traces.shift(drag,pt);draw();return}
-  if(drag.kind==='segment')Wiring.shift(drag,pt)
-  else Object.assign(drag.obj,pt)
-  drag.moved=true
+  if(!applyDragPoint(e,a))return
+  if(drag.kind==='move'&&drag.seated37&&Physical37.preview(drag,component()))return
  }
  draw()
 };
@@ -337,7 +353,13 @@ canvas.onpointerup=e=>{
   touches.set(e.pointerId,e);Modules.move(clientPt(e));touches.clear();
   try{Modules.finish()}catch(err){failure(err)}return
  }
+ if(drag?.kind==='lead37'){touches.delete(e.pointerId);drag=null;Leads37.finish(clientPt(e));return}
  if(drag?.kind==='plug32'){touches.delete(e.pointerId);Replug32.finish(false,clientPt(e));return}
+ // On slow touch devices the release can be several holes past the last move.
+ if(drag?.kind==='move'&&touches.has(e.pointerId)){
+  try{pointer=clientPt(e);applyDragPoint(e,pointer)}
+  catch(err){touches.delete(e.pointerId);stopDrag(true);failure(err);return}
+ }
  touches.delete(e.pointerId);try{Wiring.up(e);if(drag)stopDrag();else if(e.pointerType!=='mouse')draw()}catch(err){cancelWire();failure(err)}};
 canvas.onpointercancel=e=>{touches.delete(e.pointerId);if(routeStart){cancelWire();tool='select';refresh()}if(drag)stopDrag(true)};
 // Right click targets the hit object, even when the previous selection was different.
@@ -359,13 +381,17 @@ function menu16(x,y,id){
   if(p){
    if(p.type==='switch')add('toggleSwitch',p.value?'断开开关':'闭合开关')
    if(p.scope||p.generator)add('instruments','仪器设置')
+   if(view==='bb'&&project.breadboard&&Leads37.able(p)){
+    add('leadA37','移动第 1 脚','Shift + 拖脚',locked)
+    add('leadB37','移动第 2 脚','Shift + 拖脚',locked)
+   }
    add('rotate','旋转 90°','R',locked)
    if(!p.anchor14)add('copy','复制元件','Ctrl+D')
   }else{
    if(view==='pcb'&&!w.pair10)add('holdNet',w.routeLock?'解除网络锁定':'锁定网络')
    add('straight','拉直导线','',locked||!w[view].length)
   }
-  add('trash',locked?'请先解除走线锁定':p?'删除元件'+(links.length?'及 '+links.length+' 根连线':''):'删除导线','Del',locked)
+  add('trash',locked?'请先解除走线锁定':p?'删除元件'+(links.length?view==='bb'&&project.breadboard?' · 已插线头留孔':'及 '+links.length+' 根连线':''):'删除导线','Del',locked)
  }else{
   add('wire','开始接线','W');add('note','添加注释','T');add('fit','适合画布','0')
  }
@@ -386,6 +412,7 @@ function menu16(x,y,id){
  }
 }
 canvas.oncontextmenu=e=>{
+ if(Leads37.active){e.preventDefault();Leads37.cancel();if(drag)stopDrag(true);return}
  e.preventDefault()
  if(drag){stopDrag(true);return}
  if(routeStart||tool!=='select'){cancelWire();tool='select';refresh();return}
@@ -417,7 +444,8 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if($('#modal').open){if(k==='enter'&&e.target.id==='entry')runAction('acceptText');return}
- if(drag?.kind==='plug32'){if(k==='escape')stopDrag(true);e.preventDefault();return}
+ if(drag?.kind==='plug32'||drag?.kind==='lead37'){if(k==='escape')stopDrag(true);e.preventDefault();return}
+ if(Leads37.active&&k==='escape'){Leads37.cancel();e.preventDefault();return}
  if(ctrl&&k==='s'){e.preventDefault();runAction('save');return}
  if(view==='code'&&e.target.id==='editor'&&(k==='f8'||k==='escape'&&document.body.classList.contains('full15'))){e.preventDefault();Studio.toggle('focus15');return}
  if(e.target.matches('input,textarea,select')){if(k==='enter'&&e.target.tagName==='INPUT')e.target.blur();return}

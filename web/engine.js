@@ -325,5 +325,36 @@
     }catch{return []}
     return pts
   }
-  window.Engine = Object.freeze({analyze,route,check,meander,intersects,distanceSquared,ready,get available(){return !!wasm}});
+  // execute() returns a shared Wasm scratch buffer. Copy the result before
+  // any calls made by the inspector, renderer, or the next user operation.
+  function contacts(op,input){
+    if(!wasm)throw Error('面包板计算核心尚未就绪。');
+    const id=({pins:4,plugs:5,move:6,coverage:9,snap:10,form:11})[op];
+    if(!id)throw Error('未知插孔操作。');
+    return run(id,input).slice(1);
+  }
+  function linear(rows){
+    if(!wasm)throw Error('模拟计算核心尚未就绪。');
+    const n=rows.length;
+    if(n>384)throw Error('线性系统超过 384 个未知量。');
+    const data=new Float64Array(1+n*(n+1));
+    data[0]=n;
+    for(let i=0;i<n;i++){
+      if(rows[i].length!==n+1)throw Error('方程系数个数不匹配。');
+      data.set(rows[i],1+i*(n+1));
+    }
+    const x=run(8,data);
+    if(x[0])throw Error('电路浮空或矩阵奇异，请检查回路。');
+    return x.slice(1);
+  }
+  function mixed(input,sources){
+    if(!wasm)throw Error('模拟计算核心尚未就绪。');
+    const x=run(7,input);
+    if(x[0]===1)throw Error('电路浮空或矩阵奇异，请检查回路。');
+    if(x[0]===2)throw Error(sources[x[1]].p.id+' 请核对运放供电');
+    if(x[0]===3)throw Error('二极管或运放限幅迭代未收敛，请检查反馈或缩短步长');
+    if(x[0])throw Error('联合模拟计算量过大，请减小步数或拆分电路。');
+    return x.slice(1);
+  }
+  window.Engine = Object.freeze({analyze,route,check,meander,intersects,distanceSquared,contacts,linear,mixed,ready,get available(){return !!wasm}});
 })();

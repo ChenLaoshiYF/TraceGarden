@@ -21,23 +21,30 @@ const Live32=(()=>{
    }else if(e.op==='add'&&Object.hasOwn(meta,e.kind)&&!['custom','note'].includes(e.kind)){
     const pt=pos(e.x,e.y)
     q.parts.push({...template(e.kind),id:e.id,bb:{...pt},sch:{...pt},pcb:{...pt},...(e.value===undefined?{}:{value:e.value})})
-   }else if(e.op==='move'&&p&&views.includes(e.view))Object.assign(p[e.view],{x:e.x,y:e.y})
+   }else if(e.op==='move'&&p&&views.includes(e.view)){
+    if(p.anchor14&&e.view==='bb')throw Error('请用 tg_replug 移动线头。')
+    Object.assign(p[e.view],{x:e.x,y:e.y})
+   }
+   else if(e.op==='moveLead'&&p)Leads37.form(q,e.id,e.pin,e.hole)
    else if(e.op==='wire'&&e.a!==e.b){
     if(q.wires.some(w=>w.a===e.a&&w.b===e.b||w.a===e.b&&w.b===e.a))throw Error('重复连线')
     q.wires.push({id:e.id,a:e.a,b:e.b,color:'#128b9f',layer:0,bb:[],pcb:[],sch:[],unrouted:true})
    }else if(e.op==='remove'&&(p||w)){
     const linked=z=>z===w||p&&[z.a,z.b].some(a=>a.startsWith(p.id+':'))
     if(q.wires.some(z=>linked(z)&&(z.routeLock||z.pair10)))throw Error('关联锁定走线')
-    q.parts=q.parts.filter(x=>x!==p);q.wires=q.wires.filter(z=>!linked(z))
+    Physical37.remove(q,e.id,e.view===undefined||e.view==='bb')
    }else throw Error('操作或编号无效 '+e.op)
   }
-  validate(q);Benches.guard(project,q)
+  validate(q)
+  if(edits.some(e=>e.op==='move'&&e.view==='bb'||['add','wire','remove','moveLead'].includes(e.op)))Physical37.reconcile(project,q)
+  else Benches.guard(project,q)
+  validate(q)
   commit(()=>{project=q;selected='';cancelWire();running=false})
  }
  async function execute(name,a){
   const s=state()
   if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_save','tg_example'].includes(name)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
-  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
+  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||Leads37.active||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
   switch(name){
    case 'tg_state':break
    case 'tg_new':{

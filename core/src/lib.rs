@@ -1,8 +1,12 @@
 //! TraceGarden circuit solver and two-layer orthogonal router.
 //! All coordinates and electrical parameters are transferred as f64 arrays.
 
+mod breadboard;
 mod dc;
+mod linear;
+mod mixed;
 mod router;
+mod spatial;
 #[cfg(test)]
 mod tests;
 mod tuning;
@@ -43,6 +47,14 @@ pub extern "C" fn execute(task: u32) -> usize {
             1 => dc::analyze(&mut input),
             2 => router::route(&mut input),
             3 => tuning::tune(&mut input),
+            4 => breadboard::contacts(&mut input),
+            5 => breadboard::allocate(&mut input),
+            6 => breadboard::preserve(&mut input),
+            7 => mixed::solve(&mut input),
+            8 => linear::linear(&mut input),
+            9 => spatial::coverage(&mut input),
+            10 => spatial::snap(&mut input),
+            11 => spatial::form(&mut input),
             _ => None,
         };
         *buf = output.unwrap_or_default();

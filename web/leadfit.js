@@ -1,13 +1,30 @@
 // Dimensions in mm. Body, untrimmed single lead, allowance per end for insertion and forming.
 const LeadFit=(()=>{
  const packages={resistor:[6.5,28,7],diode:[3.4,25.4,7]}
+ const cache=new Map()
+ const angle=p=>p.flex37?Math.atan2(p.flex37[1],p.flex37[0])*180/Math.PI:0
+ function measure(p,a,b){
+  const spec=packages[p.type]
+  if(!spec||p.pins.length!==2)throw Error('仅支持轴向电阻和轴向二极管。')
+  const [status,span,mm,need,x,y,vertical]=Engine.contacts('form',[p.type==='resistor'?0:1,p.lead17??spec[1],a.x,a.y,b.x,b.y])
+  return {status,span,mm,need,x,y,vertical:!!vertical}
+ }
  function valid(p){
-  if(!Object.hasOwn(packages,p.type)||!Number.isInteger(p.span17)||p.span17<1||p.pins.length!==2)return false
-  const [body,max,reserve]=packages[p.type],length=p.lead17??max
-  if(!Number.isFinite(length)||length>max||length<=reserve)return false
-  const span=p.span17*2.54
-  if(p.type==='resistor'&&p.span17<=3)return length>=reserve+body+span
-  return span>=body+3&&span<=body+2*(length-reserve)
+  if(!Object.hasOwn(packages,p.type)||!Number.isFinite(p.span17)||p.span17<1||p.span17>19.1||p.pins.length!==2)return false
+  const max=packages[p.type][1],length=p.lead17??max
+  if(!Number.isFinite(length)||length>max||length<=7)return false
+  if(p.flex37!==undefined){
+   if(!Array.isArray(p.flex37)||p.flex37.length!==2||!p.flex37.every(Number.isInteger)||Math.abs(Math.hypot(...p.flex37)/16-p.span17)>1e-9)return false
+  }else if(!Number.isInteger(p.span17))return false
+  // A WebView may have scripting enabled and Wasm disabled. It can display
+  // imported geometry; forming a new lead always requires the Rust kernel.
+  if(!window.Engine?.available)return true
+  const key=p.type+' '+length+' '+p.span17
+  if(cache.has(key))return cache.get(key)
+  const ok=!measure(p,{x:0,y:0},{x:p.span17*16,y:0}).status
+  if(cache.size>4096)cache.clear()
+  cache.set(key,ok)
+  return ok
  }
  function art(p){
   const d=p.span17*8,diode=p.type==='diode'
@@ -148,5 +165,5 @@ const LeadFit=(()=>{
   }
   return q
  }
- return {packages,valid,art,fit,build,pair}
+ return {packages,valid,art,fit,build,pair,angle,measure}
 })()

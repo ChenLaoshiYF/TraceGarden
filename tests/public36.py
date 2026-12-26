@@ -8,7 +8,7 @@ def git(*args):
     return subprocess.check_output(['git',*args],cwd=repo).decode('ascii').strip()
 commit=git('rev-parse','--verify',(sys.argv[1] if len(sys.argv)>1 else 'HEAD')+'^{commit}')
 assert re.fullmatch('[0-9a-f]{40}',commit)
-prefix='packages/TraceGarden-0.36.1-'
+prefix='packages/TraceGarden-0.37.1-'
 names=['Windows-x64-Setup.msi','Android.apk','OpenHarmony-unsigned.hap','macOS.dmg','Tutorials.zip']
 def verify(name):
     p=repo/(prefix+name)

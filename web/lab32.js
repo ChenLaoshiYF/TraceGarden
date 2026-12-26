@@ -77,12 +77,12 @@ const Lab32=(()=>{
   $('#port32').onchange=$('#level32').onchange=run;run()
  }
  async function sample(q,args={}){
-  const {devices,ticks,hz,probes,reference}={...q.lab32,...args}
+  const {devices,ticks,hz,probes,reference,substeps}={...q.lab32,...args}
   if(!Array.isArray(devices)||!devices.length||devices.length>16||!devices.every(d=>['clock','relay'].includes(d.mode))||!Number.isInteger(ticks)||ticks<8||ticks>4096||!Number.isFinite(hz))throw Error('请指定固件模式、频率与 8–4096 周期')
   const keys=new Set(q.parts.flatMap(p=>p.pins.map((_,i)=>p.id+':'+i)))
   if(!Array.isArray(probes)||probes.length<1||probes.length>12||![...probes,reference].every(k=>keys.has(k)))throw Error('采样端点不在电路中')
   const leds=q.parts.filter(p=>p.type==='led').slice(0,8)
-  const out=await Parallel.run(q,devices,ticks,r=>[...probes.map(a=>r.diff(a,reference)),...leds.map(p=>r.result.readings[p.id]?.current??null)],()=>false,hz)
+  const out=await Parallel.run(q,devices,ticks,r=>[...probes.map(a=>r.diff(a,reference)),...leds.map(p=>r.result.readings[p.id]?.current??null)],()=>false,hz,substeps)
   const channels=[...probes,...leds.map(p=>p.id)].map((name,i)=>{
    const v=out.samples.map(s=>s[i]).filter(Number.isFinite)
    return {name,unit:i<probes.length?'V':'A',min:v.length?Math.min(...v):null,max:v.length?Math.max(...v):null,valid:v.length}
@@ -92,9 +92,9 @@ const Lab32=(()=>{
  let last='',seq=0
  function hide(){seq++;last='';$('#scope32')?.remove();stage.style.removeProperty('--traceHeight');fit();draw()}
  function sync(){if(last&&(last!==JSON.stringify(project)||view!=='bb'))hide()}
- async function scope(){
+ async function scope(substeps){
   const source=JSON.stringify(project),id=++seq
-  const data=await sample(JSON.parse(source))
+  const data=await sample(JSON.parse(source),Number.isInteger(substeps)?{substeps}:{})
   if(source!==JSON.stringify(project)||id!==seq)throw Error('工程已变化，请重新采样')
   if(view!=='bb')changeView('bb')
   last=source
@@ -103,7 +103,18 @@ const Lab32=(()=>{
   pane.innerHTML='<header><strong>时序分析</strong><span></span><button id="warn32"></button><button id="again32">重新采样</button><button id="hide32" aria-label="关闭时序分析">×</button></header><canvas></canvas>'
   const {samples,channels,warnings,ticks,hz}=data
   pane.querySelector('span').textContent=project.lab32.devices.length+' MCU    /    '+unit(hz,'Hz')+'    /    '+ticks+' 周期'
-  $('#again32').onclick=()=>scope().catch(failure);$('#hide32').onclick=hide
+  if(data.solver==='rust-mna'){
+   const accuracy=document.createElement('select')
+   accuracy.setAttribute('aria-label','每周期模拟子步')
+   accuracy.title='仅细分模拟求解，不改变 MCU 时钟或采样点数'
+   for(const k of [...new Set([1,2,4,8,16,32,64,data.substeps])].sort((a,b)=>a-b)){
+    accuracy.add(new Option(k+' 子步',k,false,k===data.substeps))
+   }
+   accuracy.id='steps37'
+   accuracy.onchange=()=>scope(+accuracy.value).catch(failure)
+   $('#again32').before(accuracy)
+  }
+  $('#again32').onclick=()=>scope(data.substeps).catch(failure);$('#hide32').onclick=hide
   $('#warn32').textContent=warnings.length?'△ '+warnings.length+' 条提示':'已采样'
   $('#warn32').title=warnings.join('\n')
   $('#warn32').onclick=()=>modal('采样记录','<pre>'+esc(warnings.join('\n')||'无告警')+'</pre>')

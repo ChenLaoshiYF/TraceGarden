@@ -35,3 +35,13 @@ const inspectInk=()=>send('tools/call',{name:'preview_changes',arguments:{projec
 assert.ok(!inspectInk().isError)
 withInk.ink[0].points[0][0]=null
 assert.ok(inspectInk().isError)
+
+const skew=demo(),axial=skew.parts.find(p=>p.id==='R1')
+skew.parts=[axial];skew.wires=[]
+Object.assign(axial,{bb:{x:304,y:236,r:0},flex37:[112,112],span17:Math.sqrt(98)})
+const seats=send('tools/call',{name:'breadboard_contacts',arguments:{project:skew}})
+assert.ok(!seats.isError,seats.content[0].text)
+const ledger=JSON.parse(seats.content[0].text)
+assert.deepEqual(ledger.used,{'B1.C6':'R1:0','B1.H13':'R1:1'})
+assert.deepEqual(ledger.issues,[])
+console.log('PASS diagonal leads in read-only MCP, 2/2')
