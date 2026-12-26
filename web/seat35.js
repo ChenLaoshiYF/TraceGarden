@@ -14,6 +14,7 @@ const Seat35=(()=>{
   }
  }
  function prepare(src){
+  if(src.pdf34?.detail==='tabs')fail('缺少完整脚号和封装，不能直接装配')
   if(!src.pdf34||src.breadboard||src.parts.length>64||!src.wires.length)fail('需要已核对端点的矢量原理图')
   const ref=new Map()
   for(const p of src.parts){

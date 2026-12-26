@@ -70,6 +70,10 @@ const Live32=(()=>{
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
    case 'tg_dc':
+    if(a.regulator===true){
+     if(a.sweep||a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('稳压试算不可叠加其他激励')
+     return {...s,regulator:Reg35.run(project)}
+    }
     if(a.sweep===true){
      if(a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('端口扫描不能叠加其他激励')
      return {...s,sweep:Probe35.sweep(project)}

@@ -55,7 +55,7 @@ with ZipFile(apk) as z:
     editor=z.read(next(i for i in z.namelist() if i.endswith('.html'))).decode()
     check_models(editor)
     assert not any(op in editor for op in ('??=','||=','&&=')), 'WebView 83 syntax'
-    for name in ('seat35.js','probe35.js','studio.js','locator-net.js','locator.js','paper-net.js','paper.js','ohm17.js','vector18.js','assembly18.js','hand18.js','review18.js','extended-net.js','leadfit.js','printscan.js','review17.js','paper-editor.js','controllers.js','meter.js','benches.js','bench-editor.js','weights.js','lab.js','recognition.js','substitute.js','spiceblocks.js','formats.js','fab.js','files.js','desk.js','engineering.js','signals.js','linked.js','transfer.js','quality.js','review.js','fixture.js','revisions.js','lettering.js','merge.js','sheets.js','assembly.js','photos.js','step.js','cast.js','film.js','datum.js','integrity.js','strip.js','strip-editor.js','room.js','room-editor.js','tooling.js','copper.js','traces.js','modules.js','workspace.js','wiring.js','catalog.js','multisim.js'):
+    for name in ('seat35.js','probe35.js','reg35.js','blocks35.js','studio.js','locator-net.js','locator.js','paper-net.js','paper.js','ohm17.js','vector18.js','assembly18.js','hand18.js','review18.js','extended-net.js','leadfit.js','printscan.js','review17.js','paper-editor.js','controllers.js','meter.js','benches.js','bench-editor.js','weights.js','lab.js','recognition.js','substitute.js','spiceblocks.js','formats.js','fab.js','files.js','desk.js','engineering.js','signals.js','linked.js','transfer.js','quality.js','review.js','fixture.js','revisions.js','lettering.js','merge.js','sheets.js','assembly.js','photos.js','step.js','cast.js','film.js','datum.js','integrity.js','strip.js','strip-editor.js','room.js','room-editor.js','tooling.js','copper.js','traces.js','modules.js','workspace.js','wiring.js','catalog.js','multisim.js'):
         module=(root/'web'/name).read_text('utf8').strip()
         if name=='files.js':
             module=module.replace('(project.busRoutes??={})','(project.busRoutes = project.busRoutes ?? {})')
@@ -69,11 +69,11 @@ with ZipFile(root/'packages/TraceGarden-0.32.1-MCU.zip') as projects:
     for file in fixtures.iterdir():
         if file.suffix in ('.md','.tgarden','.json'):
             assert file.read_bytes().replace(b'\r\n',b'\n')==projects.read(file.name)
-with ZipFile(root/'packages/TraceGarden-0.35.0-OpenHarmony-unsigned.hap') as hap:
+with ZipFile(root/'packages/TraceGarden-0.35.1-OpenHarmony-unsigned.hap') as hap:
     assert hap.testzip() is None
     meta=json.loads(hap.read('module.json'))
     assert meta['app']['bundleName']=='org.tracegarden.editor'
-    assert meta['app']['versionCode']==3500 and '2in1' in meta['module']['deviceTypes']
+    assert meta['app']['versionCode']==3501 and '2in1' in meta['module']['deviceTypes']
     assert hap.read('resources/rawfile/index.html').decode().replace('\r\n','\n')==html
     assert hap.getinfo('ets/modules.abc').file_size>0
     assert not any(n.endswith(('.p7b','.p12','.jks','.pem')) for n in hap.namelist())

@@ -122,7 +122,7 @@ function library(){
 }
 function button(action,pic,title,active=false,disable=false){
  const toggle=['select','hand','wire','note','boxSelect','inkSettings','mesh'].includes(action)
- const label={trace32:'时序',usb32:'USB 试算',select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
+ const label={trace32:'时序',usb32:'USB 试算',reg35:'稳压试算',select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
  return `<button data-do="${action}" ${toggle?'aria-pressed="'+active+'"':''} class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}${label?'<span class="caption31">'+label+'</span>':''}</button>`
 }
 function row(a,b){return `<div class="line"><span>${esc(a)}</span>${b}</div>`}
@@ -216,7 +216,8 @@ function details(){
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
  if(project.breakout35)html=Seat35.inspector(project)+html
- if(project.pdf34)html='<button data-do="seat35" class="wide">面包板试排 · 比较跳线</button>'+html
+ if(project.pdf34?.detail==='tabs')html='<p class="muted">局部端口图 · 图示端口名不等于封装脚序。型号或实物脚序不全，已停用排板。</p>'+html
+ else if(project.pdf34)html='<button data-do="seat35" class="wide">面包板试排 · 比较跳线</button>'+html
  if(project.pdf34?.detail)html='<p class="muted">电荷泵局部图 · 两种轨名表示不同用法。未提取外围系统，不能直接装配。</p>'+html
  if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano 模块。保留原文件，可撤销。</p>'+html
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
@@ -247,7 +248,7 @@ function refresh(){
  button('boxSelect','marquee','框选子电路 B',tool==='box')+button('inkSettings','pen','批注图层 P',tool==='ink')+sep+
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
- (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel()+(project.lab32?sep+button('trace32','bolt','MCU 时序采样'):'')+(project.parts.some(Lab32.uno)?sep+button('usb32','bolt','Uno USB 负载试算'):'');
+ (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel()+(project.lab32?sep+button('trace32','bolt','MCU 时序采样'):'')+(project.parts.some(Lab32.uno)?sep+button('usb32','bolt','Uno USB 负载试算'):'')+(project.parts.some(Reg35.known)?sep+button('reg35','bolt','5 V 稳压器外接电源试算'):'');
  $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid)+Studio.tools();
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';

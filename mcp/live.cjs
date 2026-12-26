@@ -20,7 +20,7 @@ tool('edit','一次提交 1–64 项编辑。set 改值、move 移动、add 添�
 tool('history','撤销或重做一次操作',{rev,action:{enum:['undo','redo']}},['rev','action'],true)
 tool('view','切换视图并适应画布，或打开仪表、关闭仪表、显示多板实时采样面板',{view:{enum:['bb','sch','pcb','code','rack','close','scope']}},['view'],true)
 tool('inspect','检查实际插孔占用、未建模设备、引脚网络及电气问题')
-tool('dc','计算当前工程直流工作点。默认按工程设置使用外接 Uno 标称电源轨，usb=false 仅原图显式电源，true 单独 USB 试算，outputs 可指定数字口状态，如 {"Arduino1:D13":1}。sketch=true 从代码页试算一轮教学程序，不能与 usb 或 outputs 同用。',{sweep:{type:'boolean',description:'扫描独立 GPIO、压电器件及显示器端点，不与 sketch、usb、outputs 同用'},sketch:{type:'boolean'},usb:{type:'boolean'},outputs:{type:'object',additionalProperties:{enum:[0,1]}}})
+tool('dc','计算当前工程直流工作点。默认按工程设置使用外接 Uno 标称电源轨，usb=false 仅原图显式电源，true 单独 USB 试算，outputs 可指定数字口状态，如 {"Arduino1:D13":1}。sketch=true 从代码页试算一轮教学程序，不能与 usb 或 outputs 同用。',{regulator:{type:'boolean',description:'5 V 稳压器，使用外接电源和测试电阻，仅限单独试算'},sweep:{type:'boolean',description:'扫描独立 GPIO、压电器件及显示器端点，不与 sketch、usb、outputs 同用'},sketch:{type:'boolean'},usb:{type:'boolean'},outputs:{type:'object',additionalProperties:{enum:[0,1]}}})
 tool('run','同步运行 MCU 和模拟电路，返回各通道采样及统计。省略设置使用工程内的实验配置',{devices:list({type:'object',properties:{id:str,mode:{enum:['clock','relay']}},required:['id','mode']},16),probes:list(point,12),reference:point,ticks:{type:'integer',minimum:8,maximum:4096},hz:num})
 tool('pdf','本地 PDF 芯片和网络检查。指定 vectorPage 返回该页可编辑候选工程，不改变当前工程',{file:str,vectorPage:{type:'integer',minimum:1},placement:{enum:['few','short','balanced'],description:'选择通用转接试排，分别偏向少跳线、短走线或均衡。与 asModule 互斥。'},asModule:{type:'boolean',description:'配合 vectorPage 将核对过的 Nano 接口展开为整板插接工程'}},['file'])
 tool('replug','把导线一端移到另一个空孔，跨铜条时重接电气网络。孔号用 tg_bom 核对。',{rev,id:str,end:{enum:['a','b']},hole:str},['rev','id','end','hole'],true)

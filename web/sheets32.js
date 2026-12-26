@@ -122,6 +122,10 @@ const Sheets32=(()=>{
    const group=byNet.get(p.track)
    if(group?.size===1)p.signal=[...group][0]
   }
+  if(!devices.some(d=>d.pins.length)){
+   const section=Blocks35.capture(v,page)
+   if(section)devices.push(...section.parts)
+  }
   return {page,words:v.words.length,recovered:v.stroke32||0,devices,labels,limited:wires.length>graph.length}
  }
  function links(pages){
@@ -189,7 +193,7 @@ const Sheets32=(()=>{
    if(d.excluded33||!d.pins.length||d.conflicts.length||q.parts.length>=80)continue
    const list=packagePins(d.model.toUpperCase())
    const mapping=list.length?list:d.pins.map(p=>p.pad+' '+p.label)
-   const t=template('custom',d.model+' · P'+page.page,mapping,0)
+   const t=template(d.passive35||'custom',d.model+' · P'+page.page,mapping,d.passive35?d.value:0)
    const k=q.parts.length
    t.id='U'+(k+1)
    const pt=pos(200+k%3*480,200+Math.floor(k/3)*900)

@@ -75,7 +75,7 @@ async function act(k){
    throw Error('附近没有合适的位置。请先腾出空间。')
   },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
-  trace32:Lab32.scope,usb32:Lab32.power,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
+  trace32:Lab32.scope,usb32:Lab32.power,reg35:Reg35.panel,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
   mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
   run:()=>{
    if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');

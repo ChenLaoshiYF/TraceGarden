@@ -8092,7 +8092,7 @@ function library(){
 }
 function button(action,pic,title,active=false,disable=false){
  const toggle=['select','hand','wire','note','boxSelect','inkSettings','mesh'].includes(action)
- const label={trace32:'时序',usb32:'USB 试算',select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
+ const label={trace32:'时序',usb32:'USB 试算',reg35:'稳压试算',select:'选择',wire:'布线',rotate:'旋转',trash:'删除'}[action]
  return `<button data-do="${action}" ${toggle?'aria-pressed="'+active+'"':''} class="${active?'active':''}" title="${title}" aria-label="${title}" ${disable?'disabled':''}>${icon(pic,18,active&&pic==='select')}${label?'<span class="caption31">'+label+'</span>':''}</button>`
 }
 function row(a,b){return `<div class="line"><span>${esc(a)}</span>${b}</div>`}
@@ -8186,7 +8186,8 @@ function details(){
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
  if(project.breakout35)html=Seat35.inspector(project)+html
- if(project.pdf34)html='<button data-do="seat35" class="wide">面包板试排 · 比较跳线</button>'+html
+ if(project.pdf34?.detail==='tabs')html='<p class="muted">局部端口图 · 图示端口名不等于封装脚序。型号或实物脚序不全，已停用排板。</p>'+html
+ else if(project.pdf34)html='<button data-do="seat35" class="wide">面包板试排 · 比较跳线</button>'+html
  if(project.pdf34?.detail)html='<p class="muted">电荷泵局部图 · 两种轨名表示不同用法。未提取外围系统，不能直接装配。</p>'+html
  if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano 模块。保留原文件，可撤销。</p>'+html
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
@@ -8217,7 +8218,7 @@ function refresh(){
  button('boxSelect','marquee','框选子电路 B',tool==='box')+button('inkSettings','pen','批注图层 P',tool==='ink')+sep+
  button('undo','undo','撤销 Ctrl+Z',false,!historyPast.length)+button('redo','redo','重做 Ctrl+Y',false,!historyNext.length)+sep+
  button('rotate','rotate','旋转 R',false,!p)+button('copy','copy','复制 Ctrl+D',false,!p)+button('trash','trash','删除 Del',false,!p&&!wire())+
- (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel()+(project.lab32?sep+button('trace32','bolt','MCU 时序采样'):'')+(project.parts.some(Lab32.uno)?sep+button('usb32','bolt','Uno USB 负载试算'):'');
+ (view==='pcb'?sep+button('route','bolt','双层自动布线')+Traces.sw():'')+sep+Wiring.routeLabel()+(project.lab32?sep+button('trace32','bolt','MCU 时序采样'):'')+(project.parts.some(Lab32.uno)?sep+button('usb32','bolt','Uno USB 负载试算'):'')+(project.parts.some(Reg35.known)?sep+button('reg35','bolt','5 V 稳压器外接电源试算'):'');
  $('#zoombar').innerHTML=button('outZoom','minus','缩小')+'<button id="percent" data-do="actual" title="原始大小"></button>'+button('inZoom','plus','放大')+sep+button('fit','fit','适合画布 0')+button('mesh','grid','显示网格',showGrid)+Studio.tools();
  $('#codepane').hidden=view!=='code';
  $('#stats').textContent=project.parts.filter(q=>q.type!=='note').length+' 元件   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络';
@@ -11599,6 +11600,10 @@ const Sheets32=(()=>{
    const group=byNet.get(p.track)
    if(group?.size===1)p.signal=[...group][0]
   }
+  if(!devices.some(d=>d.pins.length)){
+   const section=Blocks35.capture(v,page)
+   if(section)devices.push(...section.parts)
+  }
   return {page,words:v.words.length,recovered:v.stroke32||0,devices,labels,limited:wires.length>graph.length}
  }
  function links(pages){
@@ -11666,7 +11671,7 @@ const Sheets32=(()=>{
    if(d.excluded33||!d.pins.length||d.conflicts.length||q.parts.length>=80)continue
    const list=packagePins(d.model.toUpperCase())
    const mapping=list.length?list:d.pins.map(p=>p.pad+' '+p.label)
-   const t=template('custom',d.model+' · P'+page.page,mapping,0)
+   const t=template(d.passive35||'custom',d.model+' · P'+page.page,mapping,d.passive35?d.value:0)
    const k=q.parts.length
    t.id='U'+(k+1)
    const pt=pos(200+k%3*480,200+Math.floor(k/3)*900)
@@ -12165,6 +12170,13 @@ const Eagle34=(()=>{
   return svg.join('')
  }
  function detail(v,n){
+  const section=Blocks35.capture(v,n)
+  if(section){
+   const q=projectFrom(section)
+   q.name='PDF · 第 '+n+' 页 · 端口局部图'
+   q.pdf34.detail='tabs'
+   return q
+  }
   if(!v.words.some(w=>/^CSD\d+[A-Z]\w+$/i.test(w.s)))return null
   try{
    const q=projectFrom(pump(v,n))
@@ -12183,6 +12195,7 @@ const Eagle34=(()=>{
  function load(q){
   replace(q)
   changeView('sch')
+  if(q.pdf34.detail==='tabs')return show('局部端口草稿 · 型号和封装未确认。未标脚号的端口保留原名，禁止直接装配。')
   if(q.pdf34.detail)return show('电荷泵局部草稿 · 双二极管合并封装，输入与输出标注请择一。未包含外围系统。')
   show('第 '+q.pdf34.page+' 页 · '+(q.parts.length-q.pdf34.markers)+' 个器件 · '+q.pdf34.markers+' 个测试点 · '+q.pdf34.netCount+' 组网络。仅逻辑连接，核对封装后再装配。')
  }
@@ -12246,6 +12259,7 @@ const Seat35=(()=>{
   }
  }
  function prepare(src){
+  if(src.pdf34?.detail==='tabs')fail('缺少完整脚号和封装，不能直接装配')
   if(!src.pdf34||src.breadboard||src.parts.length>64||!src.wires.length)fail('需要已核对端点的矢量原理图')
   const ref=new Map()
   for(const p of src.parts){
@@ -32683,6 +32697,226 @@ const Probe35=(()=>{
 
 </script>
 <script>
+// Application notes often show only the controller's connected terminals.
+// Require an outlined tab, label, matching chip boundary and wire evidence.
+const Blocks35=(()=>{
+ 'use strict'
+ function read(v,page){
+  if(!v?.paths||!v.words||v.paths.length>1500||v.words.length>1500)return []
+  const boxes=[],triangles=[],lines=[]
+  for(const p of v.paths){
+   if(p.ink!=='#000000'||p.fill||p.dashed||![1,3,4].includes(p.lines?.length))continue
+   const pts=p.lines.flat(),xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1])
+   const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys)
+   const m={l,r,t,b,x:(l+r)/2,y:(t+b)/2,w:r-l,h:b-t}
+   const orth=p.lines.every(([[x,y],[X,Y]])=>Math.min(Math.abs(X-x),Math.abs(Y-y))<.01)
+   if(p.lines.length===4&&orth&&m.h>0&&m.w>0)boxes.push(m)
+   if(p.lines.length===1&&orth&&Math.max(m.h,m.w)>0)lines.push(m)
+   if(p.lines.length===3&&Math.abs(m.w-2*m.h)<m.h*.07&&pts.every(([x,y])=>y===t||y===b&&Math.abs(x-m.x)<m.w*.01))triangles.push(m)
+  }
+  if(boxes.length<7||boxes.length>160||lines.length>500)return []
+  const chips=[]
+  const terms=s=>/^[A-Z][A-Z0-9_+#-]{0,11}$/.test(s)
+  for(const b of boxes){
+   if(b.w<b.h*.3)continue
+   const tabs=[]
+   for(const a of boxes){
+    if(a.h>b.h*.22||a.h<b.h*.035||a.w/a.h<.8||a.w/a.h>2.5||a.b>b.b||a.t<b.t)continue
+    const left=Math.abs(a.r-b.l)<a.h*.04
+    if(!left&&Math.abs(a.l-b.r)>a.h*.04)continue
+    const label=v.words.filter(w=>terms(w.s)&&(Math.abs(w.x-a.x)<a.w*.25||Math.abs((left?a.l-w.x:w.x-a.r)-w.w/2)<a.w*.32)&&w.y>a.t-.56*a.h&&w.y<a.t)
+    const number=v.words.filter(w=>/^\d{1,3}$/.test(w.s)&&Math.abs(w.y-a.y)<a.h*.25&&w.x>b.l&&w.x<b.r&&Math.abs(w.x-(left?b.l:b.r))<a.h*.62)
+    if(label.length!==1||number.length>1)continue
+    tabs.push({x:left?a.l:a.r,y:a.y,h:a.h,side:left?'L':'R',label:label[0].s,pad:number[0]?.s})
+   }
+   if(tabs.length<3||tabs.length>60)continue
+   const numbered=tabs.every(a=>a.pad)
+   if(!numbered&&tabs.some(a=>a.pad))continue
+   if(numbered&&!tabs.every((_,i)=>tabs.some(a=>Number(a.pad)===i+1)))continue
+   const size=tabs[0].h
+   if(tabs.some(a=>Math.abs(a.h-size)>size*.05))continue
+   const names=v.words.filter(w=>w.x>b.l&&w.x<b.r&&w.y>b.b&&w.y<b.b+size*.7&&/^[A-Z]{2,}\d[A-Z0-9-]*$/i.test(w.s))
+   if(!numbered&&names.length!==1)continue
+   if(numbered)tabs.sort((a,b)=>Number(a.pad)-Number(b.pad))
+   else for(const a of tabs)a.pad='端口-'+a.label
+   if(new Set(tabs.map(t=>t.pad)).size!==tabs.length)continue
+   chips.push({model:names[0]?.s||'型号未标 · '+tabs.length+' 脚',source:numbered?'图示编号 · 型号待核':'仅有端口名 · 未知脚序',page,ref:'',x:b.x,y:b.y,expected:0,missing:[],conflicts:[],pins:tabs,partial35:true})
+  }
+  if(!chips.some(c=>c.pins.some(t=>/^\d+$/.test(t.pad))))return []
+  const H=chips[0].pins[0].h,eps=.036*H
+  const gap=(a,b)=>Math.max(0,a.l-b.r,b.l-a.r,a.t-b.b,b.t-a.b)
+  const at=(x,y)=>({l:x,r:x,t:y,b:y})
+  const ends=l=>[at(l.l,l.t),at(l.r,l.b)]
+  const parent=lines.map((_,i)=>i)
+  const find=i=>{while(parent[i]!==i)i=parent[i];return i}
+  const join=(a,b)=>{parent[find(a)]=find(b)}
+  for(const [i,a] of lines.entries())for(let j=0;j<i;j++){
+   const b=lines[j]
+   if(gap(a,b)>eps)continue
+   if(ends(a).some(e=>gap(b,e)<=eps)||ends(b).some(e=>gap(a,e)<=eps))join(i,j)
+  }
+  const named=new Map()
+  function mark(s,i){
+   if(named.has(s))join(i,named.get(s))
+   else named.set(s,i)
+  }
+  for(const [i,a] of lines.entries()){
+   if(a.h>eps){
+    if(triangles.some(t=>Math.abs(t.x-a.x)<eps&&Math.abs(t.t-a.b)<eps&&t.w>H*.5&&t.w<H))mark('GND',i)
+   }else if(a.w>.7*H&&a.w<H*1.3){
+    const top=v.words.filter(w=>/^(?:V[A-Z]*\d+[VP]\d+|VCC|VDD|VBAT|\+\d+V)$/.test(w.s)&&Math.abs(w.x-a.x)<H*.15&&a.t>w.y&&a.t-w.y<.6*H)
+    if(top.length===1)mark(top[0].s,i)
+   }
+  }
+  const track=i=>'box'+find(i)
+  const labels=i=>[...named].filter(([,k])=>find(k)===find(i)).map(([s])=>s)
+  if([...named.values()].some(i=>labels(i).length>1))return []
+  for(const c of chips)for(const p of c.pins){
+   const ids=lines.flatMap((l,i)=>l.h<eps&&Math.abs(l.y-p.y)<p.h*.16&&Math.abs((p.side==='L'?l.r:l.l)-p.x)<eps?[i]:[])
+   if(ids.length!==1)continue
+   p.track=track(ids[0]);p.signal=labels(ids[0])[0]
+   if(p.label==='GND'&&p.signal&&p.signal!=='GND')return []
+  }
+  const keep=chips.filter(c=>c.pins.every(p=>p.track))
+  if(keep.length<2||!keep.some(a=>keep.some(b=>b!==a&&b.pins.some(t=>!t.signal&&a.pins.some(u=>u.track===t.track)))))return []
+  // Two horizontal plates, a wire entering each side at its midpoint,
+  // and a value with units. Reject grounded shorts and disconnected plates.
+  const horizontal=lines.filter(l=>l.h<eps&&l.w>.45*H&&l.w<H)
+  for(const top of horizontal)for(const bottom of horizontal){
+   if(Math.abs(bottom.x-top.x)>eps||Math.abs(bottom.w-top.w)>eps||bottom.y-top.y<.15*H||bottom.y-top.y>.38*H)continue
+   const a=lines.indexOf(top),b=lines.indexOf(bottom)
+   if(find(a)===find(b)||![a,b].every(i=>keep.some(c=>c.pins.some(p=>p.track===track(i)))))continue
+   if(!lines.some(l=>l.h>.4*H&&Math.abs(l.x-top.x)<eps&&Math.abs(l.b-top.y)<eps)||!lines.some(l=>l.h>.4*H&&Math.abs(l.x-bottom.x)<eps&&Math.abs(l.t-bottom.y)<eps))continue
+   const name=v.words.filter(w=>w.x>top.x&&w.x<top.x+H*1.8&&w.y<top.t&&w.y>top.t-H*.6).sort((a,b)=>a.x-b.x).map(w=>w.s).join('')
+   const m=name.match(/^(\d+(?:\.\d+)?)([nμµup])F$/)
+   if(!m||!(+m[1]>0))continue
+   const value=+m[1]*({p:1e-12,n:1e-9,u:1e-6,'μ':1e-6,'µ':1e-6})[m[2]]
+   keep.push({model:name,source:'电容极板与容量标注',passive35:'capacitor',value,page,ref:'',x:top.x,y:top.y,expected:2,missing:[],conflicts:[],partial35:true,pins:[a,b].map((i,k)=>({x:lines[i].x,y:lines[i].y,pad:String(k+1),label:'',track:track(i),signal:labels(i)[0]}))})
+  }
+  return keep
+ }
+ function capture(v,page){
+  const devices=read(v,page)
+  if(!devices.length)return null
+  const nets=new Map(),refs={U:0,C:0}
+  for(const d of devices)for(const p of d.pins){
+   if(!nets.has(p.track))nets.set(p.track,{names:new Set(),ports:new Set(),count:0})
+   const n=nets.get(p.track)
+   if(p.signal)n.names.add(p.signal)
+   if(p.pad.startsWith('端口-'))n.ports.add(p.label)
+   n.count++
+  }
+  let index=1
+  for(const n of nets.values()){
+   if(n.names.size>1||n.count<2)return null
+   n.label=[...n.names][0]||(n.ports.size===1?[...n.ports][0]:'NET'+index++)
+  }
+  if(new Set([...nets.values()].map(n=>n.label)).size!==nets.size)return null
+  const warnings=['仅复核有独立焊盘框的局部端口，芯片型号、封装和其余信号未确定，不能据此装配。']
+  const parts=devices.map(d=>{
+   const k=d.passive35?'C':'U'
+   const ref=k+(++refs[k])
+   return {...d,ref,type:d.passive35||'custom',pins:d.pins.map(p=>({...p,net:nets.get(p.track).label}))}
+  })
+  return {page,parts,warnings}
+ }
+ return {read,capture}
+})()
+
+</script>
+<script>
+// Separate, explicitly requested bench experiment. No supply inferred by the DC command.
+const Reg35=(()=>{
+ 'use strict'
+ const key=(p,i)=>p.id+':'+i
+ const known=p=>p.type==='custom'&&['1238DBDC00-voltage-reg_7805','1238DBdfgDC00-vofdghfhjaer'].includes(p.moduleId)
+ const jack=p=>p.type==='custom'&&p.moduleId==='d8f570d723ea4d14f9b61b34575a9699'
+ function run(q){
+  const only=(fn,title)=>{
+   const t=q.parts.filter(fn)
+   if(t.length!==1)throw Error('需要单个'+title)
+   return t[0]
+  }
+  const u=only(known,'5 V 稳压器'),j=only(jack,'电源插座')
+  const check=(p,s)=>{
+   if(p.pins.join('|')!==s||p.connectorIds?.join('|')!=='connector0|connector1|connector2')throw Error('引脚与封装不匹配 · '+p.id)
+  }
+  check(u,'input voltage|GND|output voltage')
+  check(j,'GND|VCC|GND')
+  if(q.parts.some(t=>['battery','current','ohmmeter','vcvs'].includes(t.type)||Lab32.uno(t)))throw Error('已有其他供电源或控制板')
+  const prefix='TGREG35_'
+  if([...q.parts,...q.wires].some(t=>t.id.startsWith(prefix)))throw Error('试算编号冲突')
+  const raw=Lab32.dc(q,false),net=(p,i)=>raw.pinNet[key(p,i)]
+  const g=net(u,1),out=net(u,2),input=net(u,0),supply=net(j,1)
+  if(!g||!out||!input||!supply||net(j,0)!==g||net(j,2)!==g||q.parts.some(p=>p.type==='ground'&&net(p,0)!==g))throw Error('稳压器与插座未共地')
+  if(new Set([g,out,input]).size!==3||[g,out].includes(supply))throw Error('电源端子短接')
+  const series=q.parts.filter(t=>t.type==='diode'&&net(t,0)===supply&&net(t,1)===input)
+  const toggles=q.parts.filter(t=>t.moduleId==='1238DBDC00-toggle-switch'&&net(t,1)===supply&&[0,2].some(i=>net(t,i)===input))
+  if(input!==supply&&series.length+toggles.length!==1)throw Error('无法确认供电路径或极性')
+  if(input===supply&&(series.length||toggles.length))throw Error('输入端存在并联路径')
+  const sw=toggles[0]
+  if(sw)check(sw,'L1|COM|L2')
+  const ground=key(u,1),cases=[]
+  function trial(source,ohms,closed){
+   const c=structuredClone(conductive(q))
+   c.parts=c.parts.filter(p=>p.type!=='note')
+   const add=(name,type,value,a,b)=>{
+    const id=prefix+name,obj={...template(type),value,id}
+    c.parts.push(obj)
+    c.wires.push({a:id+':0',b:a,id:id+'a'},{a:id+':1',b:b,id:id+'b'})
+    return obj
+   }
+   add('J','battery',source,key(j,1),ground)
+   if(sw&&closed)add('S','resistor',.05,key(j,1),key(u,0))
+   const load=add('R','resistor',ohms,key(u,2),ground)
+   // The input sinks the measured output current and the assumed quiescent current.
+   if(!closed){
+    // The input capacitor has no DC path. Do not assign a voltage to its floating terminal.
+    const a=Engine.analyze(c)
+    const y=a.readings[load.id],amp=-a.readings[prefix+'J']?.current
+    if(!a.ok||!y||!Number.isFinite(amp)||Math.abs(amp)>1e-7||Math.abs(y.voltage)>1e-7)throw Error('开关断开后仍有外部激励或浮空回路')
+    cases.push({source,ohms,closed,vin:null,vout:y.voltage,iout:0,load:y.current,amp,watts:null})
+    return
+   }
+   const sink=add('I','current',.005,key(u,0),ground)
+   const driver=add('V','battery',0,key(u,2),ground)
+   let last=null
+   for(let k=0;k<16;k++){
+    const a=Engine.analyze(c)
+    if(!a.ok)throw Error('稳压试算不收敛 '+[source,ohms,closed,k]+' '+JSON.stringify(a.issues.filter(t=>t.level==='error')))
+    const read=t=>a.readings[t.id]
+    const vin=read(sink).voltage,vout=read(driver).voltage,iout=-read(driver).current
+    const target=Math.min(5,Math.max(0,vin-2))
+    if(![vin,vout,iout].every(Number.isFinite)||iout< -1e-6||iout>.2)throw Error('超出试算范围')
+    const iIn=.005+Math.max(0,iout)
+    if(Math.abs(target-vout)<1e-7&&Math.abs(iIn-sink.value)<1e-7){
+     const amp=-a.readings[prefix+'J'].current
+     if(!Number.isFinite(amp)||Math.abs(amp-iIn)>1e-6)throw Error('输入电流或开关回路不符合假设')
+     last={source,ohms,closed,vin,vout,iout,load:read(load).current,amp,watts:vin*iIn-vout*iout}
+     break
+    }
+    sink.value=iIn;driver.value=target
+   }
+   if(!last)throw Error('压差迭代未收敛')
+   cases.push(last)
+  }
+  for(const volts of [6,9,12])for(const ohms of [1000,220])trial(volts,ohms,true)
+  if(sw)trial(9,1000,false)
+  return {regulator:u.id,plug:j.id,path:sw?sw.id:series[0]?.id||'直连',cases,
+   unmodeled:raw.unmodeled.filter(id=>![u.id,j.id,sw?.id].includes(id)),
+   scenario:'外接电源与测试电阻。5 V 稳压器简化模型，压差 2 V、静态电流 5 mA、开关导通 0.05 Ω。未含启动、温升、限流和 MCU 负载，断开时按稳态放电处理。'}
+ }
+ function panel(){
+  const t=run(project)
+  modal('稳压器 · 外接电源试算','<div class="instrument"><p>'+esc(t.scenario)+'</p><p>'+esc([t.plug,t.path,t.regulator].join(' → '))+'</p><pre style="overflow:auto">'+
+   ['电源　负载　 输入 V　输出 V　负载 mA　耗散 mW',...t.cases.map(c=>(c.closed?c.source+' V':'断开')+'  '+c.ohms+' Ω   '+[c.vin,c.vout,c.load*1000,c.watts===null?null:c.watts*1000].map(x=>(x===null?'悬空/未知':x.toFixed(3)).padStart(7)).join(' '))].join('\n')+
+   '</pre><p>未建模　'+esc(t.unmodeled.join(' / ')||'无')+'</p></div>')
+ }
+ return {known,run,panel}
+})()
+
+</script>
+<script>
 // Keep USB and GPIO assumptions separate from the saved board.
 const Lab32=(()=>{
  const uno=p=>p.type==='custom'&&/^(?:arduino_?uno_?(?:rev3(?:\(fix\))?|r3)|4321DEAB24_ST)$/i.test(p.moduleId)
@@ -33051,6 +33285,10 @@ const Live32=(()=>{
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
    case 'tg_dc':
+    if(a.regulator===true){
+     if(a.sweep||a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('稳压试算不可叠加其他激励')
+     return {...s,regulator:Reg35.run(project)}
+    }
     if(a.sweep===true){
      if(a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('端口扫描不能叠加其他激励')
      return {...s,sweep:Probe35.sweep(project)}
@@ -33168,7 +33406,7 @@ async function act(k){
    throw Error('附近没有合适的位置。请先腾出空间。')
   },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
-  trace32:Lab32.scope,usb32:Lab32.power,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
+  trace32:Lab32.scope,usb32:Lab32.power,reg35:Reg35.panel,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
   mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
   run:()=>{
    if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');

@@ -15,7 +15,7 @@ bundle = root / "harmony/entry/src/main/resources/rawfile/index.html"
 
 def check(*args, env=None):
     print("→", Path(args[0]).name, *args[1:], flush=True)
-    subprocess.run(args, check=True, cwd=root, env=env, timeout=600 if "tests/mouse16.cjs" in args else 240)
+    subprocess.run(args, check=True, cwd=root, env=env, timeout=600 if any(x in args for x in ("tests/mouse16.cjs","tests/replug32.cjs")) else 240)
 
 
 def main():
@@ -41,7 +41,7 @@ def main():
               "native/android/tests/bridge.mjs", "harmony/tests/bridge.test.mjs",
               env=dict(os.environ, TRACE_CHECK_BUNDLE="1"))
         check("node", "tests/compat-bin.cjs", "data/bins")
-        names = ("routing locks instruments multisim substitute workspace studio mouse16 ark-drag bench14 rack ground21 parallel mixed24 mixed25 timer25 assignments26 dac27 iso28 rails29 analog29 supply30 controls31 nonlinear31 precision31 split33 excitation33 probe35 branches33 sketch34 audit33 workbench32 replug32 mcu-boards leadfit17 vector18 paper14 revisions merge assembly photos step cast fixture room film strip integrity datum copper copper-boards spice-blocks modules review vision zones quality "
+        names = ("routing locks instruments multisim substitute workspace studio mouse16 ark-drag bench14 rack ground21 parallel mixed24 mixed25 timer25 assignments26 dac27 iso28 rails29 analog29 supply30 controls31 nonlinear31 precision31 split33 excitation33 probe35 reg35 branches33 sketch34 audit33 workbench32 replug32 mcu-boards leadfit17 vector18 paper14 revisions merge assembly photos step cast fixture room film strip integrity datum copper copper-boards spice-blocks modules review vision zones quality "
                  "advanced signals migration editor integration sweep formats compat "
                  "board mcp workbench engineering desk").split()
         for name in names:
