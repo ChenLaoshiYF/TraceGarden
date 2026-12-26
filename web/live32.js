@@ -108,10 +108,20 @@ const Live32=(()=>{
      return {...s,sha256:a.digest,outline:{rings,...Profile36.metrics(rings),ignored,unit:'mm',origin:'top-left'}}
     }
     const fz=['fz','fzz'].includes(ext)
-    const {project:q,warnings,view:v}=await (fz?Fritzing:Formats).read(file)
-    q.breadboard=false;q.original={ext,data:a.data}
+    if(a.physical&&!fz)throw Error('实体孔导入仅适用于 FZ / FZZ')
+    const {project:logical,warnings,view:v,assembly}=await (fz?Fritzing.read(file,{physical:true}):Formats.read(file))
+    const physical=a.physical===true
+    if(physical&&!assembly?.project)throw Error(assembly?.reason||'没有带连线的面包板')
+    if(physical&&a.apply===true&&assembly.changes.length&&a.acceptChanges!==true)throw Error('请核对预检的调整清单，再传 acceptChanges=true')
+    const q=physical?assembly.project:logical
+    q.breadboard=physical;q.original={ext,data:a.data}
     validate(q)
     const result={name:q.name,parts:q.parts.length,wires:q.wires.length,view:v||'bb',warnings}
+    if(assembly){
+     const {mode,details,changes,reason}=assembly
+     result.assembly={mode,details,changes,reason,physical}
+     if(physical)warnings.unshift('实物副本不含原 PCB 走线，请另存并核对引脚。')
+    }
     if(q.board.profile36)result.outline={rings:q.board.profile36,...Profile36.metrics(q.board.profile36),unit:'mm',origin:'top-left'}
     if(a.apply===true){
      if(a.sha256!==a.digest||!a.digest||a.rev!==state().rev||drag||routeStart||$('#modal').open)throw Error('文件摘要或工程状态已变动，请重新预检并读取 tg_state')

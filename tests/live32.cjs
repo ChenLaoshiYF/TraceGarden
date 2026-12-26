@@ -19,7 +19,7 @@ async function call(name,args={},err=false){
 }
 ;(async()=>{
  const info=await send('initialize',{protocolVersion:'2025-06-18'})
- assert.equal(info.serverInfo.version,'0.38.0')
+ assert.equal(info.serverInfo.version,'0.39.0')
  const tools=(await send('tools/list')).tools
  assert.equal(tools.length,25)
  assert.ok(tools.find(t=>t.name==='tg_preview')?.annotations.readOnlyHint)

@@ -8,6 +8,8 @@ html=(root/'harmony/entry/src/main/resources/rawfile/index.html').read_text('utf
 sys.path.insert(0, str(root/'tools'))
 from wasm_compat import embedded
 kernel = embedded(html)
+for script in ['fzseat39','files','live32']:
+    assert (root/'web'/(script+'.js')).read_text('utf8').strip() in html
 for key,n in [('EXAMPLES',124),('PROGRAMS',50),('BINS',28)]:
     records=json.loads(re.search(r'const '+key+r'=(\[.*?\]);\n',html)[1])
     assert len(records)==n
@@ -76,11 +78,11 @@ with ZipFile(root/'packages/TraceGarden-0.32.1-MCU.zip') as projects:
     for file in fixtures.iterdir():
         if file.suffix in ('.md','.tgarden','.json'):
             assert file.read_bytes().replace(b'\r\n',b'\n')==projects.read(file.name)
-with ZipFile(root/'packages/TraceGarden-0.38.0-OpenHarmony-unsigned.hap') as hap:
+with ZipFile(root/'packages/TraceGarden-0.39.0-OpenHarmony-unsigned.hap') as hap:
     assert hap.testzip() is None
     meta=json.loads(hap.read('module.json'))
     assert meta['app']['bundleName']=='org.tracegarden.editor'
-    assert meta['app']['versionCode']==3800 and '2in1' in meta['module']['deviceTypes']
+    assert meta['app']['versionCode']==3900 and '2in1' in meta['module']['deviceTypes']
     assert hap.read('resources/rawfile/index.html').decode().replace('\r\n','\n')==html
     assert hap.getinfo('ets/modules.abc').file_size>0
     assert not any(n.endswith(('.p7b','.p12','.jks','.pem')) for n in hap.namelist())

@@ -2,17 +2,49 @@
 const Benches=(()=>{
  'use strict'
  const sizes={
-  legacy:['教学板 · 420 孔',30,30],mini:['迷你板 · 170 孔',17,0],
+  legacy:['教学板 · 420 孔',30,30],mini:['迷你板 · 170 孔',17,0,4],
   half:['半长板 · 400 孔',30,25],full:['全长板 · 830 孔',63,50],
-  plain:['端子板 · 630 孔',63,0],rail:['电源条 · 100 孔',0,50]
+  plain:['端子板 · 630 孔',63,0],rail:['电源条 · 100 孔',0,50],
+  f400:["400 孔 · J 排在上",30,25,1],
+  f830:["830 孔 · J 排在上",63,50,2],
+  f840:["840 孔 · 中断电源轨",64,50,3],
+  f420:["420 孔 · 旧式双电源轨",32,25,5],
+  f270:["270 孔 · 上下单轨",23,20,6],
+  f200:["200 孔 · 无电源轨",20,0,7]
  }
  const rows=[148,164,180,196,212,260,276,292,308,324]
  const key=p=>p.x+','+p.y
+ // Match the printed labels and individual rail breaks of the imported board.
+ const railKeys=kind=>kind==='f270'?[1,2]:kind==='rail'?[0,1]:[0,1,2,3]
+ const defaultCuts=kind=>kind==='f840'?[...rails9]:[]
+ const layouts=new Map()
+ function profile(b){
+  const code=sizes[b.kind][3]
+  if(!code)return null
+  const mask=b.cuts.reduce((m,y)=>m|(1<<rails9.indexOf(y)),0),key=code+':'+mask
+  if(layouts.has(key))return layouts.get(key)
+  const v=Engine.contacts('sockets',[code,mask])
+  const cols=[],tracks=[[],[],[],[]],holes=new Map(),letters=[]
+  for(let i=0;i<v.length;i+=7){
+   const row=v[i],col=v[i+1],r=v[i+2],n=v[i+3]
+   const letter='ABCDEFGHIJWXYZ'[row],source=code<=2?'pin'+col+letter:letter+col
+   const part={column:r<10?col:n,row:r<10?letter:['T+','T-','B+','B-'][r-10],
+      x:v[i+4],y:v[i+5],group:'FZ'+v[i+6],source}
+   holes.set(source,part)
+   if(r<10){(cols[n-1]||(cols[n-1]=[])).push(part);letters[r]=letter}
+   else tracks[r-10].push(part)
+  }
+  const result={cols,tracks,holes,letters}
+  layouts.set(key,result)
+  return result
+ }
  const primary=()=>({kind:'legacy',x:0,y:0,cuts:[]})
  const config=q=>q.benches14||[{...primary(),cuts:q.railCuts||[]}]
- const accessory=p=>!!(p.scope||p.generator||p.via10||['note','battery','ammeter','voltmeter','ohmmeter','ground','vcvs','current'].includes(p.type)||p.header14||developmentBoard(p)&&!p.dip14)
+ const accessory=p=>p.external39||!p.foot39&&!!(p.freeEnd39||p.scope||p.generator||p.via10||['note','battery','ammeter','voltmeter','ohmmeter','ground','vcvs','current'].includes(p.type)||p.header14||developmentBoard(p)&&!p.dip14)
  function frame(b){
   const [,cols,rail]=sizes[b.kind]
+  if(b.kind==='mini'&&b.profile39)return {x:b.x+152,y:b.y+124,w:289,h:224}
+  if(sizes[b.kind][3]&&rail)return {x:b.x+144,y:b.y+68,w:16*(cols-1)+48,h:336}
   const span=cols||rail+Math.floor((rail-1)/5)
   return {x:b.x+120,y:b.y+(cols&&!rail?120:62),w:80+span*16,h:cols?(rail?344:232):70}
  }
@@ -48,9 +80,11 @@ const Benches=(()=>{
     }
    }
    s+=label(f.x+18,y0+13,id,9,'#6c726d')
-   function insert(col,row,x,y,bus){
+   const model=profile(b)
+   function insert(col,row,x,y,bus,source){
     const name=id+'.'+row+col,group=id+'/'+bus
     const c={x:x+b.x,y:y+b.y,group,name,col,row,index:i}
+    if(source)c.source39=source
     if(!groups.has(group))groups.set(group,[])
     c.strip=groups.get(group)[0]?.strip||groups.size
     c.slot=slots.length;slots.push(c)
@@ -61,24 +95,28 @@ const Benches=(()=>{
     const w=f.w-4
     s+=rect(f.x+2,b.y+224,w,24,1,'#fff')+rect(f.x+2,b.y+224,w,22,1,'url(#channel15)')
     for(let j=0;j<cols;j+=5)s+=rect(b.x+166+j*16,b.y+225,4,20,.65,'#f9f8f445')+rect(b.x+165+j*16,b.y+225,1,20,.25,'#41433c29')
-    for(const x of [f.x+22,f.x+f.w-22])rows.forEach((y,j)=>s+=label(x,b.y+y+3,'ABCDEFGHIJ'[j],9,'#575958'))
+    for(const x of [f.x+22,f.x+f.w-22])rows.forEach((y,j)=>s+=label(x,b.y+y+3,(model?.letters||'ABCDEFGHIJ')[j],9,'#575958'))
     for(let j=0;j<cols;j++){
      const x=168+j*16
-     if(!j||j===cols-1||(j+1)%5===0)for(const y of [138,341])s+=label(b.x+x,b.y+y,j+1,9,'#595c59')
-     rows.forEach((y,k)=>insert(j+1,'ABCDEFGHIJ'[k],x,y,(k<5?'A':'F')+(j+1)))
+     const number=model?model.cols[j][0].column:j+1
+     if(!j||number===1||j===cols-1||number%5===0)for(const y of [138,341])s+=label(b.x+x,b.y+y,number,9,'#595c59')
+     if(model)for(const h of model.cols[j])insert(h.column,h.row,h.x,h.y,h.group,h.source)
+     else rows.forEach((y,k)=>insert(j+1,'ABCDEFGHIJ'[k],x,y,(k<5?'A':'F')+(j+1)))
     }
    }
-   if(rail)rails9.slice(0,cols?4:2).forEach((y,k)=>{
-    const split=b.cuts.includes(y),gap=b.kind==='legacy'?0:1
+   if(rail)railKeys(b.kind).forEach(k=>{
+    const track=model?.tracks[k],y=track?track[0].y:rails9[k]
+    const split=b.cuts.includes(rails9[k]),gap=b.kind==='legacy'?0:1
     const x0=168+Math.floor(((cols||59)-rail-gap*Math.floor((rail-1)/5))/2)*16
-    const x=j=>x0+16*(j+gap*Math.floor(j/5))
+    const x=j=>track?track[j].x:x0+16*(j+gap*Math.floor(j/5))
     const c=k%2?'#22649e':'#c72c22',half=Math.floor(rail/2)
     const yt=b.y+y+(k%2?11:-11),lo=b.x+x(0)-8,hi=b.x+x(rail-1)+8
     const mid=b.x+(x(half-1)+x(half))/2
     s+=path('M'+lo+' '+yt+(split?'H'+(mid-8)+' M'+(mid+8)+' '+yt:'')+'H'+hi,c,1.7)
     if(split)s+=label(mid,yt+3,'//',10,c)
     for(const t of [lo-15,hi+15])s+=label(t,y+b.y+4,k%2?'−':'+',13,c)
-    for(let j=0;j<rail;j++)insert(j+1,['T+','T-','B+','B-'][k],x(j),y,'R'+k+(split&&j>=half?'r':'l'))
+    if(track)for(const h of track)insert(h.column,h.row,h.x,h.y,h.group,h.source)
+    else for(let j=0;j<rail;j++)insert(j+1,['T+','T-','B+','B-'][k],x(j),y,'R'+k+(split&&j>=half?'r':'l'))
    })
    art+=s
   })
@@ -91,24 +129,27 @@ const Benches=(()=>{
   const a=atlas(q),used=new Map(),issues=[],bus=new Map()
   const landed=new Map()
   if(!q.breadboard)return {a,bus,used,issues,landed}
+  const inHeader=q.parts.some(p=>p.docks39)?new Set(FzSeat39.docked(q,positions).map(e=>e[0])):null
   const entries=[],input=[a.cells.size,0]
   for(const p of q.parts){
    if(accessory(p))continue
    for(let i=0;i<p.pins.length;i++){
+    if(inHeader?.has(p.id+':'+i)||p.aux39&&FzSeat39.aux(p,i))continue
     const id=p.id+':'+i,h=contact(a,positions[id])
     if(!h)continue
-    entries.push({p,id,h});landed.set(id,h)
-    input.push(h.slot,h.strip,Number(!!p.anchor14))
+    const terminal=p.anchor14||p.foot39&&FzSeat39.alias(p,i)
+    entries.push({p,id,h,terminal});landed.set(id,h)
+    input.push(h.slot,h.strip,Number(!!terminal))
    }
   }
   input[1]=entries.length
   if(entries.length&&Engine.available){
    const groups=Engine.contacts('pins',input)
    for(let i=0;i<entries.length;i++){
-    const {p,id,h}=entries[i],key=entries[groups[2*i]-1].h.group
+    const {p,id,h,terminal}=entries[i],key=entries[groups[2*i]-1].h.group
     if(!bus.has(key))bus.set(key,[])
     bus.get(key).push(id)
-    if(p.anchor14)continue
+    if(terminal)continue
     const prior=groups[2*i+1]
     if(prior)issues.push({id:p.id,level:'error',message:h.name+' 共孔 · '+id+' 与 '+entries[prior-1].id})
     else used.set(h.name,id)
@@ -117,6 +158,14 @@ const Benches=(()=>{
   return {a,bus,used,issues,landed}
  }
  function model(p){
+  if(p.docks39&&p.moduleId==='3234DBDC80leg')return [0,0,0,0,0]
+  if(p.aux39&&p.moduleId==='multimeter_straight-red-probe_1')return [0,0,0,0,0]
+  if(p.foot39&&p.type==='battery')return [0,0,0,0,0]
+  if(p.foot39){
+   const width=Math.max(...p.foot39.map(a=>Math.abs(a[0]))),height=Math.max(...p.foot39.map(a=>Math.abs(a[1])))
+   const hw=Math.max(7,width-5),hh=Math.max(7,height-5)
+   return [Math.round((p.bb?.r||0)/90),-hw,hw,-hh,hh]
+  }
   const nano=Controllers.isNano(p),led=p.type==='led'
   const w=nano?136:p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):led?18:28
   const h=nano?56:p.smallCap19||p.span17?6.999:p.adapter18?24.999:p.dip14?p.dip14*8-6.001:p.type==='custom'?24.999:13.999
@@ -163,10 +212,12 @@ const Benches=(()=>{
     if(t)meters.set(id,{x:t.x-Math.round(n*Math.sin(a)),y:t.y+Math.round(n*Math.cos(a)),plug:true})
    })
   }
+  const loose=new Set(q.parts.filter(p=>p.freeEnd39).map(p=>p.id+':0'))
   for(const w of q.wires){
    const pair={a:ps[w.a],b:ps[w.b]}
    for(const k of ['a','b']){
     const t=ps[w[k]]
+    if(t&&loose.has(w[k]))pair[k]={...t,loose39:true}
     if(t&&meters.has(w[k]))pair[k]=meters.get(w[k])
    }
    ends.set(w.id,pair)
@@ -211,7 +262,7 @@ const Benches=(()=>{
    const slot=choose([{h,target}])[0]
    return slot>0?a.slots[slot]:null
   }
-  return {a,bus,used,issues,ends,free,socketFor,blocked,covers}
+  return {a,bus,used,issues,landed,ends,free,socketFor,blocked,covers}
  }
  function points(w,layout,ps){
   const pair=layout?.ends.get(w.id)
@@ -261,7 +312,7 @@ const Benches=(()=>{
  function snap(p,at){
   if(!project.breadboard||!p||accessory(p))return null
   if(p.dip14)return mount(p,at,45)
-  const a=atlas(project),pattern=localPins(p,'bb')
+  const a=atlas(project),pattern=localPins(p,'bb').filter((_,i)=>!p.aux39||!FzSeat39.aux(p,i))
   if(!Engine.available||!pattern.length)return null
   const r=(p.bb?.r||0)*Math.PI/180,c=Math.round(Math.cos(r)),s=Math.round(Math.sin(r))
   const points=pattern.flatMap(pt=>[at.x+c*pt.x-s*pt.y,at.y+s*pt.x+c*pt.y])
@@ -277,10 +328,10 @@ const Benches=(()=>{
  }
  function ledger(q,layout=plan(q)){
   return [['跳线','端点一','插孔一','端点二','插孔二'],...q.wires.map(w=>{
-   const pair=layout.ends.get(w.id),show=p=>p?p.name||'外接':'未落孔'
+   const pair=layout.ends.get(w.id),show=p=>p?(p.loose39?'悬空':p.name||'外接'):'未落孔'
    return [w.id,w.a,show(pair.a),w.b,show(pair.b)]
   })]
  }
- return {atlas,contact,hits,plan,verify,config,sizes,frame,points,mount,snap,guard,ledger,accessory,model,spatial}
+ return {profile,railKeys,defaultCuts,atlas,contact,hits,plan,verify,config,sizes,frame,points,mount,snap,guard,ledger,accessory,model,spatial}
 })()
 let plugs14=null

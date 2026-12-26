@@ -467,7 +467,7 @@
     return [...edges.values()];
   }
 
-  function convert(root, defs, project, warnings) {
+  function convert(root, defs, project, warnings, physical) {
     const rows = new Map(), groups = new Groups(), pins = new Map();
     const segments = {bb:[], sch:[], pcb:[]}, ids = new Set();
     const boards = many(root, ':scope > boards > board');
@@ -626,6 +626,7 @@
       while (ids.has('w'+i)) i++;
       w.id = 'w'+i++;
     }
+    if(physical)return FzSeat39.prepare(project,rows,pins,segments.bb);
   }
   async function inspect(file) {
     const files = await unpack(file), sketches = files.filter(f => /\.fz$/i.test(f.name));
@@ -638,7 +639,7 @@
     }
     return {files,root,exposed,sourceVersion}
   }
-  async function read(file) {
+  async function read(file,options={}) {
     const {files,root,exposed,sourceVersion}=await inspect(file)
     const warnings=new Set(),defs=new Map()
     const sketches=files.filter(f=>/\.fz$/i.test(f.name))
@@ -657,10 +658,11 @@
       name:label(attr(root, 'tgName') || (file.name || sketches[0].name).replace(/\.fzz?$/i,'')) || 'Fritzing',
       version:1, parts:[], wires:[], breadboard:false, board:{x:90,y:60,w:620,h:380}, code:programs[0]?.text || ''
     };
-    convert(root,defs,project,warnings);
+    const assembly=convert(root,defs,project,warnings,options.physical);
     warnings.add('图形、封装及板框为近似转换，请核对引脚和布线后再使用。');
     project.sourceInfo={format:'Fritzing',version:label(sourceVersion,48),pathAlerts:exposed}
-    return {project,warnings:[...warnings]};
+    if(assembly?.project)assembly.project.sourceInfo=structuredClone(project.sourceInfo);
+    return {project,warnings:[...warnings],assembly};
   }
   const escape = value => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
     .replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);

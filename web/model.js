@@ -147,6 +147,9 @@ function conductive(q){
   }
  }
  if(q.breadboard){
+  if(q.parts.some(p=>p.docks39))for(const [pin,target] of FzSeat39.docked(q,positions)){
+   join('dock:'+pin,pin);join('dock:'+pin,target)
+  }
   const {bus}=Benches.hits(q,positions)
   for(const [group,ids] of bus)for(const id of ids)join('seat:'+group,id)
  }
@@ -170,6 +173,14 @@ function validate(q){
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   Controllers.validatePart(p)
   if(p.assembly36!==undefined)Module36.inspect(p)
+  if(p.docks39!==undefined&&(!Array.isArray(p.docks39)||p.docks39.length>p.pins.length||p.docks39.some(d=>!Array.isArray(d)||d.length!==2||!Number.isInteger(d[0])||d[0]<0||d[0]>=p.pins.length||typeof d[1]!=='string'||!/^\w[\w-]{0,99}:\d{1,4}$/.test(d[1]))))fail('排母对接')
+  if(p.aux39!==undefined&&!FzSeat39.validAux(p))fail('板外端子位置无效')
+  if(p.freeEnd39!==undefined&&(p.freeEnd39!==true||p.anchor14!==true||p.temporary37||p.foot39||p.via10))fail('未插线头')
+  if(p.external39!==undefined&&(p.external39!==true||p.foot39&&!FzSeat39.heads.has(p.moduleId)||p.anchor14||p.mcu14||!p.moduleId))fail('板外器件标志')
+  if(p.foot39!==undefined){
+   if(!Array.isArray(p.foot39)||p.foot39.length!==p.pins.length||!p.foot39.length||p.anchor14||p.adapter18||p.span17!==undefined||p.flex37||p.mcu14||p.smallCap19||p.dip14)fail('原图封装冲突')
+   if(!p.foot39.every(a=>Array.isArray(a)&&a.length===2&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=2048))||new Set(p.foot39.map(a=>a.join(','))).size!==p.foot39.length-Number(!!FzSeat39.alias(p,2)))fail('原图针脚坐标无效')
+  }
   if(p.anchor14!==undefined&&(p.type!=='junction'||p.anchor14!==true))fail('插孔端点')
   if(p.via10!==undefined&&(p.type!=='junction'||p.via10!==true))fail('过孔类型')
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}

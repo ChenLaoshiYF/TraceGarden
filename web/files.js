@@ -12,6 +12,18 @@ async function saveFile(name,blob){
  }
  show((window.traceFiles?'已保存 ':'已请求下载 ')+name)
 }
+// Reconstruction is opt-in. Keep logical PCB routes in the initial undo step.
+function assemblyReport39(assembly){
+ if(!assembly)return ''
+ if(!assembly.project)return '<p><strong>仅打开逻辑图</strong> · '+esc(assembly.reason)+'。请参照原图检查后再布线。</p>'
+ const {details:d,changes}=assembly
+ const rows=changes.map(t=>[t.wire||t.board,t.end?.toUpperCase(),t.reason,t.from+' → '+t.to].filter(Boolean).map(s=>esc(String(s))).join(' · '))
+ return '<section><strong>按原图插孔装配</strong><p>'+d.boards+' 块面包板 · '+d.pins+' 只落板引脚 · '+d.jumpers+' 根跳线 · '+d.loose+' 个悬空端</p>'+
+ (rows.length?'<details open><summary>请核对 '+rows.length+' 处调整</summary><ol>'+rows.map(s=>'<li>'+s+'</li>').join('')+'</ol></details>':'<p>未建议换孔。请检查封装方向和引脚跨度。</p>')+
+ '<p>副本按实际插孔导通，不继承 PCB 走线。撤销一次可回到导入的逻辑图。</p>'+
+ '<button type="button" class="primary wide" id="applyAssembly39">'+(rows.length?'接受调整并打开装配副本':'打开原孔装配副本')+'</button>'+
+ '<button class="wide" data-do="close">保留逻辑图和原有走线</button></section>'
+}
 async function importFile(file){
  if(!file)return;
  if(file.size>16*1024*1024)throw Error('文件超过 16 MiB。');
@@ -41,14 +53,23 @@ async function importFile(file){
   const p=await Fritzing.part(file);registerPart(p);show('已导入引脚定义 · 图形和封装为近似表示');return
  }
  if(/\.fzz?$/i.test(file.name)){
-  const {project:q,warnings}=await Fritzing.read(file);
+  const {project:q,warnings,assembly}=await Fritzing.read(file,{physical:true});
   if(file.size<=8*1024*1024){
    q.original={ext:file.name.toLowerCase().endsWith('.fzz')?'fzz':'fz',data:encodeBytes(await file.arrayBuffer())};
    warnings.unshift('原文件副本已保留在 .tgarden 工程内。通过导出菜单可找回未经转换的文件。')
   }else warnings.unshift('原文件超过 8 MiB，工程中未保留原件，请自行保管。');
   if(q.sourceInfo)warnings.unshift(q.sourceInfo.format+' · 版本 / Schema '+q.sourceInfo.version+(q.sourceInfo.pathAlerts?' · 路径提示 '+q.sourceInfo.pathAlerts+' 处':''));
   q.breadboard=false;replace(q);
-  if(warnings.length)modal('导入完成 · 请核对',`<p>${q.parts.length} 个对象 · ${q.wires.length} 条导线</p>`+warnings.slice(0,20).map(s=>`<p>${esc(s)}</p>`).join('')+'<button class="primary wide" data-do="arrange">自动整理面包板布局</button><button class="wide" data-do="close">保留导入坐标</button>');
+  if(warnings.length)modal('选择导入方式',assemblyReport39(assembly)+`<p>${q.parts.length} 个对象 · ${q.wires.length} 条导线</p>`+warnings.slice(0,20).map(s=>`<p>${esc(s)}</p>`).join('')+'<button class="wide" data-do="arrange">重新自动排板</button>'+(assembly?.project?'':'<button class="wide" data-do="close">保留导入坐标</button>'));
+  if(assembly?.project)$('#applyAssembly39').onclick=()=>{
+   try{
+    const next=assembly.project
+    if(q.original)next.original=q.original
+    replace(next)
+    $('#modal').close()
+    show('已打开装配副本 · '+assembly.details.boards+' 块面包板 · 撤销可回到逻辑图')
+   }catch(e){failure(e)}
+  }
   return
  }
  if(Formats.supports(file.name)&&(!/\.json$/i.test(file.name)||JSON.parse(await file.text()).version!==1)){

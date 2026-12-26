@@ -3,7 +3,7 @@
 //! The adapter uses 1-based addresses. Zero means an external terminal.
 use crate::Input;
 
-const MAX_HOLES: usize = 12 * 830;
+use crate::fritzing::MAX_HOLES;
 const MAX_LEADS: usize = 16_000;
 const MAX_ENDS: usize = 10_000;
 const EMPTY: usize = 0;
@@ -259,11 +259,12 @@ mod tests {
                 &[0., 0., 1.],
                 &[f64::NAN, 0.],
                 &[-1., 0.],
-                &[9961., 0.],
+                &[MAX_HOLES as f64 + 1., 0.],
             ] {
                 assert!(call(f, raw).is_none());
             }
         }
+        assert!(call(contacts, &[10080., 1., 10080., 10080., 0.]).is_some());
         assert!(call(contacts, &[1., 1., 0., 1., 0.]).is_none());
         assert!(call(preserve, &[1., 1., 1., 0., 1., 2.]).is_none());
     }

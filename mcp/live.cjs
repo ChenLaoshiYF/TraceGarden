@@ -15,7 +15,7 @@ tool('start','启动已安装的 Windows 编辑器，若已运行则返回窗口
 tool('state','读取当前工程、视图、修订号和电路摘要。多窗口请传 pid')
 tool('project','读取当前可编辑工程 JSON，包括所有引脚、坐标、布线')
 tool('open','打开本地绝对路径 .tgarden 工程，保留撤销历史',{rev,file:str},['rev','file'],true)
-tool('import','预检 KiCad、EAGLE、EasyEDA、Fritzing、SPICE、Gerber、Multisim 工程或 DXF、SVG 板框。默认不修改。写入工程再传 apply=true、预检的 sha256 与当前 rev。板框请用 tg_board 应用 rings。',{file:str,rev,sha256:str,apply:{type:'boolean'}},['file'],true)
+tool('import','预检 KiCad、EAGLE、EasyEDA、Fritzing、SPICE、Gerber、Multisim 工程或 DXF、SVG 板框。默认不修改。写入工程再传 apply=true、预检的 sha256 与当前 rev。板框请用 tg_board 应用 rings。FZ/FZZ 可传 physical=true 打开实体装配副本，不继承 PCB 走线。若有调整，核对清单后再传 acceptChanges=true。',{file:str,rev,sha256:str,apply:{type:'boolean'},physical:{type:'boolean'},acceptChanges:{type:'boolean'}},['file'],true)
 tool('example','打开内置六板六型号 MCU 实验，保留撤销历史',{rev},['rev'],true)
 tool('edit','一次提交 1–64 项编辑。set 改值、move 移动元件、moveLead 仅移动电阻或二极管一脚（pin 0/1，hole 如 B1.C10），add 添加、wire 接线、remove 删除、rename 改名。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
 tool('preview','只读预演 tg_edit。返回元件引脚落孔、插头是否移动、接触分离、网络变化、直流状态和 PCB 问题。不会写入当前工程。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'])
@@ -120,7 +120,7 @@ async function answer(line){
  try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
  if(!msg||!Object.hasOwn(msg,'id'))return
  const reply={jsonrpc:'2.0',id:msg.id}
- if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.38.0'}}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.39.0'}}
  else if(msg.method==='ping')reply.result={}
  else if(msg.method==='tools/list')reply.result={tools:defs}
  else if(msg.method==='tools/call'){

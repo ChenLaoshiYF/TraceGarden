@@ -287,6 +287,7 @@ function symbolArt(p){
  }
 }
 function localPins(p,v){
+ if(v==='bb'&&p.foot39)return p.foot39.map(([x,y])=>({x,y}))
  if(p.adapter18&&v!=='sch')return Assembly18.pins(p,v)
  if(v==='bb'&&p.smallCap19)return [{x:-8,y:0},{x:8,y:0}]
  if(v==='bb'&&p.flex37)return [-1,1].map(s=>({x:s*p.flex37[0]/2,y:s*p.flex37[1]/2}))

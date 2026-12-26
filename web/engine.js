@@ -435,7 +435,7 @@
   // any calls made by the inspector, renderer, or the next user operation.
   function contacts(op,input){
     if(!wasm)throw Error('面包板计算核心尚未就绪。');
-    const id=({pins:4,plugs:5,move:6,coverage:9,snap:10,form:11})[op];
+    const id=({pins:4,plugs:5,move:6,coverage:9,snap:10,form:11,sockets:15,cables:16,verify:17,pose:18,dock:19})[op];
     if(!id)throw Error('未知插孔操作。');
     return run(id,input).slice(1);
   }

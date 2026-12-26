@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
 const c=vm.createContext({PARTS:[],atob,console,structuredClone,setTimeout,performance});
 c.window=c;
-for(const k of ['meter','art','model','leadfit','controllers','benches','review','copper','layout','weights','lab','power33'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
+for(const k of ['meter','art','fzseat39','model','leadfit','controllers','benches','review','copper','layout','weights','lab','power33'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
 for(const k of ['paper-net','paper'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c)
 vm.runInContext('globalThis.ports=Controllers;globalThis.benches=Benches;globalThis.paper=Paper',c)
 const page=fs.readFileSync(path.join(root,'harmony/entry/src/main/resources/rawfile/index.html'),'utf8');
@@ -129,7 +129,7 @@ function answer(line){
   if(line.length>4000000)throw Error('Request too large');
   const msg=JSON.parse(line);if(!Object.hasOwn(msg,'id'))return;
   id=msg.id;let result;
-  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.38.0'}};
+  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.39.0'}};
   else if(msg.method==='tools/list')result={tools:defs};
   else if(msg.method==='ping')result={};
   else if(msg.method==='tools/call'){

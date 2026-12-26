@@ -3,7 +3,7 @@
 //! Each body is specified in local coordinates, then rotated about its origin.
 use crate::Input;
 
-const MAX_HOLES: usize = 12 * 830;
+use crate::fritzing::MAX_HOLES;
 const MAX_PINS: usize = 1200;
 fn point(i: &mut Input<'_>) -> Option<f64> {
     i.number().filter(|x| x.abs() <= 10_000_000.)
@@ -168,7 +168,10 @@ pub(super) fn form(input: &mut Input<'_>) -> Option<Vec<f64>> {
     let span = dx.hypot(dy) / 16.;
     let mm = span * 2.54;
     let (body, max) = if device == 0 { (6.5, 28.) } else { (3.4, 25.4) };
-    let vertical = device == 0 && span <= 3.;
+    // Diagonal placements can fall between the integer pitch rows.
+    // Stand an axial resistor up whenever the horizontal body and bends
+    // cannot fit. Its return lead must still meet the full length budget.
+    let vertical = device == 0 && mm < body + 3. - 1e-9;
     let needed = 7.
         + if vertical {
             body + mm
@@ -269,6 +272,10 @@ mod tests {
             form(&mut Input([kind, lead, 0., 0., 16. * pitch, 0.].iter())).unwrap()[1]
         };
         assert_eq!(check(0., 28., 1.), 0.);
+        assert_eq!(check(0., 28., 3.023), 0.);
+        assert_eq!(check(0., 18., 3.023), 3.);
+        let v = form(&mut Input([0.,28.,0.,0.,6.,48.].iter())).unwrap();
+        assert_eq!((v[1],v[7]),(0.,1.));
         assert_eq!(check(0., 12., 1.), 3.);
         assert_eq!(check(0., 28., 19.), 0.);
         assert_eq!(check(0., 28., 20.), 3.);

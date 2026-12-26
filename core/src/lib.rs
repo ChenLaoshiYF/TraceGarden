@@ -4,6 +4,7 @@
 mod breadboard;
 mod clearance;
 mod dc;
+mod fritzing;
 mod linear;
 mod mixed;
 mod router;
@@ -73,6 +74,11 @@ pub fn compute(task: u32, packet: &[f64]) -> Option<Vec<f64>> {
         12 => router::improve(&mut input),
         13 => clearance::check(&mut input),
         14 => scope::measure(&mut input),
+        15 => fritzing::sockets(&mut input),
+        16 => fritzing::cables(&mut input),
+        17 => fritzing::compare(&mut input),
+        18 => fritzing::pose(&mut input),
+        19 => fritzing::dock(&mut input),
         _ => None,
     }
 }

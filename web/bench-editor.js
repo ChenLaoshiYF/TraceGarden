@@ -28,7 +28,7 @@ function benchEditor(){
   sel.innerHTML=list.map((o,i)=>`<option value="${i}">B${i+1}　${Benches.sizes[o.kind][0]}</option>`).join('')
   sel.value=active;size.value=b.kind
   $('#remove14').disabled=list.length===1
-  $('#split14').innerHTML=Benches.sizes[b.kind][2]?rails9.slice(0,cols?4:2).map((y,j)=>`<label class="check11"><input type="checkbox" data-cut="${y}" ${b.cuts.includes(y)?'checked':''}>${railLabels9[j]}中断</label>`).join(''):''
+  $('#split14').innerHTML=Benches.sizes[b.kind][2]?Benches.railKeys(b.kind).map(j=>[rails9[j],j]).map(([y,j])=>`<label class="check11"><input type="checkbox" data-cut="${y}" ${b.cuts.includes(y)?'checked':''}>${railLabels9[j]}中断</label>`).join(''):''
   const p=Benches.plan(q),a=p.a
   const x=Math.min(...a.frames.map(t=>t.x)),y=Math.min(...a.frames.map(t=>t.y))
   const w=Math.max(...a.frames.map(t=>t.x+t.w))-x,h=Math.max(...a.frames.map(t=>t.y+t.h))-y
@@ -49,13 +49,13 @@ function benchEditor(){
  }
  function add(down){
   change(()=>{
-   const b={kind:size.value,x:0,y:0,cuts:[]},a=Benches.frame(list[active]),f=Benches.frame(b)
+   const b={kind:size.value,x:0,y:0,cuts:Benches.defaultCuts(size.value)},a=Benches.frame(list[active]),f=Benches.frame(b)
    b.x=a.x-f.x+(down?0:a.w);b.y=a.y-f.y+(down?a.h:0)
    list.push(b);active=list.length-1
   })
  }
  $('#right14').onclick=()=>add(false);$('#down14').onclick=()=>add(true)
- $('#swap14').onclick=()=>change(()=>{list[active].kind=size.value;list[active].cuts=[]})
+ $('#swap14').onclick=()=>change(()=>{list[active].kind=size.value;list[active].cuts=Benches.defaultCuts(size.value)})
  $('#remove14').onclick=()=>change(()=>{list.pop();active=Math.min(active,list.length-1)})
  $('#split14').onchange=e=>change(()=>{
   const b=list[active],y=+e.target.dataset.cut
