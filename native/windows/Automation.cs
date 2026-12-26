@@ -34,11 +34,15 @@ namespace TraceGarden {
                         var input=Convert.ToBase64String(await ReadExact(pipe,n));
                         if(!ready||view.CoreWebView2.Source!=Origin)continue;
                         // Data crosses the WebView boundary as base64 only. No user code or paths.
+                        // Reading from the client is still bounded to 30 seconds.
+                        // Once dispatched, allow the worker to reach its own 90 s limit.
+                        timer.Change(120000,System.Threading.Timeout.Infinite);
                         string token=Guid.NewGuid().ToString("N");
                         var core=view.CoreWebView2;
                         await core.ExecuteScriptAsync("Live32.submit('"+token+"','"+input+"')");
                         string answer=null;
-                        for(int i=0;i<1000&&!liveClosed;i++){
+                        var elapsed=Stopwatch.StartNew();
+                        while(elapsed.ElapsedMilliseconds<110000&&!liveClosed){
                             string result=await core.ExecuteScriptAsync("Live32.take('"+token+"')");
                             if(result!=null&&result!="null"){answer=serializer.Deserialize<string>(result);break;}
                             await Task.Delay(20);

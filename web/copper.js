@@ -14,6 +14,24 @@ const Copper=(()=>{
  const points=(w,p)=>[p[w.a],...w.pcb,p[w.b]]
  const length=pts=>pts.slice(1).reduce((sum,p,i)=>sum+dist(pts[i],p),0)*mm
  const segments=pts=>pts.slice(1).map((b,i)=>({a:pts[i],b,i})).filter(s=>!same(s.a,s.b))
+ function spans(w,pins){
+  let layer=w.layer===1?1:0,pts=[pins[w.a]]
+  const result=[]
+  for(const p of w.pcb){
+   pts.push(p)
+   if(p.via38){result.push({layer,pts});pts=[p];layer=1-layer}
+  }
+  pts.push(pins[w.b]);result.push({layer,pts})
+  return result
+ }
+ function layerSegments(w,pins){
+  let layer=w.layer===1?1:0
+  return segments(points(w,pins)).map(s=>{
+   const out={...s,layer}
+   if(s.b.via38)layer=1-layer
+   return out
+  })
+ }
  const err=(s)=>{throw Error(s)}
  function clean(pts){
   const out=[]
@@ -58,6 +76,7 @@ const Copper=(()=>{
  }
  function mutable(w,allowPair=false){
   requireOk(w&&!w.derived,'请选择可编辑的走线。')
+  requireOk(!w.pcb.some(p=>p.via38),'这条线跨越两层，请先在属性中移除布线，或重布该线。')
   requireOk(!w.routeLock||allowPair&&w.pair10,'该走线已锁定，请先解锁。')
  }
  const route=(w,pts)=>({...w,pcb:clean(pts).slice(1,-1),unrouted:false})
@@ -103,8 +122,12 @@ const Copper=(()=>{
   const jobs=[{w,i:index,value:to[n]}]
   const all=[]
   for(const line of ctx.c.wires){
-   if(line.layer!==w.layer||line.implicit||line.unrouted)continue
-   for(const seg of segments(frame(line)))if(mainLine(seg,axis))all.push({...seg,w:line})
+   if(line.implicit||line.unrouted)continue
+   for(const seg of layerSegments(line,pins)){
+    if(seg.layer!==w.layer)continue
+    const shifted={a:local(seg.a),b:local(seg.b),i:seg.i}
+    if(mainLine(shifted,axis))all.push({...shifted,w:line})
+   }
   }
   const seen=new Map([[id,jobs[0]]])
   for(const job of jobs){
@@ -118,7 +141,7 @@ const Copper=(()=>{
     if(Math.min(t.a[axis],t.b[axis])>high+gap||Math.max(t.a[axis],t.b[axis])<low-gap)continue
     const next=job.value+sign*(gap+.1),known=seen.get(t.w.id)
     if(known&&known.i===t.i&&(known.value-next)*sign>=-EPS)continue
-    requireOk(!t.w.routeLock&&!t.w.derived,'推挤被固定走线 '+t.w.id+' 阻挡。')
+    requireOk(!t.w.routeLock&&!t.w.derived&&!t.w.pcb.some(p=>p.via38),'推挤被固定走线 '+t.w.id+' 阻挡。')
     requireOk(!known||known.i===t.i,'邻线多处受压，请减小推挤范围。')
     const move={w:t.w,i:t.i,value:next}
     seen.set(t.w.id,move);jobs.push(move)
@@ -366,7 +389,7 @@ const Copper=(()=>{
   const reference=ctx.c.wires.filter(t=>n[t.a]===net)
   requireOk(reference.length,'没有可检查的参考网络。')
   const tracks=reference.filter(t=>!t.unrouted&&!t.implicit)
-  const ref=tracks.filter(t=>t.layer!==w.layer).flatMap(t=>segments(points(t,ctx.pins)))
+  const ref=tracks.flatMap(t=>layerSegments(t,ctx.pins))
   const circuit=new Map()
   for(const t of tracks){
    for(const [a,b] of [[t.a,t.b],[t.b,t.a]]){
@@ -386,9 +409,10 @@ const Copper=(()=>{
     for(const b of circuit.get(k)||[])stack.push(b)
    }
   }
-  const signal=segments(points(w,ctx.pins))
+  const signal=layerSegments(w,ctx.pins)
   requireOk(ref.length*signal.length<=240000,'请缩小检查区域。')
-  const gaps=signal.flatMap(t=>covered(t.a,t.b,ref,distance/mm))
+  const opposite=[ref.filter(t=>t.layer===1),ref.filter(t=>t.layer===0)]
+  const gaps=signal.flatMap(t=>covered(t.a,t.b,opposite[t.layer],distance/mm))
   return {gaps,groups,open:reference.length-tracks.length,missing:gaps.reduce((s,g)=>s+g.mm,0),ref}
  }
  function acute(ctx){
@@ -402,18 +426,21 @@ const Copper=(()=>{
   }
   for(const w of ctx.c.wires){
    if(w.unrouted||w.implicit)continue
-   const ps=clean(points(w,ctx.pins))
+   for(const {pts,layer} of spans(w,ctx.pins)){
+   const ps=clean(pts)
    if(ps.length<2)continue
    for(let i=1;i<ps.length-1;i++)test(ps[i-1],ps[i],ps[i+1],w.id)
    for(const [pin,a,b] of [[w.a,ps[1],ps[0]],[w.b,ps.at(-2),ps.at(-1)]]){
-    const k=pin+'/'+w.layer
+    if(b.via38)continue
+    const k=pin+'/'+layer
     if(!joints.has(k))joints.set(k,[])
     const group=joints.get(k)
     for(const other of group)test(other,b,a,w.id)
     group.push(a)
    }
   }
+  }
   return corners.sort((a,b)=>a.deg-b.deg)
  }
- return {context,mm,points,wire,segments,length,clean,push,verifyPairs,pair,release,tune,named,rename,alternatives,returns,acute}
+ return {context,mm,points,wire,spans,layerSegments,segments,length,clean,push,verifyPairs,pair,release,tune,named,rename,alternatives,returns,acute}
 })()

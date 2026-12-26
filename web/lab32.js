@@ -83,14 +83,12 @@ const Lab32=(()=>{
   if(!Array.isArray(probes)||probes.length<1||probes.length>12||![...probes,reference].every(k=>keys.has(k)))throw Error('采样端点不在电路中')
   const leds=q.parts.filter(p=>p.type==='led').slice(0,8)
   const out=await Parallel.run(q,devices,ticks,r=>[...probes.map(a=>r.diff(a,reference)),...leds.map(p=>r.result.readings[p.id]?.current??null)],()=>false,hz,substeps)
-  const channels=[...probes,...leds.map(p=>p.id)].map((name,i)=>{
-   const v=out.samples.map(s=>s[i]).filter(Number.isFinite)
-   return {name,unit:i<probes.length?'V':'A',min:v.length?Math.min(...v):null,max:v.length?Math.max(...v):null,valid:v.length}
-  })
+  const stats=Engine.waveform(out.samples,hz)
+  const channels=[...probes,...leds.map(p=>p.id)].map((name,i)=>({name,unit:i<probes.length?'V':'A',...stats[i]}))
   return {...out,channels,hz,ticks,reference}
  }
  let last='',seq=0
- function hide(){seq++;last='';$('#scope32')?.remove();stage.style.removeProperty('--traceHeight');fit();draw()}
+ function hide(){seq++;last='';delete document.body.dataset.scope38;document.body.style.removeProperty('--traceBottom38');$('#scope32')?.remove();stage.style.removeProperty('--traceHeight');fit();draw()}
  function sync(){if(last&&(last!==JSON.stringify(project)||view!=='bb'))hide()}
  async function scope(substeps){
   const source=JSON.stringify(project),id=++seq
@@ -99,7 +97,7 @@ const Lab32=(()=>{
   if(view!=='bb')changeView('bb')
   last=source
   $('#scope32')?.remove()
-  const pane=document.createElement('section');pane.id='scope32';stage.appendChild(pane)
+  const pane=document.createElement('section');pane.id='scope32';stage.appendChild(pane);document.body.dataset.scope38='open'
   pane.innerHTML='<header><strong>时序分析</strong><span></span><button id="warn32"></button><button id="again32">重新采样</button><button id="hide32" aria-label="关闭时序分析">×</button></header><canvas></canvas>'
   const {samples,channels,warnings,ticks,hz}=data
   pane.querySelector('span').textContent=project.lab32.devices.length+' MCU    /    '+unit(hz,'Hz')+'    /    '+ticks+' 周期'
@@ -115,44 +113,12 @@ const Lab32=(()=>{
    $('#again32').before(accuracy)
   }
   $('#again32').onclick=()=>scope(data.substeps).catch(failure);$('#hide32').onclick=hide
-  $('#warn32').textContent=warnings.length?'△ '+warnings.length+' 条提示':'已采样'
-  $('#warn32').title=warnings.join('\n')
-  $('#warn32').onclick=()=>modal('采样记录','<pre>'+esc(warnings.join('\n')||'无告警')+'</pre>')
   const c=pane.querySelector('canvas')
-  const colors=['#ffc950','#58d4ed','#65dc9b','#ca9aff','#ffac65','#67caf7','#e994bf','#80e5df','#f2d581','#85e4ba']
-  function paint(index){
-   const W=c.clientWidth,H=c.clientHeight,f=devicePixelRatio||1
-   c.width=W*f;c.height=H*f
-   const g=c.getContext('2d');g.scale(f,f)
-   const w=W>630?2:1,n=Math.ceil(channels.length/w),width=W/w,dy=(H-6)/n
-   const order=w===2&&channels.length===10?[0,1,2,3,8,4,5,6,7,9]:channels.map((_,i)=>i)
-   order.forEach((i,row)=>{
-    const ch=channels[i],k=ch.unit==='A'?1000:1,u=k===1?' V':' mA',left=Math.floor(row/n)*width,top=(row%n)*dy+3
-    const gutter=width>365?123:67,x=left+gutter,y=top+dy-3,len=Math.max(8,width-gutter-76),range=Math.max(ch.max*k||0,k===1?5:10)
-    g.strokeStyle='#263845';g.lineWidth=1;g.beginPath()
-    for(let j=0;j<=8;j++){const t=x+len*j/8;g.moveTo(t,top);g.lineTo(t,y+2)}
-    g.moveTo(x,y);g.lineTo(x+len,y);g.stroke()
-    g.strokeStyle=g.fillStyle=colors[i%colors.length];g.font='11px Consolas,monospace';const [id,pin]=ch.name.split(':')
-    const part=project.parts.find(t=>t.id===id),alias=part?.pins[+pin]?.split('/')[0]
-    const label=gutter>80&&part?.mcu14?part.name+' '+alias:part?.mcu14?id+' '+alias:part?.type==='capacitor'?id+' RC':id
-    g.fillText(label,left+9,top+dy*.65,gutter-12)
-    const val=index==null?ch.max:samples[index][i]
-    g.fillText(val==null?'OL':(val*k).toFixed(2)+u,x+len+9,top+dy*.65)
-    g.lineWidth=1.35;g.beginPath()
-    let pen=false
-    samples.forEach((s,j)=>{if(!Number.isFinite(s[i])){pen=false;return}
-     const tx=x+len*j/(ticks-1),ty=y-(dy-6)*s[i]*k/range
-     if(pen)g.lineTo(tx,ty);else g.moveTo(tx,ty);pen=true})
-    g.stroke()
-    if(index!=null){g.fillStyle='#d1e1eb';g.fillRect(x+len*index/(ticks-1),top,1,dy)}
-   })
-  }
-  c.onpointermove=e=>{const w=c.clientWidth/(c.clientWidth>630?2:1),i=Math.min(ticks-1,Math.max(0,Math.round((e.offsetX%w-67)/(w-146)*(ticks-1))))
-   paint(i);pane.querySelector('strong').textContent=unit((i+1)/hz,'s')}
-  c.onpointerleave=()=>{paint();pane.querySelector('strong').textContent='时序 · 峰值'}
-  pane.querySelector('strong').textContent='时序 · 峰值'
+  const paint=Scope38.mount(pane,data)
   const observer=new ResizeObserver(()=>{if(!pane.isConnected){observer.disconnect();return}
-   stage.style.setProperty('--traceHeight',pane.offsetHeight+'px');fit();draw();paint()})
+   stage.style.setProperty('--traceHeight',pane.offsetHeight+'px')
+   document.body.style.setProperty('--traceBottom38',Math.ceil(innerHeight-pane.getBoundingClientRect().top+($('#lower')?.offsetHeight||32)+10)+'px')
+   fit();draw();paint()})
   observer.observe(c)
   return {channels,warnings,ticks,hz}
  }

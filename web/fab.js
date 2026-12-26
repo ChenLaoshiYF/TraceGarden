@@ -44,19 +44,19 @@
     const placement = ['Reference,Type,Name,Value,X_mm,Y_mm,Rotation_CW_deg,Side']
     const ids = new Set()
     const cells = new Map()
-    function checkPad(key, pad) {
+    function checkPad(key, pad, radius=3.4*MM) {
       const size = 2.1
       const x = Math.floor(pad.x / size), y = Math.floor(pad.y / size)
       for (let i=x-1; i<=x+1; i++) for (let j=y-1; j<=y+1; j++) {
         for (const other of cells.get(i+','+j) || []) {
-          const gap = Math.hypot(other.x-pad.x, other.y-pad.y) - 6.8*MM
+          const gap = Math.hypot(other.x-pad.x, other.y-pad.y) - (radius+other.radius)
           if (gap < 0) throw Error(key+' 与 '+other.key+' 焊盘重叠。')
           if (gap < 0.20 - 1e-9) throw Error(key+' 与 '+other.key+' 阻焊桥小于 0.10 mm。')
         }
       }
       const cell = x+','+y
       if (!cells.has(cell)) cells.set(cell, [])
-      cells.get(cell).push({...pad,key})
+      cells.get(cell).push({...pad,key,radius})
     }
     let elements = 0
     for (const part of parts) {
@@ -96,13 +96,22 @@
     }
     if (!holes.size) throw Error('没有焊盘。')
     const traces = [[], []]
+    const vias = new Map()
+    const viaTable = ['Hole,Wire,From,To,X_mm,Y_mm,Drill_mm,Land_mm']
+    const viaSize = 3.2*MM
+    const viaDrill = '0.400'
+    if(wires.some(w=>w.pcb?.some(p=>p.via38))){
+      if(!window.Engine?.available)throw Error('换层板导出需先载入 Rust 检查内核。')
+      const faults=window.Engine.check(project,positions)
+      if(faults.length)throw Error('换层板未通过检查。'+faults[0].message)
+    }
     const wireIds = new Set()
     for (const wire of wires) {
       if (!wire.id || wireIds.has(wire.id)) throw Error('线号缺失或重复。')
       wireIds.add(wire.id)
       if (wire.implicit) throw Error('面包板隐式连接还没有实际走线，请先显式布线。')
       if (wire.unrouted) throw Error('存在未布线的飞线。')
-      const layer = wire.layer ?? 0
+      let layer = wire.layer ?? 0
       if (layer !== 0 && layer !== 1) throw Error('这版仅支持顶层和底层铜线。')
       const start = ref.get(wire.a), end = ref.get(wire.b)
       if (!start || !end) throw Error('请先修复导线两端的焊盘。')
@@ -126,21 +135,34 @@
           next = xy(p)
         }
         if (next !== previous) traces[layer].push(next + 'D01*')
+        if (i<bends.length && bends[i].via38) {
+          if (next===previous||i+1===bends.length&&next===end||holes.has(next)||vias.has(next)) throw Error(wire.id+' 换层点不能与孔或前一个折点重合。')
+          const pad=point(bends[i])
+          const key='~VIA'+(vias.size+1)
+          checkPad(key,pad,viaSize/2)
+          vias.set(next,{...pad,key})
+          viaTable.push([key,csv(wire.id),csv(wire.a),csv(wire.b),fixed(pad.x),fixed(pad.y),viaDrill,fixed(viaSize)].join(','))
+          layer=1-layer
+          traces[layer].push(next+'D02*')
+        }
         previous = next
       }
     }
 
     const pads = [...holes.keys()].map(code => code + 'D03*')
+    const viaLand=[...vias.keys()].map(code=>code+'D03*')
     function copper(layer) {
       return lines([
         ...header(layer === 0 ? 'Copper,L1,Top,Signal' : 'Copper,L2,Bot,Signal'),
         '%ADD10C,' + fixed(6.8 * MM) + '*%', '%ADD11C,' + fixed(1.4 * MM) + '*%',
-        'D10*', ...pads, 'G01*', 'D11*', ...traces[layer], 'M02*'
+        ...(vias.size?['%ADD12C,'+fixed(viaSize)+'*%']:[]),
+        'D10*', ...pads, ...(vias.size?['D12*',...viaLand]:[]), 'G01*', 'D11*', ...traces[layer], 'M02*'
       ])
     }
     function mask(side) {
       const attrs = header('Soldermask,' + side).map(s => s.replace('Polarity,Positive','Polarity,Negative'))
-      return lines([...attrs, '%ADD10C,' + fixed(6.8 * MM + 0.10) + '*%', 'D10*', ...pads, 'M02*'])
+      return lines([...attrs, '%ADD10C,' + fixed(6.8 * MM + 0.10) + '*%', ...(vias.size?['%ADD12C,'+fixed(viaSize+.10)+'*%']:[]),
+        'D10*', ...pads, ...(vias.size?['D12*',...viaLand]:[]), 'M02*'])
     }
     const width = b.w * MM, height = b.h * MM
     const outline = lines([
@@ -153,7 +175,8 @@
     for (const pad of holes.values()) rows.push('X' + fixed(pad.x) + 'Y' + fixed(pad.y))
     const drill = lines([
       'M48', ';TraceGarden geometry preview only - DO NOT FABRICATE',
-      'METRIC', 'T01C'+drillSize, 'G90', '%', 'G05', 'T01', ...rows, 'T00', 'M30'
+      'METRIC', 'T01C'+drillSize, ...(vias.size?['T02C'+viaDrill]:[]), 'G90', '%', 'G05', 'T01', ...rows,
+      ...(vias.size?['T02',...[...vias.values()].map(p=>'X'+fixed(p.x)+'Y'+fixed(p.y))]:[]), 'T00', 'M30'
     ])
     const notes = lines([
       tht ? 'TraceGarden · 双层通孔工程 CAM 复核包' : '迹光 TraceGarden · PCB 几何预览草稿',
@@ -175,11 +198,16 @@
       const p = holes.get(code)
       drillMap.push([csv(key),fixed(p.x),fixed(p.y),drillSize].join(','))
     }
+    for(const p of vias.values())drillMap.push([csv(p.key),fixed(p.x),fixed(p.y),viaDrill].join(','))
     const files = {
       'holes.csv': lines(drillMap),
       'preview.GTS': mask('Top'), 'preview.GBS': mask('Bot'),
       'README.txt': notes, 'preview.GTL': copper(0), 'preview.GBL': copper(1),
       'preview.GKO': outline, 'preview.DRL': drill, 'placement.csv': '\ufeff' + lines(placement)
+    }
+    if(vias.size){
+      files['via-map.csv']=lines(viaTable)
+      files['README.txt']+=lines(['自动换层镀通孔 '+vias.size+' 个，钻刀 T02 Ø '+viaDrill+' mm，焊盘 Ø '+fixed(viaSize)+' mm。核对孔壁金属化及最小环宽。'])
     }
     if (b.cap11 || parts.some(t=>t.room11)) {
       const {issues,missing} = Room.run(project,positions)

@@ -194,15 +194,24 @@ function validate(q){
   for(const v of views){point(p[v]);if(!Number.isFinite(p[v].r))p[v].r=0}
  }
  if(pins.size>16000)fail('引脚总数超出 16000');
+ function viaMarkers(pcb){
+  let count=0
+  for(const [i,p] of pcb.entries())if(p.via38!==undefined){
+   if(p.via38!==true||++count>48)fail('换层标记')
+   for(const near of [pcb[i-1],pcb[i+1]])if(near&&near.x===p.x&&near.y===p.y)fail('换层点和折点重合')
+  }
+  return count
+ }
  for(const w of q.wires){
   if(w.seat14!==undefined&&(!w.seat14||typeof w.seat14!=='object'||Object.entries(w.seat14).some(([k,v])=>!['a','b'].includes(k)||typeof v!=='string'||!/^B\d{1,2}\.[A-JTB][+-]?\d{1,2}$/.test(v))))fail('跳线插孔')
   if(w.physical37!==undefined&&typeof w.physical37!=='boolean')fail('跳线几何')
   testId(w.id);checkColor(w);w.layer=w.layer===1?1:0;
   if(!pins.has(w.a)||!pins.has(w.b))fail('导线端点');
   for(const v of views){if(!Array.isArray(w[v])||w[v].length>2048)fail('折点');w[v].forEach(point)}
+  if(viaMarkers(w.pcb)&&w.pair10)fail('差分对不能在单线上自动换层')
  }
  if(q.wires.some(w=>w.pair10!==undefined))Copper.verifyPairs(q)
- if(q.busRoutes)for(const r of Object.values(q.busRoutes)){if(!Array.isArray(r.pcb)||r.pcb.length>2048)fail('孔组布线');r.pcb.forEach(point)}
+ if(q.busRoutes)for(const r of Object.values(q.busRoutes)){if(!Array.isArray(r.pcb)||r.pcb.length>2048)fail('孔组布线');r.pcb.forEach(point);viaMarkers(r.pcb)}
  point(q.board);if(![q.board.w,q.board.h].every(n=>Number.isFinite(n)&&n>0&&n<=1e6))fail('板框');
  if(q.board.profile36!==undefined)Profile36.validateBoard(q.board)
  if(q.board.split12!==undefined)Integrity.band(q.board,q.board.split12)

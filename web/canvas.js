@@ -143,6 +143,21 @@ function paintWire(w,v,clean){
  if(!pts.length)return clean?'':label(start.x,start.y-10,'未落孔 '+w.id,10,'#c93527')
  const d=curve(pts,isBB?16:(isPCB?0:2)),hot=!clean&&(w.id===selected||analysis.pinNet[w.a]===focusNet),fly=w.implicit||isPCB&&w.unrouted;
  const dim=!clean&&focusNet&&analysis.pinNet[w.a]!==focusNet
+ if(isPCB&&!fly&&w.pcb.some(p=>p.via38)){
+  let hit='',copper='',holes=''
+  for(const {layer,pts:span} of Copper.spans(w,pins)){
+   const via=span.at(-1)
+   if(via.via38){
+    holes+=dot(via.x,via.y,1.6,'#edc671','stroke="#896033" stroke-width=".27" data-via38="'+w.id+'"')+dot(via.x,via.y,.4/.508,'#0d161f')
+   }
+   if(!clean&&!project.eda&&!layerVisible[layer])continue
+   const shape=curve(span,0),color=populated15?(layer?'#124337':'#33826a'):(layer?'#4595ff':'#eb5357')
+   if(!clean&&!w.derived)hit+=path(shape,'transparent',11,'class="wirehit" data-wire="'+w.id+'"')
+   if(hot)copper+=path(shape,'#5cddc4',5.2,'opacity=".55"')
+   copper+=path(shape,color,1.4,'data-side38="'+layer+'"')
+  }
+  return hit+'<g pointer-events="none" opacity="'+(dim?.26:1)+'">'+copper+holes+'</g>'
+ }
  const c=fly?(isPCB?'#ffefd4':'#13a17c'):isPCB?(populated15?(w.layer?'#124337':'#33826a'):(w.layer?'#4595ff':'#eb5357')):isBB?w.color:'#168578';
  let result=!clean&&!w.derived?path(d,'transparent',15,`class="wirehit" data-wire="${w.id}"`):'';
  result+=dim?'<g pointer-events="none" opacity=".26" class="faded15">':'<g pointer-events="none">';
@@ -309,7 +324,7 @@ function renderScene(v,clean=false,omitBench=false){
  html+=window.Formats?.underlay(project,v)||'';
  const pristine=window.Formats?.pristine(project,v);
  const lines=computed.wires.filter(w=>!pristine||!w.sourceTrack)
-  .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0])
+  .filter(w=>clean||v!=='pcb'||project.eda||layerVisible[w.unrouted||w.implicit?2:w.layer??0]||!w.unrouted&&!w.implicit&&(layerVisible[0]||layerVisible[1])&&w.pcb.some(p=>p.via38))
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
  const tags34=v==='sch'&&project.pdf34?Eagle34.tags(project,pins,clean):null
  labelPlan=v==='sch'&&tags34===null?planLabels(project.parts,lines,pins):new Map()

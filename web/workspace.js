@@ -6,7 +6,7 @@ const Workspace=(()=>{
   '文件':[['blank','新建工程','Ctrl N'],['open','打开 / 导入','Ctrl O'],['examples','示例工程'],['save','保存工程','Ctrl S'],['transfer','文件迁移'],['versions','个人元件库版本'],['legacy13','旧编号映射'],['watch13','物料关注与通知'],['letters','注释字体替换'],['merge','三方合并'],['sheets','跨页网络'],['export','导出']],
   '编辑':[['undo','撤销','Ctrl Z'],['redo','重做','Ctrl Y'],['rotate','旋转','R'],['copy','复制','Ctrl D'],['trash','删除','Del'],['boxSelect','框选子电路','B'],['modules','子电路库'],['inkSettings','批注图层','P']],
   '视图':[['fit','适合画布','0'],['actual','实际尺寸'],['mesh','显示网格'],['focus15','临时全屏画布','F8'],['pattern15','切换导线纹理'],['linked','交叉探查'],['toggleInspector','属性面板'],['style10','切换明暗主题'],...(window.traceFiles?.cast?[["cast13","只读投屏"]]:[])],
-  '布线':[['benches','面包板规格与拼装'],['mcu14','单片机与开发板'],['drive14','GPIO 负载试算'],['wire','手动接线','W'],['flipRoute','切换转角','Space'],['repeatWire','连续接线'],['traces','差分对与间距','L'],['timing','等长补偿'],['via','过孔与换层'],['returns','回流与锐角'],['integrity','跨分割检查'],['loop12','开关环路面积'],['flex12','柔性板弯折'],['route','自动布线'],['fillTraces','补齐飞线'],['example10','双线布线练习']],
+  '布线':[['benches','面包板规格与拼装'],['mcu14','单片机与开发板'],['drive14','GPIO 负载试算'],['wire','手动接线','W'],['flipRoute','切换转角','Space'],['repeatWire','连续接线'],['traces','差分对与间距','L'],['timing','等长补偿'],['via','过孔与换层'],['returns','回流与锐角'],['integrity','跨分割检查'],['loop12','开关环路面积'],['flex12','柔性板弯折'],['route','双层自动布线'],['routeReview38','预览双层走线与孔数'],['routeKeep38','保留铜线补齐飞线'],['routeNoVia38','自动布线 · 不加过孔'],['routePack38','重排元件并布线 · 保持板框'],['packReview38','预览重排 · 允许扩大矩形板框'],['fillTraces','快速补线 · 不换层'],['example10','双线布线练习'],['lesson38','过孔换层练习']],
   '分析':[['lesson36','交互实验 · 分压与负载'],['run','直流仿真'],['instruments','示波器 / 信号源'],['signals','信号分析'],['sweep','参数扫描'],['desk','工程分析'],['lab','本地智能工具'],['open','纸质图转面包板 · 选照片'],['check','设计检查']],
   '制造':[['shape36','板形与铣槽'],['mechanical','板框与安装孔'],['panel11','拼板与治具'],['room11','外形与装配约束'],['films','制板文件比对'],['strip','条形洞洞板'],['datum','封装原点与开孔'],['bom','物料清单'],['check','制板前检查'],['export','导出选项'],['tht','通孔 CAM'],['fab','几何预览包']],
   '装配':[['assembly','溯源码与装配朗读'],['scan13','扫码查位号'],['step13','STEP 外壳'],['orient13','拍照核对方向'],['repair13','返修对照']],
@@ -61,7 +61,7 @@ const Workspace=(()=>{
   for(const btn of rail.querySelectorAll('[data-pane10]'))btn.classList.toggle('on',pane===btn.dataset.pane10&&!document.body.classList.contains('fold10'))
   if(pane!=='parts'){$('#section10').textContent=title();rows()}
   const context=$('#context10')
-  context.innerHTML=view==='pcb'?cmd('traces','wire','差分对')+cmd('timing','sch','等长')+cmd('via','pcb','换层')+cmd('returns','check','回流')+cmd('fillTraces','bolt','补线'):
+  context.innerHTML=view==='pcb'?cmd('traces','wire','差分对')+cmd('timing','sch','等长')+cmd('via','pcb','换层')+cmd('returns','check','回流')+cmd('routeKeep38','bolt','补线'):
    view==='code'?cmd('programs','code','代码示例')+cmd('ino','out','导出 INO'):
    (view==='bb'?cmd('benches','bb','拼装')+cmd('mcu14','parts15','控制器'):'')+cmd('linked','sch','交叉探查')+cmd('modules','box','子电路库')+cmd('examples','folder','示例')
  }

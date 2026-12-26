@@ -1,10 +1,13 @@
 """Verify shipped payload, model and assets with the Python standard library."""
 from pathlib import Path
 from zipfile import ZipFile
-import base64,json,re,hashlib,struct
+import base64,json,re,hashlib,struct,sys
 from xml.etree import ElementTree as ET
 root=Path(__file__).resolve().parents[1]
 html=(root/'harmony/entry/src/main/resources/rawfile/index.html').read_text('utf8')
+sys.path.insert(0, str(root/'tools'))
+from wasm_compat import embedded
+kernel = embedded(html)
 for key,n in [('EXAMPLES',124),('PROGRAMS',50),('BINS',28)]:
     records=json.loads(re.search(r'const '+key+r'=(\[.*?\]);\n',html)[1])
     assert len(records)==n
@@ -53,11 +56,12 @@ apk=next((root/'packages').glob('*.apk'))
 with ZipFile(apk) as z:
     assert z.testzip() is None
     editor=z.read(next(i for i in z.namelist() if i.endswith('.html'))).decode()
+    assert embedded(editor) == kernel, "Android and desktop Rust modules differ"
     check_models(editor)
     assert not any(op in editor for op in ('??=','||=','&&=')), 'WebView 83 syntax'
     assert 'get available(){return !!wasm}' in editor and 'Engine.ready.then(' in editor
     assert '#modal.cad11 .work36 input:not([type=range])' in editor
-    for name in ('physical37.js','leads37.js','engine.js','mixed.js','parallel.js','lab32.js','replug32.js','profile36.js','contours36.js','module36.js','shape36.js','lesson36.js','live32.js','seat35.js','probe35.js','reg35.js','blocks35.js','studio.js','locator-net.js','locator.js','paper-net.js','paper.js','ohm17.js','vector18.js','assembly18.js','hand18.js','review18.js','extended-net.js','leadfit.js','printscan.js','review17.js','paper-editor.js','controllers.js','meter.js','benches.js','bench-editor.js','weights.js','lab.js','recognition.js','substitute.js','spiceblocks.js','formats.js','fab.js','files.js','desk.js','engineering.js','signals.js','linked.js','transfer.js','quality.js','review.js','fixture.js','revisions.js','lettering.js','merge.js','sheets.js','assembly.js','photos.js','step.js','cast.js','film.js','datum.js','integrity.js','strip.js','strip-editor.js','room.js','room-editor.js','tooling.js','copper.js','traces.js','modules.js','workspace.js','wiring.js','catalog.js','multisim.js'):
+    for name in ('physical37.js','leads37.js','engine.js','mixed.js','parallel.js','scope38.js','lab32.js','replug32.js','profile36.js','route38.js','contours36.js','module36.js','shape36.js','lesson36.js','live32.js','seat35.js','probe35.js','reg35.js','blocks35.js','studio.js','locator-net.js','locator.js','paper-net.js','paper.js','ohm17.js','vector18.js','assembly18.js','hand18.js','review18.js','extended-net.js','leadfit.js','printscan.js','review17.js','paper-editor.js','controllers.js','meter.js','benches.js','bench-editor.js','weights.js','lab.js','recognition.js','substitute.js','spiceblocks.js','formats.js','fab.js','files.js','desk.js','engineering.js','signals.js','linked.js','transfer.js','quality.js','review.js','fixture.js','revisions.js','lettering.js','merge.js','sheets.js','assembly.js','photos.js','step.js','cast.js','film.js','datum.js','integrity.js','strip.js','strip-editor.js','room.js','room-editor.js','tooling.js','copper.js','traces.js','modules.js','workspace.js','wiring.js','catalog.js','multisim.js'):
         module=(root/'web'/name).read_text('utf8').strip()
         if name=='engine.js':module=module.replace('ground ??= pin;','ground = ground ?? pin;')
         if name=='files.js':
@@ -72,11 +76,11 @@ with ZipFile(root/'packages/TraceGarden-0.32.1-MCU.zip') as projects:
     for file in fixtures.iterdir():
         if file.suffix in ('.md','.tgarden','.json'):
             assert file.read_bytes().replace(b'\r\n',b'\n')==projects.read(file.name)
-with ZipFile(root/'packages/TraceGarden-0.37.1-OpenHarmony-unsigned.hap') as hap:
+with ZipFile(root/'packages/TraceGarden-0.38.0-OpenHarmony-unsigned.hap') as hap:
     assert hap.testzip() is None
     meta=json.loads(hap.read('module.json'))
     assert meta['app']['bundleName']=='org.tracegarden.editor'
-    assert meta['app']['versionCode']==3701 and '2in1' in meta['module']['deviceTypes']
+    assert meta['app']['versionCode']==3800 and '2in1' in meta['module']['deviceTypes']
     assert hap.read('resources/rawfile/index.html').decode().replace('\r\n','\n')==html
     assert hap.getinfo('ets/modules.abc').file_size>0
     assert not any(n.endswith(('.p7b','.p12','.jks','.pem')) for n in hap.namelist())

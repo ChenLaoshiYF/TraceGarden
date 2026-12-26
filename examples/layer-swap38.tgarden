@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "name": "换层练习 · 越过两道铜线",
+  "parts": [
+    {
+      "type": "junction",
+      "name": "连接点",
+      "pins": [
+        "J"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "J1",
+      "pcb": {
+        "x": 80,
+        "y": 55,
+        "r": 0
+      },
+      "sch": {
+        "x": 240,
+        "y": 75,
+        "r": 0
+      },
+      "bb": {
+        "x": 240,
+        "y": 75,
+        "r": 0
+      }
+    },
+    {
+      "type": "junction",
+      "name": "连接点",
+      "pins": [
+        "J"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "J2",
+      "pcb": {
+        "x": 80,
+        "y": 145,
+        "r": 0
+      },
+      "sch": {
+        "x": 240,
+        "y": 345,
+        "r": 0
+      },
+      "bb": {
+        "x": 240,
+        "y": 345,
+        "r": 0
+      }
+    },
+    {
+      "type": "junction",
+      "name": "连接点",
+      "pins": [
+        "J"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "J3",
+      "pcb": {
+        "x": 120,
+        "y": 55,
+        "r": 0
+      },
+      "sch": {
+        "x": 400,
+        "y": 75,
+        "r": 0
+      },
+      "bb": {
+        "x": 400,
+        "y": 75,
+        "r": 0
+      }
+    },
+    {
+      "type": "junction",
+      "name": "连接点",
+      "pins": [
+        "J"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "J4",
+      "pcb": {
+        "x": 120,
+        "y": 145,
+        "r": 0
+      },
+      "sch": {
+        "x": 400,
+        "y": 345,
+        "r": 0
+      },
+      "bb": {
+        "x": 400,
+        "y": 345,
+        "r": 0
+      }
+    },
+    {
+      "type": "junction",
+      "name": "连接点",
+      "pins": [
+        "J"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "J5",
+      "pcb": {
+        "x": 60,
+        "y": 100,
+        "r": 0
+      },
+      "sch": {
+        "x": 160,
+        "y": 210,
+        "r": 0
+      },
+      "bb": {
+        "x": 160,
+        "y": 210,
+        "r": 0
+      }
+    },
+    {
+      "type": "junction",
+      "name": "连接点",
+      "pins": [
+        "J"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "J6",
+      "pcb": {
+        "x": 140,
+        "y": 100,
+        "r": 0
+      },
+      "sch": {
+        "x": 480,
+        "y": 210,
+        "r": 0
+      },
+      "bb": {
+        "x": 480,
+        "y": 210,
+        "r": 0
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "W1",
+      "a": "J1:0",
+      "b": "J2:0",
+      "layer": 0,
+      "pcb": [],
+      "sch": [],
+      "bb": [],
+      "color": "#dc4735",
+      "routeLock": true,
+      "unrouted": false
+    },
+    {
+      "id": "W2",
+      "a": "J3:0",
+      "b": "J4:0",
+      "layer": 1,
+      "pcb": [],
+      "sch": [],
+      "bb": [],
+      "color": "#3172ca",
+      "routeLock": true,
+      "unrouted": false
+    },
+    {
+      "id": "W3",
+      "a": "J5:0",
+      "b": "J6:0",
+      "layer": 0,
+      "pcb": [],
+      "sch": [],
+      "bb": [],
+      "color": "#b89735",
+      "routeLock": false,
+      "unrouted": true
+    }
+  ],
+  "board": {
+    "x": 50,
+    "y": 50,
+    "w": 100,
+    "h": 100
+  },
+  "breadboard": false,
+  "code": "void setup() {\n  // 初始化\n}\n\nvoid loop() {\n  // 循环\n}\n"
+}

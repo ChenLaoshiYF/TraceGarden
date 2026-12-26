@@ -87,7 +87,8 @@ async function act(k){
   },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
   trace32:Lab32.scope,usb32:Lab32.power,reg35:Reg35.panel,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
-  mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,route,
+  mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,
+  route:()=>Route38.run(),routeKeep38:()=>Route38.run({keep:true}),routeNoVia38:()=>Route38.run({drill:false}),routePack38:()=>Route38.run({arrange:true}),
   run:()=>{
    if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');
    running=!running;refresh();
@@ -110,8 +111,10 @@ async function act(k){
    commit(()=>{for(const t of group)t.routeLock=lock})
   },
   ripup:()=>{if(!w.routeLock)commit(()=>{w.unrouted=true;w.pcb=[]})},
-  reroute:()=>localRoute(w.id),fillTraces:()=>localRoute(),
-  straight:()=>{if(w?.routeLock&&view==='pcb')throw Error('走线已锁定。');if(w)commit(()=>{w[activeView()]=[];if(view==='pcb')w.unrouted=false})},
+  reroute:()=>localRoute(w.id),fillTraces:()=>Route38.run({keep:true,drill:false}),
+  routeReview38:()=>Route38.run({},false,true),lesson38:Route38.lesson,
+  packReview38:()=>Route38.run({arrange:true,grow:true},false,true),
+  straight:()=>{if(view==='pcb'&&w?.pcb.some(p=>p.via38))throw Error('跨层走线不能直接拉直，请先移除布线。');if(w?.routeLock&&view==='pcb')throw Error('走线已锁定。');if(w)commit(()=>{w[activeView()]=[];if(view==='pcb')w.unrouted=false})},
   inspectClose:()=>{document.body.classList.remove('inspect');if(innerWidth>1050)document.body.classList.add('collapsed')},
   partsToggle:()=>{document.body.classList.remove('inspect');document.body.classList.toggle('parts')},
   inspectToggle:()=>{document.body.classList.remove('collapsed','parts');document.body.classList.toggle('inspect')},
@@ -282,6 +285,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(d.wire){
    choose(d.wire);
    if(view==='pcb'&&wire()?.routeLock&&!wire().pair10){show('走线已锁定。');return}
+   if(view==='pcb'&&wire()?.pcb.some(b=>b.via38)){show('选中换层线 · 属性中可重布、锁定或拆除。');return}
    if(double&&view==='pcb'&&wire()?.pair10){runAction('traces');return}
    if(double&&wire()){
     const w=wire(),pts=view==='bb'?Benches.points(w,plugs14,pins):[pins[w.a],...w[view],pins[w.b]];
@@ -445,6 +449,7 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if($('#modal').open){if(k==='enter'&&e.target.id==='entry')runAction('acceptText');return}
  if(drag?.kind==='plug32'||drag?.kind==='lead37'){if(k==='escape')stopDrag(true);e.preventDefault();return}
+ if(k==='escape'&&Route38.cancel()){e.preventDefault();return}
  if(Leads37.active&&k==='escape'){Leads37.cancel();e.preventDefault();return}
  if(ctrl&&k==='s'){e.preventDefault();runAction('save');return}
  if(view==='code'&&e.target.id==='editor'&&(k==='f8'||k==='escape'&&document.body.classList.contains('full15'))){e.preventDefault();Studio.toggle('focus15');return}

@@ -5,6 +5,7 @@ const Traces=(()=>{
  const sw=()=>`<button id="push10" data-do="push" title="拖动横竖线段时自动推挤同层邻线" aria-pressed="${pushing}" class="${pushing?'active':''}">推挤</button><button id="tune10" data-do="traces" title="布线约束与检查 L">布线约束</button>`
  function begin(w,s){
   if(w.routeLock&&!w.pair10){show('走线已锁定，请先解锁。');return null}
+  if(w.pcb.some(p=>p.via38)){show('这条线已换层。可在右侧单独重布或移除布线。');return null}
   if(!w.pair10&&!pushing)return s
   s.ctx=C.context(JSON.parse(s.prev))
   return s
@@ -27,19 +28,36 @@ const Traces=(()=>{
  }
  function info(w){
   const d=C.length(C.points(w,pinPositions(project,'pcb')))
+  const changes=w.pcb.filter(p=>p.via38).length
   return `<section class="track10"><b>${esc(C.named(w))}</b><span>${w.unrouted?'飞线':fmt(d)+' mm'}</span>
   ${w.pair10?`<small>配对 ${esc(w.pair10.peer)}　铜边 ${fmt(w.pair10.gap)} mm</small>`:''}
+  ${changes?'<small>'+changes+' 个过孔 · 0.4 mm 钻孔 · 起始'+(w.layer?'底层':'顶层')+'</small>':''}
   <button class="wide primary" data-do="traces">差分对　等长　换层</button></section>`
  }
  function preview(q,focus=[],mark=[],aux=[]){
   const b=q.board,pins=pinPositions(q,'pcb')
   const select=new Set(focus),p=14
   let art=rect(b.x,b.y,b.w,b.h,1,'#182e38','stroke="#96794f"')
-  const lines=conductive(q).wires.filter(t=>!t.implicit&&!t.unrouted)
-  for(const t of lines.sort((a,b)=>Number(select.has(a.id))-Number(select.has(b.id)))){
-   const bright=select.has(t.id),color=t.layer?'#629aff':'#ff7867'
-   art+=path(curve(C.points(t,pins),0),bright?color:'#597381',bright?2.4:1,'opacity="'+(bright?1:.57)+'"')
+  if(b.profile36){
+   const d=Profile36.world(b).map(r=>'M'+r.map(p=>p.x+' '+p.y).join('L')+'Z').join(' ')
+   art='<path d="'+d+'" fill="#182e38" stroke="#b99c65" stroke-width=".8" fill-rule="evenodd"/>'
   }
+  const lines=conductive(q).wires.filter(t=>!t.implicit&&!t.unrouted)
+  let drills=''
+  const pieces=[]
+  for(const t of lines)for(const span of C.spans(t,pins)){
+   pieces.push({...span,bright:select.has(t.id)})
+  }
+  // Separating the two levels keeps a crossing visually distinct from a via.
+  pieces.sort((a,b)=>Number(a.bright)-Number(b.bright)||b.layer-a.layer)
+  for(const {layer,pts,bright} of pieces){
+   const d=curve(pts,0)
+   if(bright)art+=path(d,'#182e38',3.8)
+   art+=path(d,bright?(layer?'#629aff':'#ff7867'):'#597381',bright?1.8:1,'opacity="'+(bright?1:.57)+'"')
+   const last=pts.at(-1)
+   if(last.via38)drills+=dot(last.x,last.y,2.35,'#ffc766')+dot(last.x,last.y,1.05,'#182e38')
+  }
+  art+=drills
   for(const s of aux)art+=path(curve([s.a,s.b],0),'#50d6be',2)
   for(const x of Object.values(pins))art+=dot(x.x,x.y,3,'#edb969')+dot(x.x,x.y,1.3,'#101b2a')
   for(const s of mark){
@@ -198,5 +216,5 @@ const Traces=(()=>{
   replace(q,'D1');changeView('pcb')
   show('按 L 设置间距，拖动配对中段可同时移动两条线。')
  }
- return {open,example,begin,shift,fixed,sw,info,toggle:()=>{pushing=!pushing;storeLocal('push10',pushing);refresh();show(pushing?'自动推挤已开启':'自由移动，请检查净距')}}
+ return {open,example,preview,begin,shift,fixed,sw,info,toggle:()=>{pushing=!pushing;storeLocal('push10',pushing);refresh();show(pushing?'自动推挤已开启':'自由移动，请检查净距')}}
 })()

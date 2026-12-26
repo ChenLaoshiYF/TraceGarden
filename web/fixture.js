@@ -84,6 +84,7 @@ const Fixture=(()=>{
     let a=point(b,pins[w.a])
     for(const p of [...w.pcb,pins[w.b]]){
      const end=point(b,p)
+     if(p.via38&&Math.hypot(end.x-h.x,end.y-h.y)<limit+1.6*mm){flag(w.id,h,'过孔');break}
      if(distance(h,a,end)<limit+.7*mm){flag(w.id,h,'走线');break}
      a=end
     }

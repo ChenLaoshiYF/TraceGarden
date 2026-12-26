@@ -11,6 +11,10 @@ on:
       - 'web/fab.js'
       - 'web/layout.js'
       - 'core/src/router.rs'
+      - 'core/src/router/**'
+      - 'core/src/clearance.rs'
+      - 'core/examples/batch.rs'
+      - 'web/route38.js'
 permissions:
   contents: read
 jobs:
@@ -43,4 +47,16 @@ jobs:
           node integrations/routing/copper.cjs "$env:RUNNER_TEMP\route-audit"
           if ($LASTEXITCODE) { exit 1 }
           python integrations/routing/verify.py "$env:RUNNER_TEMP\route-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          node integrations/routing/layers38.cjs "$env:RUNNER_TEMP\layers-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          node integrations/routing/copper.cjs "$env:RUNNER_TEMP\layers-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          python integrations/routing/verify.py "$env:RUNNER_TEMP\layers-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --manifest-path core/Cargo.toml --locked --offline --release --example batch
+          if ($LASTEXITCODE) { exit 1 }
+          node integrations/routing/parity38.cjs core/target/release/examples/batch.exe "$env:RUNNER_TEMP\rust-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          python integrations/routing/geometry38.py "$env:RUNNER_TEMP\rust-audit"
           if ($LASTEXITCODE) { exit 1 }

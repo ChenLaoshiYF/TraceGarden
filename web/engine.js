@@ -177,45 +177,129 @@
     return response;
   }
 
-  function route(project, positions) {
-    const {wires,board} = project;
-    const routes = dict(), failed = [];
-    try {
-      if (!wasm) throw Error('Rust 计算核心未载入。');
-      const {pins,index} = indexProject(project);
-      if (pins.length > 4096 || wires.length > 1024) throw Error('布线上限为 4096 脚、1024 根线。');
-      const input = [board.x,board.y,board.w,board.h,pins.length,wires.length];
-      for (const key of pins) {
-        const p = positions[key];
-        if (!valid(p)) throw Error('缺少有效的焊盘位置。');
-        input.push(p.x,p.y);
+  // Flatten locked multi-layer routes for the reservation pass. Synthetic pads
+  // conservatively reserve space on both layers, never enter the logical graph,
+  // and are replaced with the exact saved route at the output boundary.
+  function routePacket(project,positions){
+    if(!wasm)throw Error('Rust 计算核心未载入。')
+    const {wires,board}=project,{pins,index}=indexProject(project)
+    const points=pins.map(k=>positions[k]),requests=[],keep=[],owners=[]
+    const fixed=dict()
+    for(const w of wires){
+      const hold=!!w.routeLock&&!w.unrouted&&!w.implicit
+      let a=index(w.a),layer=w.layer===1?1:0
+      const b=index(w.b),id=w.id
+      const add=(to,path)=>{
+        if(hold)keep.push([requests.length,path])
+        requests.push([a,to,layer]);owners.push(hold?null:id)
       }
-      for (const w of wires) input.push(index(w.a),index(w.b),w.layer === 1 ? 1 : 0);
-      const keep = wires.map((w,i)=>w.routeLock&&!w.unrouted?i:-1).filter(i=>i>=0);
-      input.push(keep.length);
-      for(const i of keep){
-        const points=wires[i].pcb||[];
-        input.push(i,points.length);
-        for(const point of points) input.push(point.x,point.y);
+      if(hold){
+        let part=[]
+        for(const p of w.pcb||[]){
+          if(p.via38){
+            const at=points.length
+            points.push(p);add(at,part)
+            part=[];layer=1-layer;a=at
+          }else part.push(p)
+        }
+        add(b,part)
+        fixed[id]={layer:w.layer===1?1:0,pcb:(w.pcb||[]).map(p=>({...p}))}
+      }else add(b,[])
+    }
+    if(points.length>4096||requests.length>1024)throw Error('布线上限为 4096 脚、1024 根线，含固定换层点。')
+    const input=[board.x,board.y,board.w,board.h,points.length,requests.length]
+    for(const p of points){
+      if(!valid(p))throw Error('缺少有效的焊盘位置。')
+      input.push(p.x,p.y)
+    }
+    for(const r of requests)input.push(...r)
+    input.push(keep.length)
+    for(const [i,path] of keep){
+      input.push(i,path.length)
+      for(const p of path)input.push(p.x,p.y)
+    }
+    if(board.profile36){
+      Profile36.validateBoard(board)
+      const loops=Profile36.world(board)
+      input.push(-36,loops.length)
+      for(const r of loops){input.push(r.length);for(const p of r)input.push(p.x,p.y)}
+    }
+    return {input,owners,fixed}
+  }
+  function unpackRoutes(result,packet,advanced){
+    const {owners,fixed:routes}=packet,failed=[]
+    if(result[0]!==owners.length)throw Error('布线结果长度不匹配。')
+    let cursor=1,vias=0
+    for(const id of owners){
+      const layer=result[cursor++],n=result[cursor++]
+      if(layer<0){if(id!==null)failed.push(id);continue}
+      if((layer!==0&&layer!==1)||!Number.isInteger(n)||n<0||n>2048)throw Error('布线结果无效。')
+      const pcb=[]
+      for(let i=0;i<n;i++){
+        const p={x:result[cursor++],y:result[cursor++]}
+        if(!valid(p))throw Error('缺少折点坐标。')
+        if(advanced&&result[cursor++]===1){p.via38=true;vias++}
+        pcb.push(p)
       }
-      if(board.profile36){
-        Profile36.validateBoard(board)
-        const loops=Profile36.world(board)
-        input.push(-36,loops.length)
-        for(const r of loops){input.push(r.length);for(const p of r)input.push(p.x,p.y)}
-      }
-      const result = run(2,input);
-      let cursor = 1;
-      for (const w of wires) {
-        const layer = result[cursor++], n = result[cursor++];
-        if (layer < 0) { failed.push(w.id); continue; }
-        const pcb = [];
-        for (let i=0;i<n;i++) pcb.push({x:result[cursor++],y:result[cursor++]});
-        routes[w.id] = {layer,pcb};
-      }
-      return {routes,failed};
-    } catch (error) {
-      return {routes:dict(),failed:wires.map(w => w.id),error:error.message};
+      if(id!==null)routes[id]={layer,pcb}
+    }
+    if(cursor!==result.length)throw Error('布线数据有多余字段。')
+    return advanced?{routes,failed,vias}:{routes,failed}
+  }
+  function route(project,positions){
+    try{
+      const packet=routePacket(project,positions)
+      return unpackRoutes(run(2,packet.input),packet,false)
+    }catch(error){
+      return {routes:dict(),failed:project.wires.map(w=>w.id),error:error.message}
+    }
+  }
+
+  // An isolated calculation, with no DOM, filesystem or network access.
+  // Only the compiled kernel and the numeric request enter the worker.
+  function solveDetached(){
+    self.onmessage=async event=>{
+      try{
+        const {bytes,request}=event.data
+        const result=await WebAssembly.instantiate(bytes,{})
+        const kernel=result.instance.exports
+        const offset=kernel.prepare(request.length)
+        if(!offset)throw Error('输入数据过大。')
+        new Float64Array(kernel.memory.buffer,offset,request.length).set(request)
+        const count=kernel.execute(12)
+        if(!count)throw Error('布线输入无效或搜索规模超过限制。')
+        const data=new Float64Array(kernel.memory.buffer,kernel.result_ptr(),count).slice()
+        self.postMessage({data},[data.buffer])
+      }catch(err){self.postMessage({error:err.message})}
+    }
+  }
+  async function routeAdvanced(project,positions,{passes=24,drill=true,signal}={}){
+    await ready
+    if(!Number.isInteger(passes)||passes<1||passes>24||typeof drill!=='boolean')throw Error('请选择 1 到 24 轮搜索并明确是否允许换层。')
+    const packet=routePacket(project,positions)
+    const request=Float64Array.from([passes,Number(drill),...packet.input])
+    if(signal?.aborted)throw Error('已取消布线。')
+    if(typeof Worker==='undefined')return unpackRoutes(run(12,request),packet,true)
+    const job=new Blob(['('+solveDetached.toString()+')()'],{type:'text/javascript'})
+    const url=URL.createObjectURL(job)
+    let thread,cancel,timeout
+    try{
+      thread=new Worker(url)
+      const bytes=Uint8Array.from(atob(CORE_WASM),c=>c.charCodeAt(0))
+      const result=await new Promise((resolve,reject)=>{
+        cancel=()=>reject(Error('已取消布线。'))
+        if(signal)signal.addEventListener('abort',cancel,{once:true})
+        timeout=setTimeout(()=>reject(Error('布线超时，请分区布线。')),90000)
+        thread.onerror=e=>reject(Error(e.message||'布线进程无法启动。'))
+        thread.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.data)
+        thread.postMessage({bytes,request},[bytes.buffer,request.buffer])
+      })
+      return unpackRoutes(result,packet,true)
+    }finally{
+      clearTimeout(timeout)
+      if(signal&&cancel)signal.removeEventListener('abort',cancel)
+      thread?.terminate()
+      URL.revokeObjectURL(url)
     }
   }
 
@@ -283,28 +367,50 @@
         }
         const bends = w.pcb || [];
         if (bends.length>60000) throw Error('单条走线折点过多。');
+        let layer=w.layer===1?1:0;
         for (let i=0;i<=bends.length;i++) {
           const point = i===bends.length ? end : bends[i];
           if (!valid(point)) { flag(w.id,'折点坐标无效。'); break; }
-          insert(prev,point,w.id,net[index(w.a)],w.layer===1 ? 1 : 0);
+          insert(prev,point,w.id,net[index(w.a)],layer);
+          if(i<bends.length&&point.via38){
+            insert(point,point,w.id,net[index(w.a)],-2)
+            layer=1-layer
+          }
           prev = point;
         }
       }
-      entries.sort((a,b)=>a.left-b.left);
-      let budget = 3000000;
-      for (let i=0;i<entries.length;i++) {
-        const a = entries[i];
-        for (let j=i+1;j<entries.length;j++) {
-          const b = entries[j];
-          if (a.right+7.7 < b.left) break;
-          if (--budget<0) throw Error('检查量超限，请分区检查。');
-          if (a.layer>=0 && b.layer>=0 && a.layer!==b.layer) continue;
-          const pads = Number(a.layer<0)+Number(b.layer<0);
-          if (a.network===b.network && pads!==2) continue;
-          const clearance = [2.4,5,7.7][pads];
-          if (a.bottom+clearance < b.top || b.bottom+clearance < a.top) continue;
-          if (intersects(a,b,clearance)) {
-            flag(a.id,'与 '+b.id+' 的'+['同层异网走线相交或过近。','异网焊盘与走线过近。','焊盘重叠或过近。'][pads]);
+      function report(a,b){
+        const holes=Number(a.layer<0)+Number(b.layer<0)
+        const via=a.layer===-2||b.layer===-2
+        const message=via?(holes===2?'过孔或焊盘重叠或过近。':'异网过孔与走线过近。'):
+          ['同层异网走线相交或过近。','异网焊盘与走线过近。','焊盘重叠或过近。'][holes]
+        flag(a.id,'与 '+b.id+' 的'+message)
+      }
+      if(wasm){
+        const input=[entries.length],labels=new Map()
+        for(const e of entries){
+          if(!labels.has(e.network))labels.set(e.network,labels.size)
+          input.push(e.a.x,e.a.y,e.b.x,e.b.y,e.layer<0?1-e.layer:e.layer,labels.get(e.network))
+        }
+        const hits=run(13,input)
+        for(let j=1;j<hits.length;j+=2)report(entries[hits[j]],entries[hits[j+1]])
+        if(hits[0])throw Error('检测到超过 2,048 对冲突，请分区检查。')
+      }else{
+        // Before Wasm is available retain conservative, offline-only DRC.
+        const reach=e=>e.layer===-2?1.6:e.layer===-1?3.4:.7
+        entries.sort((a,b)=>a.left-b.left)
+        let budget=3000000
+        for(let i=0;i<entries.length;i++){
+          const a=entries[i]
+          for(let j=i+1;j<entries.length;j++){
+            const b=entries[j]
+            if(a.right+7.7<b.left)break
+            if(--budget<0)throw Error('检查量超限，请分区检查。')
+            if(a.layer>=0&&b.layer>=0&&a.layer!==b.layer)continue
+            if(a.network===b.network&&(a.layer>=0||b.layer>=0))continue
+            const clearance=a.layer>=0&&b.layer>=0?2.4:reach(a)+reach(b)+.9
+            if(a.bottom+clearance<b.top||b.bottom+clearance<a.top)continue
+            if(intersects(a,b,clearance))report(a,b)
           }
         }
       }
@@ -347,6 +453,29 @@
     if(x[0])throw Error('电路浮空或矩阵奇异，请检查回路。');
     return x.slice(1);
   }
+  function waveform(samples,hz){
+    if(!wasm)throw Error('Rust 波形内核尚未就绪。')
+    const n=samples.length,m=samples[0]?.length
+    if(!Number.isInteger(m)||m<1||m>20||n<2||n>4096)throw Error('波形记录长度或通道数无效。')
+    const raw=new Float64Array(3+2*m*n)
+    raw.set([hz,m,n])
+    let k=3
+    for(const row of samples){
+      if(row.length!==m)throw Error('波形通道数不一致。')
+      for(const v of row){
+        if(v!==null&&!Number.isFinite(v))throw Error('波形值无效。')
+        raw[k++]=v!==null?1:0
+        raw[k++]=v??0
+      }
+    }
+    const data=run(14,raw)
+    if(data.length!==m*9)throw Error('波形测量返回字段不完整。')
+    return Array.from({length:m},(_,i)=>{
+      const [valid,lo,hi,mean,rms,pp,edges,hertz,duty]=data.subarray(i*9,(i+1)*9)
+      return {valid,min:valid?lo:null,max:valid?hi:null,mean:valid?mean:null,rms:valid?rms:null,
+        peakToPeak:valid?pp:null,risingEdges:edges,frequencyHz:hertz<0?null:hertz,highFraction:duty<0?null:duty}
+    })
+  }
   function mixed(input,sources){
     if(!wasm)throw Error('模拟计算核心尚未就绪。');
     const x=run(7,input);
@@ -356,5 +485,5 @@
     if(x[0])throw Error('联合模拟计算量过大，请减小步数或拆分电路。');
     return x.slice(1);
   }
-  window.Engine = Object.freeze({analyze,route,check,meander,intersects,distanceSquared,contacts,linear,mixed,ready,get available(){return !!wasm}});
+  window.Engine = Object.freeze({analyze,route,routeAdvanced,check,meander,intersects,distanceSquared,contacts,linear,mixed,waveform,ready,get available(){return !!wasm}});
 })();

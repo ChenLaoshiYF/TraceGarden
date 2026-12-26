@@ -1,6 +1,7 @@
 //! Orthogonal A* with turn costs, through-hole pads and two independent layers.
 //! Every pad centre is a grid vertex. This preserves arbitrary off-grid endpoints.
 use crate::{union::Union, Input};
+mod layers;
 use std::{cmp::Reverse, collections::BinaryHeap};
 
 const PITCH: f64 = 5.;
@@ -296,6 +297,26 @@ impl Search {
 /// Output: number of wires, then (layer, bend count, (x,y)*) for each wire.
 /// Layer -1 denotes failure. Partial paths and clipped endpoints are never returned.
 pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
+    run(input, None)
+}
+
+struct Options {
+    passes: usize,
+    drill: bool,
+}
+
+/// Task 12 prepends pass limit and via permission to the legacy route packet.
+/// Each output bend adds a binary plated-transition field to its x/y pair.
+pub(crate) fn improve(input: &mut Input) -> Option<Vec<f64>> {
+    let passes = input.index(24)?;
+    let drill = input.index(1)? == 1;
+    if !(1..=24).contains(&passes) {
+        return None;
+    }
+    run(input, Some(Options { passes, drill }))
+}
+
+fn run(input: &mut Input, passes: Option<Options>) -> Option<Vec<f64>> {
     let x = input.number()?;
     let y = input.number()?;
     let w = input.number()?;
@@ -395,7 +416,7 @@ pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
     }
     requests.sort_by_key(|&(_, a, b, _)| grid.distance(grid.cell(pads[a]), grid.cell(pads[b])));
     let mut used = [obstacles.clone(), obstacles];
-    let mut finder = Search::new(size);
+    let mut keep_layout = Vec::new();
     let mut answers = vec![vec![-1., 0.]; nw];
     // Optional suffix: count, then (request index, number of bends, x/y pairs).
     // Absence keeps existing native and WebAssembly callers compatible.
@@ -418,10 +439,16 @@ pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
                     return None;
                 }
                 grid.reserve(&mut used[layer], last, next, net[a], &mut budget)?;
+                if passes.is_some() {
+                    keep_layout.push((last, next));
+                }
                 last = next;
                 answer.extend([next.0, next.1]);
             }
             grid.reserve(&mut used[layer], last, pads[b], net[a], &mut budget)?;
+            if passes.is_some() {
+                keep_layout.push((last, pads[b]));
+            }
             answers[i] = answer;
         }
         if input.0.len() != 0 {
@@ -432,6 +459,20 @@ pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
         }
         requests.retain(|r| !held[r.0]);
     }
+    if let Some(passes) = passes {
+        return layers::solve(
+            &grid,
+            used,
+            answers,
+            requests,
+            &net,
+            &pads,
+            &colliding,
+            &keep_layout,
+            passes,
+        );
+    }
+    let mut finder = Search::new(size);
     let mut remaining = MAX_PATH_VERTICES;
     for (i, a, b, preferred) in requests {
         if colliding[a] || colliding[b] {

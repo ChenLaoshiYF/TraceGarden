@@ -157,7 +157,7 @@
   }
   function signature(q,v){
     return JSON.stringify([v==='pcb'?q.board:null,q.parts.map(p=>[p.id,p[v].x,p[v].y,p[v].r,p.pins.length]),
-      q.wires.map(w=>[w.a,w.b,w[v].map(t=>[t.x,t.y]),v==='pcb'?w.layer:null,v==='pcb'?w.unrouted:null])])
+      q.wires.map(w=>[w.a,w.b,w[v].map(t=>v==='pcb'&&t.via38?[t.x,t.y,true]:[t.x,t.y]),v==='pcb'?w.layer:null,v==='pcb'?w.unrouted:null])])
   }
   function pristine(q,v='pcb'){
     return q.eda?.view===v&&!!q.eda.signature&&signature(q,v)===q.eda.signature
@@ -1138,7 +1138,15 @@
       for(const w of g.wires)if(!w.unrouted&&!w.implicit){
         const pts=[positions[w.a],...w.pcb,positions[w.b]];
         check((count+=pts.length)<=60000,'转换后的线段超限。');
-        for(let i=1;i<pts.length;i++)segment(pts[i-1],pts[i],1.4,w.layer,g.pinToNet.get(w.a))
+        let side=w.layer===1?1:0
+        const net=g.pinToNet.get(w.a)
+        for(let i=1;i<pts.length;i++){
+          segment(pts[i-1],pts[i],1.4,side,net)
+          if(i+1<pts.length&&pts[i].via38){
+            base.push('(via (at '+coords(pts[i])+') (size '+mm(3.2)+') (drill 0.4) (layers "F.Cu" "B.Cu") (net '+(net?.id||0)+'))')
+            side=1-side
+          }
+        }
       }
     }
     base.push(')');return base.join('\n')

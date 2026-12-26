@@ -1,6 +1,7 @@
 """Assemble an offline browser bundle and the HarmonyOS rawfile. No network."""
 import argparse, base64, json, os, subprocess
 from pathlib import Path
+from wasm_compat import check as check_wasm
 
 home = Path(__file__).resolve().parents[1]
 args = argparse.ArgumentParser()
@@ -22,6 +23,11 @@ if wasm is None:
                     '--release','--target','wasm32-unknown-unknown'],env=build_env,check=True)
     wasm=Path(os.environ.get('CARGO_TARGET_DIR',home/'core/target'))/'wasm32-unknown-unknown/release/trace_engine.wasm'
 
+try:
+    check_wasm(wasm.read_bytes())
+except ValueError as exc:
+    args.error(str(exc))
+
 def read(p):
     return (home/p).read_text('utf8')
 
@@ -40,7 +46,7 @@ sources=[[f.relative_to(examples).as_posix(),packed(f)] for f in sorted(examples
 data+=f"const PROGRAMS={safe(sources)};\n"
 data+='/* PDF.js 5.7.284 / Mozilla / Apache-2.0\n'+read('data/vendor/pdfjs.LICENSE')+'*/\n'
 data+="const PDF_MODULES="+safe([packed(home/'data/vendor'/f) for f in ['pdf.min.mjs','pdf.worker.min.mjs']])+";\n"
-scripts=['harmony/bridge','web/engine','web/compat','web/multisim','web/spiceblocks','web/formats','web/fab','web/meter','data/vendor/avr23','web/mixed','web/parallel','web/rack','web/art','web/model','web/controllers','web/benches','web/physical37','web/leads37','web/bench-editor','web/canvas','web/ui','web/files','web/sweep','web/layout','web/weights','web/lab','web/recognition','web/locator-net','web/extended-net','web/locator','web/paper-net','web/paper','web/leadfit','web/ohm17','web/glyph32','web/vector18','web/sheets32','web/pump34','web/eagle34','web/module36','web/profile36','web/contours36','web/shape36','web/lesson36','web/seat35','web/assembly18','web/joint20','web/hand18','web/review18','web/raster20','web/printscan','web/review17','web/paper-editor','web/substitute','web/engineering','web/quality','web/desk','web/signals','web/linked','web/transfer','web/review','web/fixture','web/revisions','web/lettering','web/merge','web/sheets','data/vendor/qrcode','data/vendor/jsQR','web/assembly','web/photos','web/step','web/cast','web/film','web/datum','web/integrity','web/strip','web/strip-editor','web/room','web/room-editor','web/tooling','web/copper','web/traces','web/modules','web/wiring','web/catalog','web/workspace','web/studio','web/replug32','web/power33','web/probe35','web/blocks35','web/reg35','web/lab32','web/sketch34','web/live32','web/main']
+scripts=['harmony/bridge','web/engine','web/compat','web/multisim','web/spiceblocks','web/formats','web/fab','web/meter','data/vendor/avr23','web/mixed','web/parallel','web/rack','web/art','web/model','web/controllers','web/benches','web/physical37','web/leads37','web/bench-editor','web/canvas','web/ui','web/files','web/sweep','web/layout','web/weights','web/lab','web/recognition','web/locator-net','web/extended-net','web/locator','web/paper-net','web/paper','web/leadfit','web/ohm17','web/glyph32','web/vector18','web/sheets32','web/pump34','web/eagle34','web/module36','web/profile36','web/contours36','web/shape36','web/lesson36','web/seat35','web/assembly18','web/joint20','web/hand18','web/review18','web/raster20','web/printscan','web/review17','web/paper-editor','web/substitute','web/engineering','web/quality','web/desk','web/signals','web/linked','web/transfer','web/review','web/fixture','web/revisions','web/lettering','web/merge','web/sheets','data/vendor/qrcode','data/vendor/jsQR','web/assembly','web/photos','web/step','web/cast','web/film','web/datum','web/integrity','web/strip','web/strip-editor','web/room','web/room-editor','web/tooling','web/copper','web/traces','web/modules','web/wiring','web/catalog','web/workspace','web/studio','web/replug32','web/power33','web/probe35','web/blocks35','web/reg35','web/scope38','web/lab32','web/sketch34','web/route38','web/live32','web/main']
 data+="const DUPLEX32="+safe(json.loads(read("examples/duplex32.tgarden")))+";"+chr(10)
 code='\n'.join('<script>\n'+read(f+'.js')+'\n</script>' for f in scripts)
 # One local texture per asset, referenced from the canvas, parts drawer and inspector.

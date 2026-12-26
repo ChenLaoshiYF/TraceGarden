@@ -18,6 +18,7 @@ tool('open','打开本地绝对路径 .tgarden 工程，保留撤销历史',{rev
 tool('import','预检 KiCad、EAGLE、EasyEDA、Fritzing、SPICE、Gerber、Multisim 工程或 DXF、SVG 板框。默认不修改。写入工程再传 apply=true、预检的 sha256 与当前 rev。板框请用 tg_board 应用 rings。',{file:str,rev,sha256:str,apply:{type:'boolean'}},['file'],true)
 tool('example','打开内置六板六型号 MCU 实验，保留撤销历史',{rev},['rev'],true)
 tool('edit','一次提交 1–64 项编辑。set 改值、move 移动元件、moveLead 仅移动电阻或二极管一脚（pin 0/1，hole 如 B1.C10），add 添加、wire 接线、remove 删除、rename 改名。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
+tool('preview','只读预演 tg_edit。返回元件引脚落孔、插头是否移动、接触分离、网络变化、直流状态和 PCB 问题。不会写入当前工程。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'])
 tool('history','撤销或重做一次操作',{rev,action:{enum:['undo','redo']}},['rev','action'],true)
 tool('view','切换视图并适应画布，或打开仪表、关闭仪表、显示多板实时采样面板',{view:{enum:['bb','sch','pcb','code','rack','close','scope']}},['view'],true)
 tool('inspect','检查实际插孔占用、未建模设备、引脚网络及电气问题')
@@ -29,12 +30,19 @@ const outlineFields={
 }
 tool('outline','读取板框，或预演新轮廓，计算面积、周长、槽数和铜线冲突。不会修改工程。',outlineFields)
 tool('board','应用预演过的预设或毫米坐标板框。原走线不移动，允许撤销，应用后请用 tg_drc 复查。',{rev,...outlineFields},['rev'],true)
-tool('drc','无需切换视图检查双面 PCB。可用 previewRoute 预演自动布线，返回未布通的线号及预计路径，不修改工程。',{previewRoute:{type:'boolean'}})
+const routingFields={
+ passes:{type:'integer',minimum:1,maximum:24,description:'最多尝试次数，默认 24'},
+ drill:{type:'boolean',description:'允许新增镀通孔换层，默认允许'},
+ keep:{type:'boolean',description:'保留有铜路径，仅补飞线'},
+ arrange:{type:'boolean',description:'先重排器件，仅用于无锁定的矩形板，默认关闭'},
+ grow:{type:'boolean',description:'重排时允许扩大板框，默认关闭'}
+}
+tool('drc','读取 PCB 检查。previewRoute=true 预演自动换层，返回线长、过孔、未布清单与候选路径。路径的 via38 标记表示在该点切换铜层。',{previewRoute:{type:'boolean'},...routingFields})
 tool('lesson','分压实验。用工程求解器对比空载和带载的电压、电流与功率。单位 V 和 Ω。可选返回可编辑工程，当前工作区不变。',{vin:num,upper:num,lower:num,load:num,target:num,project:{type:'boolean'}})
 tool('pdf','本地 PDF 芯片和网络检查。指定 vectorPage 返回该页可编辑候选工程，不改变当前工程',{file:str,vectorPage:{type:'integer',minimum:1},placement:{enum:['few','short','balanced'],description:'选择通用转接试排，分别偏向少跳线、短走线或均衡。与 asModule 互斥。'},asModule:{type:'boolean',description:'单页自动识别 Nano 整板、排针和内部原理图，多页另指定 vectorPage。tg_bom 返回 modules 内部网络及可用孔位。'}},['file'])
 tool('replug','把导线一端移到另一个空孔，跨铜条时重接电气网络。孔号用 tg_bom 核对。',{rev,id:str,end:{enum:['a','b']},hole:str},['rev','id','end','hole'],true)
 tool('new','新建空白工程，旧工程可撤销恢复',{rev,name:str,breadboard:{type:'boolean'}},['rev','name'],true)
-tool('route','执行 PCB 双层布线并返回未布线清单，保留撤销历史',{rev},['rev'],true)
+tool('route','Rust 双层布线。只在检查通过且有改善时写入，返回 applied、before、after 和剩余飞线，保留撤销历史。',{rev,...routingFields},['rev'],true)
 tool('bom','读取物料清单和逐线落孔表，带内部原理图的模块另返回 modules 端口、可用孔和内部接点')
 tool('export','输出工程文件到指定的本机导出目录，不覆盖文件。fab 仅为预览，执行与界面一致的制板检查。',{rev,name:str,format:{enum:['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb','outline_svg','outline_dxf']}},['rev','name','format'],true)
 tool('save','另存工程到配置的本机导出目录，禁止覆盖已有文件',{name:str,rev},['name','rev'],true)
@@ -47,7 +55,7 @@ async function request(id,payload){
   try{return await new Promise((resolve,reject)=>{
    let data='',sent=false
    const s=net.createConnection(pipe+'TraceGarden32-'+id)
-   s.setTimeout(32000,()=>s.destroy(Error('等待超时，请先查询当前状态')))
+   s.setTimeout(126000,()=>s.destroy(Error('等待超时，请先查询当前状态')))
    s.setEncoding('utf8')
    s.on('connect',()=>{sent=true;const size=Buffer.alloc(4);size.writeUInt32LE(bytes.length);s.write(Buffer.concat([size,bytes]))})
    s.on('data',x=>{data+=x;if(data.length>24000000)s.destroy(Error('结果过大'))
@@ -112,7 +120,7 @@ async function answer(line){
  try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
  if(!msg||!Object.hasOwn(msg,'id'))return
  const reply={jsonrpc:'2.0',id:msg.id}
- if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.37.1'}}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.38.0'}}
  else if(msg.method==='ping')reply.result={}
  else if(msg.method==='tools/list')reply.result={tools:defs}
  else if(msg.method==='tools/call'){

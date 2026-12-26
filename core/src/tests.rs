@@ -313,3 +313,23 @@ fn profile_cannot_route_outside_a_concave_board() {
     v[6] = 60.;
     assert_eq!(router::route(&mut Input(v.iter())).unwrap()[1], -1.);
 }
+
+#[test]
+fn independent_numeric_sessions_are_thread_safe() {
+    let packet = [2.0, 3.0, 1.0, 9.0, 1.0, 2.0, 8.0];
+    let answer = super::compute(8, &packet).unwrap();
+    assert_eq!(answer.len(), 3);
+    assert!((answer[1] - 2.).abs() < 1e-10 && (answer[2] - 3.).abs() < 1e-10);
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                for _ in 0..32 {
+                    assert_eq!(super::compute(8, &packet).unwrap(), answer);
+                    assert!(super::compute(8, &packet[..3]).is_none());
+                }
+            });
+        }
+    });
+    assert!(super::compute(0, &[]).is_none());
+    assert!(super::compute(8, &vec![0.; 360_002]).is_none());
+}

@@ -7,7 +7,7 @@ const Live32=(()=>{
   if(s!==seen){serial++;seen=s}
   return {name:project.name,rev:String(serial),view,boards:project.breadboard?Benches.config(project).length:0,parts:project.parts.length,wires:project.wires.length,panel:$('#scope32')?'scope':$('#modal').open?'dialog':null}
  }
- function edit(edits){
+ function draft(project,edits){
   if(!Array.isArray(edits)||!edits.length||edits.length>64)throw Error('无效编辑数')
   const q=JSON.parse(JSON.stringify(project))
   if(q.eda)throw Error('请先转换为可编辑工程')
@@ -21,8 +21,9 @@ const Live32=(()=>{
    }else if(e.op==='add'&&Object.hasOwn(meta,e.kind)&&!['custom','note'].includes(e.kind)){
     const pt=pos(e.x,e.y)
     q.parts.push({...template(e.kind),id:e.id,bb:{...pt},sch:{...pt},pcb:{...pt},...(e.value===undefined?{}:{value:e.value})})
-   }else if(e.op==='move'&&p&&views.includes(e.view)){
+   }else if(e.op==='move'&&p&&['bb','sch','pcb'].includes(e.view)){
     if(p.anchor14&&e.view==='bb')throw Error('请用 tg_replug 移动线头。')
+    if(e.view==='pcb'&&Layout.frozen(q).has(p.id))throw Error('关联锁定走线')
     Object.assign(p[e.view],{x:e.x,y:e.y})
    }
    else if(e.op==='moveLead'&&p)Leads37.form(q,e.id,e.pin,e.hole)
@@ -39,21 +40,57 @@ const Live32=(()=>{
   if(edits.some(e=>e.op==='move'&&e.view==='bb'||['add','wire','remove','moveLead'].includes(e.op)))Physical37.reconcile(project,q)
   else Benches.guard(project,q)
   validate(q)
+  return q
+ }
+ function preview(original,edits){
+  const q=draft(original,edits)
+  const describe=d=>{
+   const raw=conductive(d),a=Engine.analyze(raw)
+   const planned=d.breadboard?Benches.plan(d):null
+   const contacts=planned?Benches.ledger(d,planned).slice(1):[]
+   const pins=planned?Object.fromEntries(planned.used):{}
+   const nets=a.nets.map(n=>n.pins.slice().sort().join('|'))
+   const physical=d.parts.filter(p=>!['note','junction','ground'].includes(p.type)).length
+   return {physical,wires:d.wires.length,contacts,pins,nets,open:d.parts.filter(p=>p.temporary37).map(p=>p.id),
+    dc:{solved:a.ok,unmodeled:a.unmodeled},issues:planned?.issues||[],pcb:Engine.check(raw,pinPositions(d,'pcb'),a)}
+  }
+  const before=describe(original),after=describe(q)
+  const earlier=new Set(before.nets),later=new Set(after.nets)
+  const added=after.nets.filter(k=>!earlier.has(k)),removed=before.nets.filter(k=>!later.has(k))
+  const was=new Map(before.contacts.map(t=>[t[0],t]))
+  const stayed=[],moved=[],separated=[]
+  for(const row of after.contacts){
+   const old=was.get(row[0])
+   if(!old)continue
+   for(const i of [2,4]){
+    if(!/^B\d+\./.test(old[i]))continue
+    const label=row[0]+(i===2?'.a':'.b')
+    if(old[i]===row[i])stayed.push(label)
+    else moved.push({plug:label,from:old[i],to:row[i]})
+    if(old[i-1]!==row[i-1])separated.push({plug:label,from:old[i-1],to:row[i-1]})
+   }
+  }
+  return {before,after,plugs:{stayed,moved,separated},netChanges:{added,removed,equivalent:!added.length&&!removed.length}}
+ }
+ function edit(edits){
+  const q=draft(project,edits)
   commit(()=>{project=q;selected='';cancelWire();running=false})
  }
  async function execute(name,a){
   const s=state()
-  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_save','tg_example'].includes(name)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
-  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||Leads37.active||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
+  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_save','tg_example'].includes(name)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
+  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||Leads37.active||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
   switch(name){
    case 'tg_state':break
    case 'tg_new':{
     const q=blank(String(a.name));q.breadboard=a.breadboard!==false;replace(q);break
    }
    case 'tg_replug':Replug32.moveTo(a.id,a.end,a.hole);break
-   case 'tg_route':
-    if(project.eda||project.wires.some(w=>w.pair10))throw Error('请手动复核特殊封装或差分对')
-    route();return {...state(),remaining:computed.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)}
+   case 'tg_route':{
+    const result=await Route38.run({passes:a.passes,drill:a.drill,keep:a.keep,arrange:a.arrange,grow:a.grow},true)
+    const {routes,...report}=result
+    return {...state(),...report,remaining:computed.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)}
+   }
    case 'tg_bom':return {...s,rows:bomRows(),...(project.parts.some(p=>p.assembly36)?{modules:Module36.list(project)}:{}),...(project.breakout35?{socketMap:Seat35.summary(project)}:{}),connections:project.breadboard?Benches.ledger(project):[]}
    case 'tg_export':{
     if(!['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb','outline_svg','outline_dxf'].includes(a.format))throw Error('不支持的导出格式')
@@ -91,6 +128,7 @@ const Live32=(()=>{
     else if(a.view==='close'){if($('#rack'))$('#modal').close();else Lab32.hide()}
     else throw Error('视图无效')
     break
+   case 'tg_preview':return {...s,...preview(project,a.edits)}
    case 'tg_edit':edit(a.edits);break
    case 'tg_history':
     if(!['undo','redo'].includes(a.action))throw Error('无效历史操作')
@@ -120,15 +158,9 @@ const Live32=(()=>{
     const before=Engine.check(q,pins)
     const remaining=()=>q.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)
     if(!a.previewRoute)return {...s,issues:before,remaining:remaining()}
-    if(project.eda||q.wires.some(w=>w.pair10))throw Error('请先核对特殊封装或差分对')
-    const t=Engine.route(q,pins)
-    if(t.error)throw Error(t.error)
-    for(const w of q.wires){
-     if(w.routeLock)continue
-     if(t.routes[w.id])Object.assign(w,t.routes[w.id],{unrouted:false,implicit:false})
-     else w.unrouted=true
-    }
-    return {...s,before,issues:Engine.check(q,pins),remaining:remaining(),routes:t.routes}
+    const result=await Route38.run({passes:a.passes,drill:a.drill,keep:a.keep,arrange:a.arrange,grow:a.grow},false)
+    const {before:prior,...preview}=result
+    return {...s,...preview,before,prior}
    }
    case 'tg_board':
    case 'tg_outline':{
@@ -167,5 +199,5 @@ const Live32=(()=>{
   }catch(e){results.set(key,JSON.stringify({error:e.message}))}
   finally{active=false;setTimeout(()=>results.delete(key),32000)}
  }
- return {submit,take:key=>{const v=results.get(key);results.delete(key);return v??null}}
+ return {preview,submit,take:key=>{const v=results.get(key);results.delete(key);return v??null}}
 })()

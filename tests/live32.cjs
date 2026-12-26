@@ -19,12 +19,22 @@ async function call(name,args={},err=false){
 }
 ;(async()=>{
  const info=await send('initialize',{protocolVersion:'2025-06-18'})
- assert.equal(info.serverInfo.version,'0.37.1')
- assert.equal((await send('tools/list')).tools.length,24)
+ assert.equal(info.serverInfo.version,'0.38.0')
+ const tools=(await send('tools/list')).tools
+ assert.equal(tools.length,25)
+ assert.ok(tools.find(t=>t.name==='tg_preview')?.annotations.readOnlyHint)
  assert.ok((await call('windows')).windows.includes(pid))
  const original=await call('project')
  const fresh=await call('open',{rev:original.rev,file:path.resolve(__dirname,'../examples/duplex32.tgarden')})
  assert.equal(fresh.boards,6)
+ const preview=await call('preview',{rev:fresh.rev,edits:[{id:'U6',op:'move',view:'bb',x:1448,y:708}]})
+ assert.equal(preview.rev,fresh.rev)
+ assert.equal(preview.before.physical,preview.after.physical)
+ assert.equal(preview.plugs.stayed.length,110)
+ assert.deepEqual(preview.plugs.moved,[])
+ assert.equal(preview.plugs.separated.length,3)
+ assert.ok(!preview.netChanges.equivalent)
+ assert.equal((await call('project')).rev,fresh.rev)
  const bom=await call('bom')
  assert.ok(bom.rows.length>3&&bom.connections.length>=fresh.wires)
  const replug=await call('replug',{rev:fresh.rev,id:'W1',end:'b',hole:'B1.A28'})
@@ -49,8 +59,28 @@ async function call(name,args={},err=false){
  assert.equal(run.cycles.length,6);assert.equal(run.samples.length,512)
  for(const channel of run.channels){assert.ok(channel.max>0&&channel.min<channel.max);assert.equal(channel.valid,512)}
  assert.ok(!run.warnings.some(x=>x.includes('争用')))
- assert.ok(Math.abs(run.channels[8].max-.00851454)<.000001)
- assert.ok(Math.abs(run.channels[9].max-.00612969)<.000001)
+ // The published 0.36 reference used one analog step per MCU cycle.
+ const single=await call('run',{substeps:1})
+ assert.ok(Math.abs(single.channels[8].max-.00851454)<.000001)
+ assert.ok(Math.abs(single.channels[9].max-.00612969)<.000001)
+ assert.equal(run.substeps,16)
+ const table=Object.fromEntries((await call('project')).project.parts.map(p=>[p.id,p.value]))
+ // Independent backward-Euler recurrence for the source impedance, R-C
+ // network and piecewise LED load. Check every point on both branches.
+ for(const run32 of [single,run])for(const i of [0,1]){
+  const n=i+1,R=table['RF'+n],C=table['CF'+n],rl=table['RL'+n],vf=table['D'+n],rb=table['RB'+n+'T']
+  let capacitor=0,peak=0
+  for(const row of run32.samples){
+   const on=row[2+4*i]>2.5,g=1/(rl+(on?1:1e11)),req=1/(1/33+1/rb+g),goal=on?(5/33+vf*g)*req:0
+   const k=run32.substeps
+   capacitor=goal+(capacitor-goal)*Math.pow(1+1/(run32.hz*k*(R+req)*C),-k)
+   const voltage=(goal*R+capacitor*req)/(R+req),led=Math.max(0,voltage-vf)/(rl+1)
+   assert.ok(Math.abs(row[3+i*4]-capacitor)<1e-9)
+   assert.ok(Math.abs(row[8+i]-led)<1e-9)
+   peak=Math.max(peak,led)
+  }
+  assert.ok(Math.abs(run32.channels[8+i].max-peak)<1e-9)
+ }
  const shown=await call('view',{view:'scope'})
  assert.equal(shown.panel,'scope')
  if(process.argv[4]){
@@ -60,5 +90,27 @@ async function call(name,args={},err=false){
  await call('save',{rev:shown.rev,name:'..'},true)
  const back=await call('history',{action:'undo',rev:shown.rev})
  assert.equal(back.name,original.name)
+ const startBoard=await call('open',{rev:back.rev,file:path.resolve(__dirname,'../examples/layer-swap38.tgarden')})
+ const keep=await call('drc',{previewRoute:true,keep:true,drill:false})
+ assert.deepEqual(keep.remaining,['W3'])
+ const plan=await call('drc',{previewRoute:true,keep:true})
+ assert.equal(plan.prior.open,1);assert.equal(plan.after.vias,1);assert.equal(plan.rev,startBoard.rev)
+ const applied=await call('route',{rev:startBoard.rev,keep:true})
+ assert.equal(applied.applied,true)
+ assert.equal(applied.after.open,0);assert.equal(applied.after.vias,1)
+ assert.deepEqual((await call('project')).project.wires[2].pcb,plan.routes.W3.pcb)
+ assert.equal((await call('drc')).issues.length,0)
+ if(process.env.TRACEGARDEN_EXPORT_DIR){
+  const k=await call('export',{rev:applied.rev,format:'kicad_pcb',name:'pcblayers38'})
+  const txt=fs.readFileSync(k.file,'utf8')
+  assert.equal((txt.match(/\(via \(at /g)||[]).length,1)
+  const cam=await call('export',{rev:applied.rev,format:'fab',name:'pcblayers38'})
+  assert.ok(fs.statSync(cam.file).size>100)
+ }
+ const restoredBoard=await call('history',{action:'undo',rev:applied.rev})
+ assert.deepEqual((await call('drc')).remaining,['W3'])
+ assert.equal((await call('history',{action:'undo',rev:restoredBoard.rev})).name,original.name)
+ assert.ok(run.channels.every(ch=>ch.rms>0&&ch.frequencyHz>0&&ch.peakToPeak>0))
+ console.log('PASS W55 U6 110/110, 3 separated, offline preview, 1 via and rollback, 10 measured channels')
  console.log('PASS native stdio / named pipe · state, open, wire, value, undo, rollback, stale revision, PDF, DC, 6 MCU, 512 ticks',run.channels.slice(-2))
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.stdin.end())

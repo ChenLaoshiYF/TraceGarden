@@ -50,19 +50,66 @@ def verify(folder,item,mutation=None):
         edges=[(a,b) for r in rings for a,b in zip(r,r[1:])]
         holes={(float(r['X_mm']),float(r['Y_mm'])):r['Pin'] for r in rows}
         assert len(holes)==len(rows)==len(set(holes.values()))
-        expected=components(holes.values(),planned_edges)
+        vias={}
+        for r in rows:
+            assert r['Diameter_mm']==('0.400' if r['Pin'].startswith('~VIA') else '0.800')
+        rad={pos:(.4064 if lab.startswith('~VIA') else .8636) for pos,lab in holes.items()}
+        pilots={pos for pos,lab in holes.items() if lab.startswith('~VIA')}
+        terminals=set(holes)-pilots
+        if pilots:
+            for r in csv.DictReader(io.StringIO(read('via-map.csv'))):
+                loc=(float(r['X_mm']),float(r['Y_mm']))
+                assert loc in pilots and r['Hole']==holes[loc] and loc not in vias
+                assert r['Drill_mm']=='0.400' and r['Land_mm']=='0.812800'
+                assert [r['From'],r['To']] in planned_edges
+                vias[loc]=r
+            assert set(vias)==pilots
+        expected=components(holes.values(),planned_edges+[[holes[k],v['From']] for k,v in vias.items()])
         assert len(expected)>0
+        groups={v:i for i,g in enumerate(expected) for v in g}
         for u in holes:
             for v in holes:
-                if u!=v:assert math.dist(u,v)>1.7272
+                if u!=v:assert math.dist(u,v)>=rad[u]+rad[v]+.2286-2e-6
         drill=read('preview.DRL')
         assert 'T01C0.800' in drill
-        locations=re.findall(r'X(-?[\d.]+)Y(-?[\d.]+)',drill)
-        assert len(locations)==len(holes) and {(float(x),float(y)) for x,y in locations}==set(holes)
+        if mutation=='drill':drill=drill.replace('T02C0.400','T02C0.800')
+        if pilots:assert 'T02C0.400' in drill,'via drill mismatch'
+        tools={'T01':set(),'T02':set()}
+        current=None
+        for line in drill.splitlines():
+            if line in tools:current=line
+            if line.startswith('X'):
+                x,y=line[1:].split('Y')
+                p=(float(x),float(y))
+                assert current and p not in tools[current]
+                tools[current].add(p)
+        assert tools['T01']==terminals and tools['T02']==pilots
+        # Recover the actual flashes from each Gerber aperture selection.
+        # The drill labels alone do not prove a pad or via exists on both faces.
+        def validate_flashes(s,mask=False):
+            active=None
+            shots={10:set(),12:set()}
+            for line in s.splitlines():
+                if re.fullmatch(r'D(10|11|12)\*',line):active=int(line[1:-1])
+                if line.startswith('X') and line.endswith('D03*'):
+                    a,b=line[1:-4].split('Y')
+                    pos=int(a)/1e6,int(b)/1e6
+                    assert active in shots and pos not in shots[active]
+                    shots[active].add(pos)
+                if line.startswith('X') and line.endswith(('D01*','D02*')):assert active==11
+            assert shots[10]==terminals and shots[12]==pilots,'via aperture mismatch'
+            if pilots:
+                assert ('%ADD12C,'+('0.912800' if mask else '0.812800')+'*%') in s
+        for side in ('GTS','GBS'):validate_flashes(read('preview.'+side),True)
+        ends={pos:set() for pos in pilots}
         links,paths=[],[]
+        bad_gap=False
         for layer in ['preview.GTL','preview.GBL']:
             s=read(layer)
             assert '%ADD10C,1.727200*%' in s and '%ADD11C,0.355600*%' in s
+            if mutation=='land' and layer=='preview.GBL':
+                s=re.sub(r'(D12\*\s*)X-?\d+Y-?\d+D03\*',r'\1',s,count=1)
+            validate_flashes(s)
             copper,pads=records(s)
             if mutation=='cut':
                 copper=[]
@@ -74,20 +121,26 @@ def verify(folder,item,mutation=None):
             for t in copper:
                 assert len(t)>=2 and t[0] in holes and t[-1] in holes
                 name=holes[t[0]]
+                for point in (t[0],t[-1]):
+                    if point in ends:ends[point].add(layer)
                 links.append((name,holes[t[-1]]))
                 for a,b in zip(t,t[1:]):
                     assert min(gap(a,b,c,d) for c,d in edges)>.42779
                     for point,other in holes.items():
-                        if dist(point,a,b)<=.8636+.1778:
-                            links.append((name,other))
+                        d=dist(point,a,b)
+                        if d<=rad[point]+.1778:links.append((name,other))
+                        if groups[name]!=groups[other] and d<rad[point]+.1778+.2286-2e-6:bad_gap=True
                     for side,c,d,other in paths:
-                        if layer==side and gap(a,b,c,d)<=.3556:
-                            links.append((name,other))
+                        if side!=layer:continue
+                        delta=gap(a,b,c,d)
+                        if delta<=.3556:links.append((name,other))
+                        if groups[name]!=groups[other] and delta<.6096-2e-6:bad_gap=True
                     paths.append((layer,a,b,name))
-        planned=expected
         actual=components(holes.values(),links)
-        assert planned==actual,"electrical groups changed"
-        return [len(holes),len(paths),len(actual)]
+        assert expected==actual,"electrical groups changed"
+        assert not bad_gap,'copper clearance'
+        assert all(len(sides)==2 for sides in ends.values()),'via has no trace on one side'
+        return [len(holes),len(paths),len(actual),len(pilots)]
 
 folder=Path(sys.argv[1])/'copper'
 inputs=json.loads((folder/'nets.json').read_text('utf8'))
@@ -106,7 +159,7 @@ for item in inputs:
         results.append({'idx':item['idx'],'error':type(e).__name__})
 (folder/'verified.json').write_text(json.dumps(results,indent=2),encoding='utf8')
 good=[r['counts'] for r in results if 'counts' in r]
-print('Gerber networks',len(good),'/',len(inputs),'pads, segments, groups',list(map(sum,zip(*good))))
+print('Gerber networks',len(good),'/',len(inputs),'holes, segments, groups, vias',list(map(sum,zip(*good))))
 if not inputs or len(good)!=len(inputs):raise SystemExit(1)
 
 # Inject open and short faults into the parsed geometry without touching any ZIP.
@@ -118,3 +171,13 @@ for defect in ('cut','short'):
         if str(err)!='electrical groups changed':raise
     else:raise AssertionError(defect+' escaped')
 print('Fault injection 2/2')
+
+if any(c[3] for c in good):
+    marked=next(r for r in results if r['counts'][3])
+    control=next(r for r in inputs if r['idx']==marked['idx'])
+    for defect,message in [('drill','via drill mismatch'),('land','via aperture mismatch')]:
+        try:verify(folder,control,defect)
+        except AssertionError as err:
+            if str(err)!=message:raise
+        else:raise AssertionError(defect+' escaped')
+    print('Via fault injection 2/2')

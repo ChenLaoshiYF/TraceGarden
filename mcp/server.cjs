@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
-const c=vm.createContext({PARTS:[],atob,console,structuredClone});
+const c=vm.createContext({PARTS:[],atob,console,structuredClone,setTimeout,performance});
 c.window=c;
 for(const k of ['meter','art','model','leadfit','controllers','benches','review','copper','layout','weights','lab','power33'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
 for(const k of ['paper-net','paper'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c)
@@ -12,6 +12,10 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/engine.js'),'utf8'),c);
 if(!c.Engine.available)throw Error('WASM unavailable');
 vm.runInContext(fs.readFileSync(path.join(root,'web/engineering.js'),'utf8')+';globalThis.reports=Engineering',c)
 for(const name of ['recognition','quality','signals'])vm.runInContext(fs.readFileSync(path.join(root,'web',name+'.js'),'utf8')+';globalThis.'+name+'='+name[0].toUpperCase()+name.slice(1),c)
+for(const file of ['data/vendor/avr23',...['physical37','leads37','profile36','route38','mixed','parallel','rack','lab32','live32'].map(k=>'web/'+k)]){
+ vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),c,{filename:file+'.js'})
+}
+vm.runInContext('globalThis.planner=Route38;globalThis.physical=Live32;globalThis.bench32=Lab32',c)
 const defs=[
  ['inspect_circuit','计算直流工作点、网表和布局问题'],
  ['optimize_diagram','比较原理图排布，返回建议与坐标，不写文件'],
@@ -26,6 +30,32 @@ defs.push({name:'measure_scope',description:'读取双通道示波器最后一�
 defs.push({...defs[0],name:'breadboard_contacts',description:'查询元件插孔、跳线落点和孔位冲突。'})
 defs.push({name:'lookup_mcu',description:'查询标准单片机封装、引脚和电平试算默认值。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'string',maxLength:80}}}})
 defs.push({name:'classify_paper',description:'本地识别一个框选的手绘符号。输入 24×24 灰度，墨迹为 1。分差不是概率。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['pixels'],properties:{pixels:{type:'array',minItems:576,maxItems:576,items:{type:'number',minimum:0,maximum:1}}}}})
+const projectSchema={type:'object',description:'TraceGarden project JSON'}
+const option={type:'boolean'}
+const editFields={op:{enum:['set','move','moveLead','wire','remove','add','rename']},id:{type:'string'},pin:{enum:[0,1]},hole:{type:'string'},a:{type:'string'},b:{type:'string'},kind:{type:'string'},name:{type:'string'},value:{type:'number'},x:{type:'number'},y:{type:'number'},view:{enum:['bb','sch','pcb']}}
+const readonlyTool=(name,description,properties,required=['project'])=>defs.push({name,description,annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,properties:{project:projectSchema,...properties},required}})
+readonlyTool('plan_board','Rust 双层自动布线预演。默认原布局。keep 保留已有铜线，drill 允许换层。返回每段路径、飞线、检查和孔数，未写入。',{
+ passes:{type:'integer',minimum:1,maximum:24},keep:option,drill:option,arrange:option,grow:option
+})
+readonlyTool('preview_assembly','预演实际面包板移件或引脚换孔，返回前后孔位、原插头、断开的引脚、网络变化与检查。与 Windows tg_preview 共用编辑事务。',{
+ edits:{type:'array',minItems:1,maxItems:64,items:{type:'object',additionalProperties:false,properties:editFields,required:['op']}}
+},['project','edits'])
+readonlyTool('run_workbench','在本地重放 lab32 多板同步采样。返回完整通道测量，includeSamples=true 时返回逐点数据。电压 V，电流 A，周期终点采样。',{
+ ticks:{type:'integer',minimum:8,maximum:4096},substeps:{type:'integer',minimum:1,maximum:64},hz:{type:'number',minimum:1,maximum:20000000},includeSamples:option
+})
+async function plan(q,a){
+ const {q:proposal,...report}=await c.planner.plan(q,{passes:a.passes,keep:a.keep,drill:a.drill,arrange:a.arrange,grow:a.grow})
+ const {c:net}=c.planner.measure(proposal)
+ const routes=Object.fromEntries(net.wires.filter(w=>!w.unrouted&&!w.implicit).map(w=>[w.id,{a:w.a,b:w.b,layer:w.layer,pcb:w.pcb}]))
+ return {...report,board:proposal.board,positions:proposal.parts.map(p=>[p.id,p.pcb]),routes,applied:false}
+}
+async function sample(q,a){
+ const config={}
+ for(const k of ['ticks','hz','substeps'])if(a[k]!==undefined)config[k]=a[k]
+ if(a.includeSamples!==undefined&&typeof a.includeSamples!=='boolean')throw Error('includeSamples must be boolean')
+ const {samples,...info}=await c.bench32.sample(q,config)
+ return a.includeSamples?{...info,samples}:info
+}
 function preview(q,edits){
  if(!Array.isArray(edits)||!edits.length||edits.length>64)throw Error('Provide 1 to 64 edits')
  const next=structuredClone(q),locked=c.Layout.frozen(q)
@@ -74,6 +104,9 @@ function call({name,arguments:a}){
   const plan=c.benches.plan(q)
   return {total:plan.a.cells.size,used:Object.fromEntries(plan.used),issues:plan.issues,wires:c.benches.ledger(q,plan)}
  }
+ if(name==='plan_board')return plan(q,a)
+ if(name==='run_workbench')return sample(q,a)
+ if(name==='preview_assembly')return c.physical.preview(q,a.edits)
  if(name==='preview_changes')return preview(q,a.edits)
  if(name==='measure_scope'){
   const circuit=c.conductive(q),scope=q.parts.find(p=>p.scope),src=q.parts.find(p=>p.generator)
@@ -96,15 +129,27 @@ function answer(line){
   if(line.length>4000000)throw Error('Request too large');
   const msg=JSON.parse(line);if(!Object.hasOwn(msg,'id'))return;
   id=msg.id;let result;
-  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.16.1'}};
+  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.38.0'}};
   else if(msg.method==='tools/list')result={tools:defs};
   else if(msg.method==='ping')result={};
   else if(msg.method==='tools/call'){
-   try{result={content:[{type:'text',text:JSON.stringify(call(msg.params))}]}}
+   try{
+    const value=call(msg.params)
+    const output=v=>({content:[{type:'text',text:JSON.stringify(v)}]})
+    if(typeof value?.then==='function')return value.then(v=>({jsonrpc:'2.0',id,result:output(v)})).catch(e=>({jsonrpc:'2.0',id,result:{isError:true,content:[{type:'text',text:e.message}]}}))
+    result=output(value)
+   }
    catch(e){result={isError:true,content:[{type:'text',text:e.message}]}}
   }else return {jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown method'}};
   return {jsonrpc:'2.0',id,result}
  }catch(e){return {jsonrpc:'2.0',id,error:{code:-32700,message:'Malformed request'}}}
 }
-if(require.main===module)require('node:readline').createInterface({input:process.stdin}).on('line',line=>{const x=answer(line);if(x)console.log(JSON.stringify(x))});
+async function serve(){
+ const lines=require('node:readline').createInterface({input:process.stdin})
+ for await(const line of lines){
+  const msg=await answer(line)
+  if(msg&&!process.stdout.write(JSON.stringify(msg)+'\n'))await require('node:events').once(process.stdout,'drain')
+ }
+}
+if(require.main===module)serve().catch(err=>{console.error(err.message);process.exitCode=1})
 else module.exports={answer,demo:c.demo,bench:c.signals.bench};
