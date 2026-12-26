@@ -1,6 +1,6 @@
 {
   "name": "tracegarden",
-  "version": "0.34.4",
+  "version": "0.35.0",
   "modelVersion": "5.0.0",
   "description": "Offline electronics editor for HarmonyOS",
   "dependencies": {}

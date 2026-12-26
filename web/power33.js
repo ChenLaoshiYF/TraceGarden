@@ -5,7 +5,7 @@ const Power33=(()=>{
  const known=p=>p.type==='custom'&&/^(arduino_Uno_Rev3(?:\(fix\))?|ArduinoUnoR3)$/i.test(p.moduleId)
  const profile='Uno 标称供电假设 · 仅外接电源轨，GPIO 高阻，未执行程序'
  function terminals(p){
-  const legacy=/^ArduinoUnoR3$/i.test(p.moduleId)
+  const legacy=/^(ArduinoUnoR3|4321DEAB24_ST)$/i.test(p.moduleId)
   const expected=legacy?[[1,19,20],[18],[17]]:[[44,50,57,88,89],[40,46,87],[86]]
   const ids=p.connectorIds||[]
   if(ids.length!==p.pins.length||new Set(ids).size!==ids.length)throw Error('接插件编号缺失或重复')

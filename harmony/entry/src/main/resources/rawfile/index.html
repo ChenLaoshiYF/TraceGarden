@@ -8185,6 +8185,8 @@ function details(){
   html+='<div class="block"><h3>网络</h3><div class="pinlist">'+analysis.nets.slice(0,160).map(n=>`<button data-focus="${n.pins[0]}"><span>${n.id} · ${n.pins.length} 脚</span><small>${running?unit(n.voltage,'V'):'查看'}</small></button>`).join('')+'</div></div><button class="wide" data-do="bom">查看物料清单</button>'
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
+ if(project.breakout35)html=Seat35.inspector(project)+html
+ if(project.pdf34)html='<button data-do="seat35" class="wide">面包板试排 · 比较跳线</button>'+html
  if(project.pdf34?.detail)html='<p class="muted">电荷泵局部图 · 两种轨名表示不同用法。未提取外围系统，不能直接装配。</p>'+html
  if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano 模块。保留原文件，可撤销。</p>'+html
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
@@ -12224,6 +12226,261 @@ const Eagle34=(()=>{
   return t
  }
  return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags}
+})()
+
+</script>
+<script>
+// Strip-aware breadboard projection. A socket position is not a package model.
+const Seat35=(()=>{
+ 'use strict'
+ const fail=msg=>{throw Error(msg)}
+ const identity=q=>JSON.stringify([q.parts.map(p=>[p.id,p.type,p.value,p.name,p.pins,p.bb,p.adapter18,p.evidence34?.pins?.map(x=>x.net)]),q.wires.map(w=>[w.id,w.a,w.b,w.seat14,w.net34]),q.breakout35.links,q.benches14,q.breadboard])
+ // Require a bijection between electrical islands and source labels, including NCs.
+ function verify(q,ref){
+  const computed=Engine.analyze(conductive(q)),forward=new Map(),back=new Map()
+  for(const [key,net] of ref){
+   const island=computed.pinNet[key]
+   if(!island||forward.has(island)&&forward.get(island)!==net)fail('连接冲突 · '+key)
+   if(back.has(net)&&back.get(net)!==island)fail('网络断开 · '+net)
+   forward.set(island,net);back.set(net,island)
+  }
+ }
+ function prepare(src){
+  if(!src.pdf34||src.breadboard||src.parts.length>64||!src.wires.length)fail('需要已核对端点的矢量原理图')
+  const ref=new Map()
+  for(const p of src.parts){
+   const e=p.evidence34
+   if(!e||p.name!==e.model||e.pins?.length!==p.pins.length||p.type!==(e.type||'custom')||p.value!==(e.value??0))fail('器件与原图不符 · '+p.id)
+   p.pins.forEach((s,i)=>{
+    const k=p.id+':'+i,pad=e.pins[i]
+    if(s!==pad.pad+(pad.label?' '+pad.label:''))fail('引脚定义已更改 · '+k)
+    ref.set(k,pad.net||'NC:'+k)
+   })
+  }
+  for(const w of src.wires)if(!w.net34||ref.get(w.a)!==ref.get(w.b)||ref.get(w.a)!==w.net34)fail('连接已更改 · '+w.id)
+  verify(src,ref)
+  const q=structuredClone(src)
+  delete q.pdf34
+  q.name=src.name+' · 转接试排'
+  q.breadboard=true;q.wires=[]
+  const fixed=[],flex=[],links=[]
+  for(const t of q.parts){
+   if(t.type==='custom'&&t.pins.length>1){
+    if(t.pins.length===33&&t.name==='328P-MUR'){
+     const ground=t.id+':2',ep=t.id+':32'
+     if(t.evidence34.pins[32].pad!=='33'||ref.get(ep)!=='GND'||ref.get(ground)!=='GND')fail('须确认裸露焊盘接地')
+     t.pins.pop();ref.delete(ep);links.push([t.id,'33','3','GND'])
+    }
+    const n=t.pins.length,count=Math.max(8,n+n%2)
+    if(count>32)fail('转接座超过 32 脚 · '+t.id)
+    t.adapter18={count,pads:t.pins.map((_,i)=>i+1)}
+    fixed.push(t)
+   }else if(t.type==='custom'||['resistor','capacitor','diode','led','switch'].includes(t.type)&&t.pins.length===2)flex.push(t)
+   else fail('缺少装配模型 · '+t.id)
+  }
+  const boards=fixed.reduce((sum,t)=>sum+t.adapter18.count/2+2,0)>56||flex.length>16?2:1
+  q.benches14=Array.from({length:boards},(_,i)=>({kind:'full',x:0,y:i*376,cuts:[]}))
+  q.breakout35={links,source:src.name,partial:!!src.pdf34.detail}
+  return {fixed,flex,ref,q,boards}
+ }
+ async function arrange(src,progress=()=>true){
+  const {fixed,flex,ref,q,boards}=prepare(src)
+  const atlas=Benches.atlas(q)
+  const pick=(b,row,c)=>atlas.names.get('B'+(b+1)+'.'+row+c)
+  const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
+  let state=31017
+  const rnd=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+  function shuffle(xs){for(let i=xs.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]]}return xs}
+  function run(trial){
+   const order=trial?shuffle(fixed.slice()):fixed.slice(),cursor=[3,3],taken=new Map(),nets=new Map(),parts=[]
+   const add=(t,i,h)=>{
+    const key=t.id+':'+i,n=ref.get(key)
+    if(!h||taken.has(h.group)&&taken.get(h.group)!==n)fail('seat '+key)
+    taken.set(h.group,n)
+    if(!nets.has(n))nets.set(n,new Map())
+    if(!nets.get(n).has(h.group))nets.get(n).set(h.group,{key,h})
+   }
+   for(const t of order){
+    const b=boards===1||cursor[0]<=cursor[1]?0:1,half=t.adapter18.count/2
+    const x=cursor[b];cursor[b]+=half+2
+    if(x+half>63)return
+    t.bb=pos(168+(x-1+(half-1)/2)*16,236+376*b,trial&&rnd()>.5?180:0)
+    parts.push(t)
+   }
+   const pins=pinPositions({...q,parts},'bb')
+   for(const t of parts)t.pins.forEach((_,i)=>add(t,i,Benches.contact(atlas,pins[t.id+':'+i])))
+   const keep=new Set()
+   for(const t of trial?shuffle(flex.slice()):flex){
+    const one=t.pins.length===1,led=t.type==='led',cap=t.type==='capacitor',small=cap&&t.value<=1.001e-7
+    const keys=t.pins.map((_,i)=>ref.get(t.id+':'+i))
+    const spans=one?[0]:small?[1,2]:[t.type==='switch'?4:['diode','resistor'].includes(t.type)?6:2]
+    let best,score=Infinity
+    for(const span of spans)for(let b=0;b<boards;b++)for(const row of (one?['A','J']:['B','I']))for(let c=2;c+span<=62;c++){
+     let blocked=false
+     const zone=row==='A'?'B':row==='J'?'I':row
+     for(let j=c;j<=c+span;j++)if(keep.has([b,zone,j].join())){blocked=true;break}
+     if(blocked)continue
+     for(const r of one?[0]:[0,180]){
+      const a=pick(b,row,c),z=pick(b,row,c+span)
+      const holes=one?[a]:r?[z,a]:[a,z]
+      const bounds=led?(row==='I'?180:0):r
+      if(led&&r!==bounds)continue
+      let cost=0
+      for(let j=0;j<holes.length;j++){
+       const h=holes[j],n=keys[j],prev=taken.get(h.group)
+       if(prev&&prev!==n){cost=Infinity;break}
+       if(!prev){
+        cost+=5000
+        if(nets.has(n))cost+=Math.min(...[...nets.get(n).values()].map(t=>dist(t.h,h)))
+       }
+      }
+      cost+=span*.5+rnd()*.1
+      if(cost<score){score=cost;best={b,row,c,span,r,holes,x:(a.x+z.x)/2,y:a.y}}
+     }
+    }
+    if(!best)return
+    const {b,row,c,span,r,holes,x,y}=best
+    for(let j=c-2;j<=c+span+2;j++)keep.add([b,row==='A'?'B':row==='J'?'I':row,j].join())
+    if(small){delete t.smallCap19;if(span===1)t.smallCap19=true}
+    t.bb=pos(x,y-(led?(r? -16:16):0),r)
+    holes.forEach((h,i)=>add(t,i,h))
+   }
+   const layout=Benches.hits(q)
+   if(layout.issues.length||layout.used.size!==ref.size)fail('器件针脚未全部落孔')
+   for(const [g,ids] of layout.bus)if(ids.some(id=>ref.get(id)!==taken.get(g)))fail('孔位冲突 · '+ids.join(','))
+   // Each strip island needs a free socket for every incident jumper.
+   // Do not join two last sockets while another island still needs access.
+   q.wires=[]
+   const before=Benches.plan(q)
+   const wires=[]
+   for(const [net,group] of nets){
+    if(group.size<2)continue
+    const nodes=[...group.values()]
+    let supply=0
+    for(const node of nodes){
+     const free=atlas.groups.get(node.h.group).filter(h=>!before.used.has(h.name)&&!before.blocked.has(h.name))
+     if(!free.length)return
+     node.rem=free.length
+     node.island={free:free.length}
+     supply+=node.rem
+    }
+    if(supply<2*(nodes.length-1))return
+    const choices=[]
+    for(const [i,a] of nodes.entries())for(const b of nodes.slice(i+1)){
+     const cost=dist(a.h,b.h)+(a.h.index===b.h.index?0:540)
+     choices.push({a,b,cost})
+    }
+    choices.sort((a,b)=>a.cost-b.cost)
+    for(let n=nodes.length;n>1;n--){
+     const edge=choices.find(({a,b})=>a.rem&&b.rem&&a.island!==b.island&&(n===2||a.island.free+b.island.free>2))
+     if(!edge)return
+     const {a,b}=edge
+     a.rem--;b.rem--
+     const old=b.island
+     a.island.free+=old.free-2
+     for(const node of nodes)if(node.island===old)node.island=a.island
+     const color=net==='GND'?'#20252b':net==='+5V'?'#c42522':net==='VUSB'?'#b46823':net==='RESET'?'#8f54b8':'#157987'
+     wires.push({a:a.key,b:b.key,id:'W'+(wires.length+1),bb:[],sch:[],pcb:[],color,layer:0,unrouted:true,net34:net})
+    }
+   }
+   q.wires=wires
+   const layout2=Benches.plan(q)
+   if(layout2.issues.length)return
+   let cross=0,mm=0
+   for(const w of wires){
+    const pair=layout2.ends.get(w.id)
+    if(!pair.a?.name||!pair.b?.name)return
+    cross+=Number(pair.a.index!==pair.b.index)
+    mm+=dist(pair.a,pair.b)*2.54/16
+    w.seat14={a:pair.a.name,b:pair.b.name}
+   }
+   return {trial,count:wires.length,mm:Math.round(mm),cross}
+  }
+
+  const options={},limit=boards===1?64:384
+  let baseline,count=0,stamp=performance.now()
+  const scores={short:t=>t.mm+92*t.cross,few:t=>t.count*1e6+t.mm+92*t.cross,balanced:t=>t.count*210+t.mm+92*t.cross}
+  for(let i=0;i<limit;i++){
+   if(performance.now()-stamp>45){
+    if(!progress(i,limit))fail('已取消试排')
+    await new Promise(resolve=>setTimeout(resolve,0))
+    stamp=performance.now()
+   }
+   const result=run(i)
+   if(!result)continue
+   count++
+   if(baseline==null)baseline=result.count
+   let best
+   for(const [mode,score] of Object.entries(scores)){
+    if(options[mode]&&score(result)>=score(options[mode]))continue
+    if(best==null)best=structuredClone({...result,q})
+    options[mode]=best
+   }
+  }
+  if(!count)fail('连续空孔不足，未改动源工程')
+  for(const t of new Set(Object.values(options))){
+   validate(t.q)
+   verify(t.q,ref)
+   const layout=Benches.plan(t.q)
+   if(layout.issues.length||layout.used.size!==ref.size+2*t.count)fail('端点未全部落孔')
+   Object.assign(t.q.breakout35,{stamp:identity(t.q),count,limit,baseline,pins:ref.size,mm:t.mm,cross:t.cross})
+  }
+  return options
+ }
+ async function choose(q,mode){
+  if(!['short','few','balanced'].includes(mode))fail('无效的排板目标')
+  return (await arrange(q))[mode].q
+ }
+ function summary(q){
+  const l=Benches.plan(q),r=q.breakout35,ok=r.stamp===identity(q)
+  if(!Array.isArray(r.links)||r.links.length>64)fail('转接信息无效')
+  const rows=[['对象','类型','脚序或端点','信号','占孔','对应转接座脚或另一端孔位']]
+  for(const p of q.parts)p.pins.forEach((s,i)=>{
+   const k=p.id+':'+i,h=l.socketFor(k)
+   rows.push([p.id,p.name,s,ok?p.evidence34.pins[i].net||'NC':'待复核',h?.name||'未落孔',p.adapter18?.pads[i]||''])
+  })
+  if(ok)for(const [ref,pad,gnd,net] of r.links)rows.push([ref,'座内连接假设',pad,net,'无独立孔',gnd])
+  for(const w of q.wires){
+   const pair=l.ends.get(w.id)
+   rows.push([w.id,'跳线',w.a+' / '+w.b,ok?w.net34:'待复核',pair?.a?.name||'未落孔',pair?.b?.name||'未落孔'])
+  }
+  return rows
+ }
+ function inspector(q){
+  const t=q.breakout35
+  if(!t)return ''
+  const fresh=t.stamp===identity(q)
+  return '<div class="block"><h3>转接试排 · '+(fresh?'首次布局':'已修改')+'</h3><p class="muted">'+(fresh?q.wires.length+' 根跳线 · '+Number(t.cross)+' 根跨板 · 估算 '+Number(t.mm)+' mm':'网络或位置已变化，请复核端点')+'<br>通用转接座仅供拓扑核对，不代表实物封装。'+(t.links?.length?'含座内接地假设。':'')+'</p><button class="wide" data-do="seatsCSV">导出器件与跳线孔位表</button></div>'
+ }
+ async function dialog(){
+  const src=project,before=JSON.stringify(src)
+  modal('面包板 · 转接试排','<section id="seat35"><p>正在核对器件与引脚网络…</p><progress style="width:100%"></progress></section>')
+  const panel=$('#seat35')
+  const valid=()=>panel.isConnected&&$('#modal').open&&project===src
+  try{
+   const choices=await arrange(src,(i,n)=>{
+    panel.querySelector('progress').value=i/n
+    panel.querySelector('p').textContent='尝试布局 '+i+' / '+n+'　·　关闭可取消'
+    return valid()
+   })
+   if(!valid())return
+   const record=choices.balanced.q.breakout35
+   const names={balanced:'均衡',few:'少跳线',short:'短走线'}
+   panel.innerHTML='<p>'+record.limit+' 次试排，'+record.count+' 次通过占孔检查。采用 2.54 mm 插孔网格。</p><table><thead><tr><th>布局</th><th>跳线</th><th>跨板</th><th>正交估长</th><th>操作</th></tr></thead><tbody>'+
+    Object.entries(names).map(([k,n])=>{
+     const t=choices[k]
+     return '<tr><td>'+n+'</td><td>'+t.count+'</td><td>'+t.cross+'</td><td>'+t.mm+' mm</td><td><button class="'+(k==='balanced'?'primary':'')+'" data-seat="'+k+'">使用</button></td></tr>'
+    }).join('')+'</tbody></table><p>这是转接座的电气布局假设。长度未含弯线余量，未验证转接座实物尺寸。'+(record.links.length?'假设 328P 裸露焊盘 33 在座内接 3 脚地。':'')+(record.partial?'只包含局部电路。':'')+'另建工程，可撤销。</p>'
+   panel.querySelectorAll('[data-seat]').forEach(btn=>btn.onclick=()=>{
+    try{
+     if(!valid()||before!==JSON.stringify(project))fail('原图已更改，请重新试排')
+     $('#modal').close()
+     replace(choices[btn.dataset.seat].q)
+    }catch(e){failure(e)}
+   })
+  }catch(e){if(valid())failure(e)}
+ }
+ return {prepare,arrange,choose,summary,inspector,dialog}
 })()
 
 </script>
@@ -32115,7 +32372,7 @@ const Power33=(()=>{
  const known=p=>p.type==='custom'&&/^(arduino_Uno_Rev3(?:\(fix\))?|ArduinoUnoR3)$/i.test(p.moduleId)
  const profile='Uno 标称供电假设 · 仅外接电源轨，GPIO 高阻，未执行程序'
  function terminals(p){
-  const legacy=/^ArduinoUnoR3$/i.test(p.moduleId)
+  const legacy=/^(ArduinoUnoR3|4321DEAB24_ST)$/i.test(p.moduleId)
   const expected=legacy?[[1,19,20],[18],[17]]:[[44,50,57,88,89],[40,46,87],[86]]
   const ids=p.connectorIds||[]
   if(ids.length!==p.pins.length||new Set(ids).size!==ids.length)throw Error('接插件编号缺失或重复')
@@ -32182,6 +32439,250 @@ const Power33=(()=>{
 
 </script>
 <script>
+// Explicit test stimuli on copies. No external pins are grounded implicitly.
+const Probe35=(()=>{
+ 'use strict'
+ const pin=(p,i)=>p.id+':'+i
+ const prefix='TGPROBE35_'
+ function check(q){
+  if([...q.parts,...q.wires].some(p=>p.id.startsWith(prefix)))throw Error('试算编号冲突')
+ }
+ function branch(q,p,i,j,vf,id){
+  const pos0=pos(0,0)
+  q.parts.push({...template('led'),id,value:vf,bb:pos0,sch:pos0,pcb:pos0})
+  for(const [end,index] of [i,j].entries()){
+   q.wires.push({a:pin(p,index),b:id+':'+end,id:id+'w'+end,bb:[],sch:[],pcb:[],color:'#292929',layer:0})
+  }
+ }
+ function channels(c){
+  check(c)
+  const models=[]
+  for(const p of [...c.parts]){
+   if(p.type!=='custom'||p.pins.length!==4)continue
+   const names=p.pins.map(t=>t.toLowerCase().trim())
+   const common=names.findIndex(n=>/^common (?:cathode|anode)$/.test(n))
+   if(common<0)continue
+   const positive=names[common]==='common anode'
+   const palette=[['red',2],['green',2.2],['blue',3]]
+   const pads=palette.map(([color])=>names.indexOf(color+(positive?' cathode':' anode')))
+   if(pads.includes(-1))continue
+   for(const [k,[color,vf]] of palette.entries()){
+    const id=prefix+p.id+'_'+color,i=pads[k]
+    branch(c,p,positive?common:i,positive?i:common,vf,id)
+    models.push({id,part:p.id,color,vf})
+   }
+  }
+  return models
+ }
+ function piezo(q,raw,p,u){
+  const net=(obj,i)=>raw.pinNet[pin(obj,i)]
+  const ground=u.pins.indexOf('GND')
+  const low=p.pins.findIndex((_,i)=>net(p,i)===net(u,ground))
+  if(ground<0||low<0||net(p,0)===net(p,1))throw Error(p.id+' 没有独立的回流端')
+  const high=1-low,n=net(p,high)
+  const index=u.pins.findIndex((s,i)=>/^[AD]\d+/.test(s)&&net(u,i)===n)
+  if(index<0)throw Error(p.id+' 未接入控制器端口')
+  const key=u.pins[index].match(/^[AD]\d+/)[0],input=key.startsWith('A')
+  const c=structuredClone(q)
+  // The shield outline has no physical terminals. Ignore only an isolated placeholder.
+  c.parts=c.parts.filter(t=>t.moduleId!=='423120090505_2'||t.pins.some((_,i)=>raw.nets.some(r=>r.id===net(t,i)&&r.pins.length>1)))
+  const d=c.parts.find(t=>t.id===p.id)
+  const capacitance=10e-9
+  d.type='capacitor';d.value=capacitance
+  const current={...template('current'),id:prefix+'I',value:1e-6,bb:pos(0,0),sch:pos(0,0),pcb:pos(0,0)}
+  if(input){
+   c.parts.push(current)
+   for(const [i,k] of [low,high].entries())c.wires.push({a:pin(p,k),b:pin(current,i),id:prefix+'IP'+i,bb:[],sch:[],pcb:[],layer:0,color:'#292929'})
+  }
+  const hz=input?100000:100000000,steps=input?1000:600
+  const model=Mixed.analog(c,hz)
+  const samples=[]
+  for(const volts of [5,0]){
+   current.value=volts?1e-6:0
+   for(let i=0;i<steps;i++){
+    const sample=model.step(input?[]:[{id:u.id,pin:index,ref:ground,ohms:33,volts}])
+    if(i===0||(i+1)%(steps/20)===0)samples.push(sample.diff(pin(p,high),pin(p,low)))
+   }
+  }
+  if(samples.some(v=>!Number.isFinite(v)))throw Error('非有限输出')
+  return {id:p.id,key,input,hz,steps,capacitance,samples,rise:samples[20],fall:samples[41]}
+ }
+ function sweep(q){
+  check(q)
+  const units=q.parts.filter(Lab32.uno)
+  if(!units.length)throw Error('需要 Uno 端口定义')
+  if(q.parts.some(t=>['battery','current','ohmmeter','vcvs'].includes(t.type)))throw Error('已有外加激励，请先核对供电')
+  const raw=Lab32.dc(q,false),ports=[],pulses=[],warnings=[]
+  const net=(u,i)=>raw.pinNet[pin(u,i)]
+  const owners=new Map(),power=new Set()
+  for(const u of units){
+   if(!Power33.known(u)&&u.moduleId!=='4321DEAB24_ST')throw Error('需要可验证的电源和引脚表')
+   const rails=Power33.terminals(u)
+   for(const group of rails){
+    const values=new Set(group.map(k=>raw.pinNet[k]))
+    if(values.size!==1)throw Error(u.id+' 电源总线有断点')
+    power.add([...values][0])
+   }
+   const railIds=rails.map(g=>raw.pinNet[g[0]])
+   if(new Set(railIds).size!==3)throw Error('电源轨间短接')
+   u.pins.forEach((s,i)=>{
+    const port=s.match(/^[AD]\d+/)?.[0]
+    if(!port)return
+    const n=net(u,i)
+    if(!owners.has(n))owners.set(n,new Set())
+    owners.get(n).add(u.id+':'+port)
+   })
+  }
+  const blocked=new Set()
+  for(const [n,names] of owners)if(power.has(n)||names.size>1){
+   warnings.push('跳过并接端口 '+[...names].join(' / '));blocked.add(n)
+  }
+  for(const u of units){
+   const seen=new Set()
+   for(const [i,label] of u.pins.entries()){
+    const port=label.match(/^D\d+/)?.[0],n=net(u,i)
+    if(!port||blocked.has(n)||seen.has(n))continue
+    seen.add(n)
+    if(!raw.nets.some(t=>t.id===n&&t.pins.some(id=>!id.startsWith(u.id+':'))))continue
+    const key=u.id+':'+port
+    const [a,b]=[0,1].map(level=>Lab32.dc(q,true,{[key]:level}))
+    if(!a.ok||!b.ok){warnings.push('未收敛 · '+key);continue}
+    const changes=[]
+    for(const id of Object.keys(a.readings)){
+     if(id.startsWith('TGUSB32_'))continue
+     const low=a.readings[id].current,high=b.readings[id]?.current
+     if(Number.isFinite(low)&&Number.isFinite(high)&&Math.abs(low-high)>1e-9)changes.push({id,low,high})
+    }
+    ports.push({key,changes})
+   }
+   for(const p of q.parts.filter(t=>t.type==='custom'&&t.pins.length===2&&/piezo/i.test(t.name))){
+    if(p.pins.some((_,i)=>blocked.has(net(p,i))))continue
+    try{pulses.push(piezo(q,raw,p,u))}catch(e){warnings.push(p.id+' · '+e.message)}
+   }
+  }
+  // Only probe the open ends of a verified single series resistor + LED.
+  // A separate clip test must not count as a GPIO response.
+  const clips=[]
+  if(units.length===1&&!ports.length){
+   const ground=Power33.terminals(units[0])[0][0],g=raw.pinNet[ground]
+   const pins=n=>raw.nets.find(t=>t.id===n)?.pins||[]
+   for(const r of q.parts.filter(t=>t.type==='resistor'&&t.value>0)){
+    for(const j of [0,1]){
+     const free=net(r,j),series=net(r,1-j)
+     if(pins(free).length!==1||pins(series).length!==2)continue
+     const led=q.parts.find(t=>t.type==='led'&&net(t,0)===series&&net(t,1)===g)
+     if(!led)continue
+     const c=structuredClone(conductive(q))
+     c.parts=c.parts.filter(t=>t.type!=='note')
+     const id=prefix+'CLIP'
+     c.parts.push({...template('battery'),id,value:5})
+     c.wires.push({id:id+'P',a:id+':0',b:pin(r,j)},{id:id+'N',a:id+':1',b:ground})
+     const test=Engine.analyze(c)
+     if(test.ok&&test.readings[led.id]?.current>1e-9)clips.push({open:pin(r,j),led:led.id,amps:test.readings[led.id].current})
+    }
+   }
+   if(clips.length)warnings.push('电阻开路端未接控制器，仅逐支路外加 5 V 测试夹')
+  }
+  const displays=display(q,raw,units,blocked,warnings)
+  return {scenario:'USB 标称供电，数字口串 33 Ω，独立切换。压电片假设 10 nF，输入 1 µA 脉冲或输出 5 V 阶跃。显示器逐点试算，不含扫描时序和同时导通。',ports,pulses,displays,clips,warnings}
+ }
+ function display(q,raw,units,blocked,warnings){
+  const results=[]
+  if(units.length!==1)return results
+  const u=units[0],net=(p,i)=>raw.pinNet[pin(p,i)]
+  const io=new Map()
+  u.pins.forEach((s,i)=>{
+   if(/^[AD]\d+/.test(s)&&!blocked.has(net(u,i)))io.set(net(u,i),pin(u,i))
+  })
+  const rails=Power33.terminals(u),ground=rails[0][0],supply=rails[1][0]
+  function driver(p,i){
+   const n=net(p,i)
+   if(io.has(n))return {id:io.get(n),r:0}
+   for(const t of q.parts.filter(t=>t.type==='resistor')){
+    for(const j of [0,1])if(net(t,j)===n){
+     const other=net(t,1-j)
+     if(io.has(other))return {id:io.get(other),r:t.value}
+     if(blocked.has(other))return {id:null,r:t.value}
+    }
+   }
+   for(const t of q.parts.filter(t=>t.type==='pnp')){
+    if(net(t,t.pins.indexOf('C'))!==n||net(t,t.pins.indexOf('E'))!==raw.pinNet[supply])continue
+    const base=net(t,t.pins.indexOf('B'))
+    for(const r of q.parts.filter(t=>t.type==='resistor')){
+     for(const j of [0,1])if(net(r,j)===base&&io.has(net(r,1-j)))return {id:io.get(net(r,1-j)),r:r.value,pnp:true}
+    }
+   }
+  }
+  for(const p of q.parts){
+   if(p.type!=='custom'||p===u)continue
+   const pads=p.pins.map((s,i)=>({s,i,drive:driver(p,i)}))
+   let col=[],row=[],label=''
+   const anode=pads.filter(t=>t.s==='common anode')
+   if(anode.length&&pads.some(t=>/^Segment [A-G]/.test(t.s))){
+    if(anode.some(t=>net(p,t.i)!==net(p,anode[0].i))){warnings.push(p.id+' 共阳端未连通');continue}
+    col=[anode[0]];row=pads.filter(t=>t.s.startsWith('Segment '));label='共阳数码管'
+   }else if(pads.length===12&&pads.some(t=>/^Column /.test(t.s))){
+    col=pads.filter(t=>/^Column /.test(t.s));row=pads.filter(t=>/^Row /.test(t.s))
+    if(col.length!==5||row.length!==7)continue
+    label='5 × 7 · 假设列阳极'
+   }else if(pads.length===16&&/8x8.*row cathode|LBT2088AH/i.test(p.name)){
+    // Derive polarity from the current-limited column side, not the file name.
+    col=pads.filter(t=>t.drive?.r>0);row=pads.filter(t=>!t.drive?.r)
+    if(col.length!==8||row.length!==8){warnings.push(p.id+' 列侧限流端子不完整，无法判断极性');continue}
+    label='8 × 8 · 假设限流侧为列阳极'
+   }else continue
+   const cells=[]
+   for(const a of col)for(const k of row){
+    const pair=[a.s,k.s]
+    if(!a.drive?.id||!k.drive?.id||a.drive.id===k.drive.id){cells.push({pair,error:'无独立驱动'});continue}
+    const c=structuredClone(conductive(q))
+    c.parts=c.parts.filter(t=>t.type!=='note')
+    let w=0
+    const link=(a,b)=>c.wires.push({id:prefix+'W'+w++,a,b})
+    const add=(name,type,value,from,to)=>{
+     const id=prefix+name
+     c.parts.push({...template(type),id,value})
+     link(id+':0',from);link(id+':1',to)
+    }
+    add('V','battery',5,supply,ground)
+    add('pixel','led',2,pin(p,a.i),pin(p,k.i))
+    add('col','resistor',33,a.drive.id,a.drive.pnp?ground:supply)
+    add('row','resistor',33,k.drive.id,ground)
+    const on=Engine.analyze(c)
+    c.wires.at(-1).b=supply
+    const off=Engine.analyze(c)
+    if(!on.ok||!off.ok){cells.push({pair,error:'未收敛'});continue}
+    cells.push({pair,on:Math.abs(on.readings[prefix+'pixel'].current),off:Math.abs(off.readings[prefix+'pixel'].current)})
+   }
+   const active=cells.filter(t=>t.on>1e-5&&t.off<1e-7).length
+   if(!col.some(t=>t.drive?.r&&!t.drive.pnp)&&!row.some(t=>t.drive?.r))warnings.push(p.id+' 缺少独立串联限流，结果只作拓扑演示')
+   results.push({id:p.id,label,active,cells})
+  }
+  return results
+ }
+ function panel(q){
+  const area=$('#usb32 pre')
+  try{
+   const result=sweep(q)
+   const text=[result.scenario,...result.warnings]
+   for(const r of result.ports){
+    const changed=r.changes.map(t=>t.id+' '+unit(t.low,'A')+' → '+unit(t.high,'A')).join(' / ')
+    text.push(r.key+'   '+(changed||'无电流变化'))
+   }
+   for(const s of result.clips)text.push('外接 5 V · '+s.open+' → '+s.led+'   '+unit(s.amps,'A'))
+   for(const s of result.pulses)text.push(s.id+' · '+s.key+'   '+unit(s.rise,'V')+' → '+unit(s.fall,'V'))
+   for(const s of result.displays){
+    text.push(s.id+' · '+s.label+'   '+s.active+'/'+s.cells.length)
+    for(const c of s.cells)if(c.error)text.push(c.pair.join(' / ')+' · '+c.error)
+   }
+   area.textContent=text.join('\n')
+  }catch(e){area.textContent=e.message}
+ }
+ return {sweep,panel,channels}
+})()
+
+</script>
+<script>
 // Keep USB and GPIO assumptions separate from the saved board.
 const Lab32=(()=>{
  const uno=p=>p.type==='custom'&&/^(?:arduino_?uno_?(?:rev3(?:\(fix\))?|r3)|4321DEAB24_ST)$/i.test(p.moduleId)
@@ -32189,8 +32690,9 @@ const Lab32=(()=>{
   const c=conductive(q)
   c.parts=c.parts.filter(p=>p.type!=='note')
   if(usb===undefined)return Power33.solve(c)
+  if(!usb)return Engine.analyze(c)
+  const rgb=Probe35.channels(c)
   const raw=Engine.analyze(c)
-  if(!usb)return raw
   const boards=c.parts.filter(uno)
   if(!boards.length)throw Error('未找到已知 Uno 封装')
   if(c.parts.some(p=>['battery','current','ohmmeter'].includes(p.type)))throw Error('已有独立电源，不能推断 USB 供电')
@@ -32239,22 +32741,23 @@ const Lab32=(()=>{
   if(used.size!==Object.keys(outputs).length)throw Error('指定的控制器不存在')
   const a=Engine.analyze(c)
   const loads=Object.entries(a.readings).filter(([id,r])=>!id.startsWith('TGUSB32_')&&Math.abs(r.current)>1e-9).map(([id])=>id)
-  return {...a,scenario:'Uno USB · 理想 5 V / 3.3 V，未指定的 GPIO 高阻，指定输出串联 33 Ω，无固件',sources,external:external.size,loads}
+  return {...a,rgb,scenario:'Uno USB · 理想 5 V / 3.3 V，未指定的 GPIO 高阻，指定输出串联 33 Ω，无固件',sources,external:external.size,loads}
  }
  function power(){
   const board=project.parts.find(uno)
   if(!board)throw Error('未找到 Uno')
   const ports=board.pins.map(s=>s.match(/^D\d+/)?.[0]).filter(Boolean)
-  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
+  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="probe35">扫描端口与外设</button> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
   const run=()=>{
    const m=$('#level32').value
    try{
     const a=dc(project,true,m===''?{}:{[board.id+':'+$('#port32').value]:+m})
-    const text=[a.ok?'工作点收敛':'无法求解',a.loads.length?'有电流的负载　'+a.loads.join(' / '):'未检出有效负载电流', '未建模　'+a.unmodeled.join(' / '),...a.issues.filter(i=>i.level==='error').map(i=>i.message),...Object.entries(a.readings).filter(([k])=>!k.startsWith('TGUSB32_')).map(([k,r])=>k.padEnd(14)+'  '+unit(r.voltage,'V')+'     '+unit(r.current,'A'))]
+    const text=[...(a.rgb?.length?['RGB 近似压降 · 红 2 V / 绿 2.2 V / 蓝 3 V']:[]),a.ok?'工作点收敛':'无法求解',a.loads.length?'有电流的负载　'+a.loads.join(' / '):'未检出有效负载电流', '未建模　'+a.unmodeled.join(' / '),...a.issues.filter(i=>i.level==='error').map(i=>i.message),...Object.entries(a.readings).filter(([k])=>!k.startsWith('TGUSB32_')).map(([k,r])=>k.padEnd(14)+'  '+unit(r.voltage,'V')+'     '+unit(r.current,'A'))]
     $('#usb32 pre').textContent=text.join('\n')
    }catch(e){$('#usb32 pre').textContent=e.message}
   }
   if($('#nominal33'))$('#nominal33').onchange=e=>{const enabled=e.target.checked;commit(()=>{project.nominal33=enabled});show(enabled?'已启用标称供电假设':'仅按显式电源求解')}
+  $('#probe35').onclick=()=>Probe35.panel(project)
   $('#sketch34').onclick=()=>Sketch34.panel(project)
   $('#port32').onchange=$('#level32').onchange=run;run()
  }
@@ -32525,7 +33028,7 @@ const Live32=(()=>{
    case 'tg_route':
     if(project.eda||project.wires.some(w=>w.pair10))throw Error('请手动复核特殊封装或差分对')
     route();return {...state(),remaining:computed.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)}
-   case 'tg_bom':return {...s,rows:bomRows(),connections:project.breadboard?Benches.ledger(project):[]}
+   case 'tg_bom':return {...s,rows:bomRows(),...(project.breakout35?{socketMap:Seat35.summary(project)}:{}),connections:project.breadboard?Benches.ledger(project):[]}
    case 'tg_export':{
     if(!['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb'].includes(a.format))throw Error('不支持的导出格式')
     const blob=await exportFile(a.format,true)
@@ -32548,6 +33051,10 @@ const Live32=(()=>{
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
    case 'tg_dc':
+    if(a.sweep===true){
+     if(a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('端口扫描不能叠加其他激励')
+     return {...s,sweep:Probe35.sweep(project)}
+    }
     if(a.sketch===true){
      if(a.usb!==undefined||a.outputs!==undefined)throw Error('程序试算不能叠加手动端口或 USB 参数')
      return {...s,scenario:'教学程序单周期 · GPIO 5 V 串 33 Ω，PWM 高低态电流加权，不模拟定时器',trace:Sketch34.simulate(project,project.code)}
@@ -32556,12 +33063,14 @@ const Live32=(()=>{
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
    case 'tg_pdf':{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
-    if(a.asModule&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
+    if(a.asModule&&a.placement!==undefined)throw Error('请选择整板或转接试排方式')
+    if((a.asModule||a.placement!==undefined)&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
     if(a.vectorPage===undefined)return await Sheets32.read(file)
     if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
     const {vector}=await PrintScan.extract(file,a.vectorPage)
     const draft=Eagle34.fromPage(vector,a.vectorPage)
     if(!draft)throw Error('本页未取得可核对的器件与网络')
+    if(a.placement!==undefined)return {project:await Seat35.choose(draft,a.placement)}
     return {project:a.asModule===true?Eagle34.carrier(draft):draft}
    }
    default:throw Error('未知命令')
@@ -32628,6 +33137,8 @@ async function act(k){
    commit(()=>{cancelWire();note=Layout.partition(project,view);fit()})
    show(note)
   },
+  seat35:Seat35.dialog,
+  seatsCSV:()=>saveFile('TraceGarden-孔位表.csv',new Blob([csvText(Seat35.summary(project))],{type:'text/csv'})),
   nanoCarrier:()=>{
    replace(Eagle34.carrier(project),'U1')
    show('USB 朝左 · 双排 30 孔 · 仅接出模块端口。撤销可返回原图。')

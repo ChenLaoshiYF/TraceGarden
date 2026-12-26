@@ -47,7 +47,7 @@ const Live32=(()=>{
    case 'tg_route':
     if(project.eda||project.wires.some(w=>w.pair10))throw Error('请手动复核特殊封装或差分对')
     route();return {...state(),remaining:computed.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)}
-   case 'tg_bom':return {...s,rows:bomRows(),connections:project.breadboard?Benches.ledger(project):[]}
+   case 'tg_bom':return {...s,rows:bomRows(),...(project.breakout35?{socketMap:Seat35.summary(project)}:{}),connections:project.breadboard?Benches.ledger(project):[]}
    case 'tg_export':{
     if(!['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb'].includes(a.format))throw Error('不支持的导出格式')
     const blob=await exportFile(a.format,true)
@@ -70,6 +70,10 @@ const Live32=(()=>{
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
    case 'tg_dc':
+    if(a.sweep===true){
+     if(a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('端口扫描不能叠加其他激励')
+     return {...s,sweep:Probe35.sweep(project)}
+    }
     if(a.sketch===true){
      if(a.usb!==undefined||a.outputs!==undefined)throw Error('程序试算不能叠加手动端口或 USB 参数')
      return {...s,scenario:'教学程序单周期 · GPIO 5 V 串 33 Ω，PWM 高低态电流加权，不模拟定时器',trace:Sketch34.simulate(project,project.code)}
@@ -78,12 +82,14 @@ const Live32=(()=>{
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
    case 'tg_pdf':{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
-    if(a.asModule&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
+    if(a.asModule&&a.placement!==undefined)throw Error('请选择整板或转接试排方式')
+    if((a.asModule||a.placement!==undefined)&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
     if(a.vectorPage===undefined)return await Sheets32.read(file)
     if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
     const {vector}=await PrintScan.extract(file,a.vectorPage)
     const draft=Eagle34.fromPage(vector,a.vectorPage)
     if(!draft)throw Error('本页未取得可核对的器件与网络')
+    if(a.placement!==undefined)return {project:await Seat35.choose(draft,a.placement)}
     return {project:a.asModule===true?Eagle34.carrier(draft):draft}
    }
    default:throw Error('未知命令')

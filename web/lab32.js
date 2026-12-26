@@ -5,8 +5,9 @@ const Lab32=(()=>{
   const c=conductive(q)
   c.parts=c.parts.filter(p=>p.type!=='note')
   if(usb===undefined)return Power33.solve(c)
+  if(!usb)return Engine.analyze(c)
+  const rgb=Probe35.channels(c)
   const raw=Engine.analyze(c)
-  if(!usb)return raw
   const boards=c.parts.filter(uno)
   if(!boards.length)throw Error('未找到已知 Uno 封装')
   if(c.parts.some(p=>['battery','current','ohmmeter'].includes(p.type)))throw Error('已有独立电源，不能推断 USB 供电')
@@ -55,22 +56,23 @@ const Lab32=(()=>{
   if(used.size!==Object.keys(outputs).length)throw Error('指定的控制器不存在')
   const a=Engine.analyze(c)
   const loads=Object.entries(a.readings).filter(([id,r])=>!id.startsWith('TGUSB32_')&&Math.abs(r.current)>1e-9).map(([id])=>id)
-  return {...a,scenario:'Uno USB · 理想 5 V / 3.3 V，未指定的 GPIO 高阻，指定输出串联 33 Ω，无固件',sources,external:external.size,loads}
+  return {...a,rgb,scenario:'Uno USB · 理想 5 V / 3.3 V，未指定的 GPIO 高阻，指定输出串联 33 Ω，无固件',sources,external:external.size,loads}
  }
  function power(){
   const board=project.parts.find(uno)
   if(!board)throw Error('未找到 Uno')
   const ports=board.pins.map(s=>s.match(/^D\d+/)?.[0]).filter(Boolean)
-  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
+  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="probe35">扫描端口与外设</button> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
   const run=()=>{
    const m=$('#level32').value
    try{
     const a=dc(project,true,m===''?{}:{[board.id+':'+$('#port32').value]:+m})
-    const text=[a.ok?'工作点收敛':'无法求解',a.loads.length?'有电流的负载　'+a.loads.join(' / '):'未检出有效负载电流', '未建模　'+a.unmodeled.join(' / '),...a.issues.filter(i=>i.level==='error').map(i=>i.message),...Object.entries(a.readings).filter(([k])=>!k.startsWith('TGUSB32_')).map(([k,r])=>k.padEnd(14)+'  '+unit(r.voltage,'V')+'     '+unit(r.current,'A'))]
+    const text=[...(a.rgb?.length?['RGB 近似压降 · 红 2 V / 绿 2.2 V / 蓝 3 V']:[]),a.ok?'工作点收敛':'无法求解',a.loads.length?'有电流的负载　'+a.loads.join(' / '):'未检出有效负载电流', '未建模　'+a.unmodeled.join(' / '),...a.issues.filter(i=>i.level==='error').map(i=>i.message),...Object.entries(a.readings).filter(([k])=>!k.startsWith('TGUSB32_')).map(([k,r])=>k.padEnd(14)+'  '+unit(r.voltage,'V')+'     '+unit(r.current,'A'))]
     $('#usb32 pre').textContent=text.join('\n')
    }catch(e){$('#usb32 pre').textContent=e.message}
   }
   if($('#nominal33'))$('#nominal33').onchange=e=>{const enabled=e.target.checked;commit(()=>{project.nominal33=enabled});show(enabled?'已启用标称供电假设':'仅按显式电源求解')}
+  $('#probe35').onclick=()=>Probe35.panel(project)
   $('#sketch34').onclick=()=>Sketch34.panel(project)
   $('#port32').onchange=$('#level32').onchange=run;run()
  }
