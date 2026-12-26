@@ -38,7 +38,10 @@ function bounds(v){
  if(v==='pcb'){const a=project.board;add(a.x,a.y);add(a.x+a.w,a.y+a.h)}
  for(const p of project.parts){
   const {x,y}=p[v],a=v==='bb'?(p.type==='battery'?120:58):v==='pcb'?28:62;
-  if(v==='bb'&&Meter.test(p))add(x,y,164,164)
+  if(v==='bb'&&unoLayout39(p)){
+   const side=Math.abs(p.bb.r%180)===90
+   add(x,y,side?192:241,side?241:192)
+  }else if(v==='bb'&&Meter.test(p))add(x,y,164,164)
   else if(p.type==='note'){
    const t=p[v].r*Math.PI/180,cs=Math.abs(Math.cos(t)),sn=Math.abs(Math.sin(t))
    add(x,y,66*cs+27*sn,66*sn+27*cs)
@@ -197,6 +200,8 @@ function paintPart(p,v,clean){
  const hi=!clean&&p.id===selected,runningLED=running&&analysis.readings[p.id]?.current>0.00005;
  let w=isPCB?Math.max(16,...a.map(t=>Math.abs(t.x)+5)):p.type==='battery'&&isBB?120:!isBB&&p.type==='custom'?78:isNote?66:Math.max(31,...a.map(t=>Math.abs(t.x)+6));
  let h=isPCB?Math.max(14,...a.map(t=>Math.abs(t.y)+4)):p.type==='battery'&&isBB?50:p.type==='custom'?Math.max(37,...a.map(t=>Math.abs(t.y)+12)):isBB&&isLED?35:29;
+ const uno=isBB&&unoLayout39(p)
+ if(uno){w=238;h=171}
  if(isBB&&p.span17){w=p.span17*8+3;h=8}
  if(isBB&&Meter.test(p)){w=70;h=110}
  if(isBB&&(p.scope||p.generator)){w=82;h=46}
@@ -227,7 +232,7 @@ function paintPart(p,v,clean){
     s+='<g pointer-events="none" transform="translate('+dx+' '+dy+') rotate('+(-r)+')">'+rect(-9,-6,18,12,2,'#172731')+label(0,3,p.id,9,'white')+'</g>'
    }
   }else if(isBB&&(!hideReferences15||hi)){
-   let yy=isLED?-61:Meter.test(p)?-117:shift+h+15;
+   let yy=isLED&&p.docks39?-49:isLED?-61:Meter.test(p)?-117:shift+h+15;
    const width=Math.max(34,Math.min(120,p.id.length*7+10));
    s+='<g transform="rotate('+((r%360+360)%360===180?180:0)+' 0 '+(yy-4)+')">'+rect(-width/2,yy-12,width,16,2,hi?'#006893':'#222a32ed','stroke="#f4f5edb0" stroke-width=".6"')+label(0,yy,p.id.slice(0,15),10.4,'#fff')+'</g>'
   }else if(isPCB)s+=label(0,-h-4,p.id,8,'#fff');
@@ -243,7 +248,15 @@ function paintPart(p,v,clean){
   if(isPCB)s+=dot(xx,yy,3.8,'#191b1d')+dot(xx,yy,3.4,'url(#gold)')+dot(xx,yy,1.57,'#091315');
   else if(p.type==='junction')s+=dot(xx,yy,4,'#146b65')
   else if(isBB&&Meter.test(p))s+=dot(xx,yy,3.8,'#060b0e','stroke="#bc9864"')+Meter.lead(id,i,xx,yy,r)
-  else if(isBB)s+=dot(xx,yy,3.1,'#343737')+dot(xx,yy,2.36,'url(#steel)')+dot(xx,yy,.97,'#575553')
+  else if(isBB&&p.mcu14&&p.dip14&&!Controllers.isNano(p)){
+   // Metal contacts remain integral to the package. Keep the hit radius below.
+   const lead=a[i],offset=lead.y>0?-9:9
+   s+='<g pointer-events="none" data-leg39="'+i+'" transform="translate('+xx+' '+yy+') rotate('+r+')">'+
+    rect(-2.65,Math.min(offset,0)-1.5,5.3,12,1,'url(#steel)','stroke="#343b3e" stroke-width=".6"')+
+    path('M-2.3 0h4.6','#e1e5e5',1.1)+'</g>'
+  }else if(isBB&&(uno||p.mcu14||developmentBoard(p)&&p.type==='custom'&&!p.adapter18)){
+   // The socket and its metallic rim are already drawn on the board.
+  }else if(isBB)s+=dot(xx,yy,3.1,'#343737')+dot(xx,yy,2.36,'url(#steel)')+dot(xx,yy,.97,'#575553')
   else s+=dot(xx,yy,isBB?4:3.4,isBB?'#576468':'#faffff',`stroke="${isBB?'#dfe4df':'#1d837e'}" stroke-width="1.6"`)+ (isBB?dot(xx,yy,1.75,'#eff1ee'):'');
   if(!clean)s+=`<circle cx="${xx}" cy="${yy}" r="${isPCB?4.6:isBB?8:7}" class="hit ${hot?'hot':''}" data-pin="${id}"><title>${p.id} · ${esc(p.pins[i])} · ${analysis.pinNet[id]||''}</title></circle>`
  }
@@ -328,7 +341,12 @@ function renderScene(v,clean=false,omitBench=false){
   .sort((a,b)=>clean||v!=='pcb'||netLayer===0?b.layer-a.layer:a.layer-b.layer);
  const tags34=v==='sch'&&project.pdf34?Eagle34.tags(project,pins,clean):null
  labelPlan=v==='sch'&&tags34===null?planLabels(project.parts,lines,pins):new Map()
+ // A board goes under its leads and plug-in parts irrespective of XML order.
+ const hosts=v==='bb'?project.parts.filter(p=>p.header14||p.mcu14&&Controllers.isNano(p)||!p.mcu14&&p.type==='custom'&&developmentBoard(p)&&!p.adapter18):[]
+ const raised=new Set(hosts)
+ for(const p of hosts)html+=paintPart(p,v,clean)
  return html+(tags34??(lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')))+project.parts.map(p=>{
+  if(raised.has(p))return ''
   if(v==='bb'&&p.type==='ground'&&p.reference21&&pins[p.reference21]){
    const a=pins[p.reference21]
    return '<text pointer-events="none" x="'+(a.x+6)+'" y="'+(a.y-7)+'" fill="#13604c" stroke="white" stroke-width="2.5" paint-order="stroke" font-size="10" font-weight="700">0 V</text>'

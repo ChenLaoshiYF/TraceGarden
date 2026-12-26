@@ -95,13 +95,67 @@ function stripes15(v){
 function developmentBoard(p){
  return p.pins.length>20&&/arduino|raspberry|esp32|esp8266|micro:bit|stm32|teensy/i.test(p.name)
 }
-function devArt(p){
- const n=Math.ceil(p.pins.length/2),w=n*16+10,l=-w/2;
- let s=rect(l,-74,w,148,8,'#094b58')+rect(l,-75,w,146,8,'#147988');
- for(const y of [-64,64]){
-  s+=rect(l+6,y-7,w-12,14,2,'#183345');
-  s+=repeat(n,i=>dot(l+13+16*i,y,4.8,'#e0af67')+dot(l+13+16*i,y,3,'#353739'))
+// The same connector centres drive the brass contacts, SVG hit regions and wire endpoints.
+function unoLayout39(p){
+ if(!p||p.type!=='custom'||!['arduino_Uno_Rev3(fix)','arduino_Uno_Rev3','ArduinoUnoR3'].includes(p.moduleId)||typeof FzSeat39==='undefined')return null
+ const spec=FzSeat39.heads.get(p.moduleId==='arduino_Uno_Rev3'?'arduino_Uno_Rev3(fix)':p.moduleId)
+ if(!spec||p.connectorIds?.length!==p.pins.length||p.pins.length!==Object.keys(spec[2]).length)return null
+ const coords=p.connectorIds.map(key=>spec[2][key.slice(9)])
+ if(!coords.every(Array.isArray))return null
+ if(p.foot39&&!coords.every(([x,y],i)=>Math.abs(x-p.foot39[i][0])<.01&&Math.abs(y-p.foot39[i][1])<.01))return null
+ return coords.map(([x,y])=>({x,y}))
+}
+function socketArt39(x,y,i,post=false){
+ const brass=post?'#be9247':'#9e804b'
+ return '<g data-socket39="'+i+'" transform="translate('+x+' '+y+')">'+
+ rect(-7.96,-8,15.92,16,1,'#0d1c23')+rect(-7.45,-7.55,14.9,14.6,1.5,'#2d3940','stroke="#536065" stroke-width=".55"')+
+ rect(-5,-5,10,10,.9,'#11191f')+rect(-3.9,-3.9,7.8,7.8,.5,brass)+
+ (post?rect(-2.8,-2.8,5.6,5.6,.3,'#f5d78a'):rect(-3.15,-3,6.3,6.5,.5,'#050a0e')+path('M-2.6 -3h5.2','#ebca89',.7))+'</g>'
+}
+function unoArt39(p,pts){
+ const ink='#e6f4ed',silk='#bce5dd'
+ const outline='M-207 -168H191L203 -156H214L234 -136V112L214 132V157L203 168H-207Z'
+ let s='<g data-pcb39="uno"><path d="'+outline+'" transform="translate(0 3)" fill="#07292f"/><path d="'+outline+'" fill="#006575" stroke="#194449" stroke-width="1.6"/>'
+ const pad=(x,y)=>dot(x,y,15,'#2a5258')+dot(x,y,13.6,'#c19d59')+dot(x,y,10.8,'#181f23','stroke="#f3d694" stroke-width="1.6"')
+ for(const [x,y] of [[-112,-152],[-144,152],[203,-104],[203,89]])s+=pad(x,y)
+ // Fan out to the actual header rows, including the digital header offset.
+ for(const {x,y} of pts)if(Math.abs(y)>144){
+  const dir=Math.sign(y),dx=x>68?-1:1
+  s+=path('M'+x+' '+y+'v'+(-dir*32)+'l'+(dx*18)+' '+(-dir*18)+'v'+(-dir*30),'#4d9d9a',1.5,'opacity=".48"')
  }
+ const component=(x,y,w,h,c)=>rect(x-w/2,y-h/2+1,w,h,1,'#123640')+rect(x-w/2,y-h/2,w,h,1,'url(#steel)')+rect(x-w*.31,y-h/2,w*.62,h,1,c)
+ s+=rect(-237,-123,96,88,4,'#182d30')+rect(-237,-125,96,86,3,'url(#steel)','stroke="#52606a"')+
+   rect(-237,-119,8,74,1,'#939da4')+path('M-232 -120v76','#ebeff0',2)+path('M-208 -108v52m5 -52v52','#646f7b',1)+
+   rect(-229,45,90,65,4,'#182227','stroke="#607175"')+rect(-229,47,11,61,2,'#344048')+rect(-206,49,4,57,1,'#11171b')
+ s+=rect(-199,-161,39,30,2,'url(#steel)')+dot(-180,-146,11,'#973837')+dot(-180,-148,8,'#e05343')+label(-178,-122,'RESET',7,ink)
+ for(const y of [52,93])s+=dot(-112,y,18,'#102e34')+dot(-112,y-2,15,'url(#steel)')+path('M-124 '+(y-6)+'h24','#7c8a93',2)
+ for(let i=0;i<7;i++)for(const sign of [-1,1])s+=rect(-99+i*7,-65+sign*25,4,13,1,'url(#steel)')+rect(-78+sign*25,-86+i*7,13,4,1,'url(#steel)')
+ s+=rect(-100,-88,51,51,2,'url(#carbon)')+dot(-93,-81,2,'#899491')+label(-75,-60,'16U2',8,'#bbc2c5')
+ s+=rect(-38,-89,23,49,11,'url(#steel)')+rect(-35,-86,17,42,8,'#8c969c')+label(-26,-63,'16.00',6,'#3f4e55','transform="rotate(-90 -26 -63)"')
+ for(let i=0;i<5;i++)s+=component(-173+i*21,3,14,8,i%2?'#bc9b68':'#223038')
+ for(let i=0;i<4;i++){
+  const x=14+i*27
+  s+=component(x,-77,16,9,i===3?'#a6c796':'#dfb55d')+label(x,-88,['RX','TX','L','ON'][i],7,ink)
+ }
+ s+=label(74,-22,'UNO   R3',24,ink,'letter-spacing="2"')+label(74,-6,'ATmega328P    /    5 V',9,silk)
+ s+=rect(-46,27,233,76,3,'#152a2d')
+ for(let i=0;i<14;i++)for(const y of [31,91])s+=rect(-37+i*16,y,7,10,1,'url(#steel)')
+ s+=rect(-42,38,225,56,4,'url(#carbon)','stroke="#091619"')+dot(-31,83,3,'#717579')+path('M-41 59a7 7 0 0 1 0 14','#060d13',3)+label(69,68,'ATMEGA328P-PU',13,'#c2c9c6','letter-spacing="1.3"')
+ s+=label(45,115,'POWER',8,ink)+label(162,115,'ANALOG IN',8,ink)+label(68,-110,'DIGITAL     /     PWM',8,ink)
+ for(const [i,{x,y}] of pts.entries()){
+  const post=Math.abs(y)<144
+  s+=socketArt39(x,y,i,post)
+  if(post)continue
+  const t=p.pins[i].replace('N/C','NC').split(/[ /]/)[0].replace(/^D(\d+).*$/,'$1').replace(/reset/i,'RST').replace(/ioref/i,'REF').replace('reserved','NC').replace('AREF','AR').slice(0,3)
+  const ty=y>0?131:-131
+  s+=label(x,ty+2.6,t,7.2,ink,'transform="rotate(-90 '+x+' '+ty+')"')
+ }
+ return s+'</g>'
+}
+function devArt(p){
+ const pts=localPins(p,'bb'),half=Math.max(74,...pts.map(t=>Math.abs(t.y)+10))
+ const w=2*Math.max(96,...pts.map(t=>Math.abs(t.x)+13)),l=-w/2;
+ let s=rect(l,-half,w,half*2,8,'#094b58')+rect(l,-half-1,w,half*2-2,8,'#147988')
  for(let i=0;i<8;i++)s+=path(`M${-35+i*7} -50v${i*2+4}l9 9v16`,'#39959a',1.5);
  s+=rect(l-5,-45,48,47,4,'url(#steel)')+rect(l-7,-40,8,37,2,'#536273')+
  rect(l,21,42,25,4,'url(#carbon)')+rect(l,21,12,25,3,'#151e28')+
@@ -109,7 +163,7 @@ function devArt(p){
  for(let i=0;i<8;i++)for(let k of [-1,1])s+=rect(-25+i*6.7,k*26-3,3.8,6,1,'url(#steel)');
  s+=dot(-19,-14,2,'#bac8c9')+label(0,4,'MCU',11,'#cfdbd9')+label(0,47,p.name.slice(0,Math.max(12,Math.floor(w/11))),12,'#fff');
  for(let i=0;i<3;i++)s+=rect(-l-35,-41+15*i,15,6,1,i===0?'#ffe36a':'#bedbc4');
- return s
+ return s+pts.map(({x,y},i)=>socketArt39(x,y,i)).join('')
 }
 function material15(id,w,h,x=0,y=0){
  return `<use href="#part15-${id}" transform="translate(${x-w/2} ${y-h/2}) scale(${w} ${h})"/>`
@@ -189,6 +243,21 @@ function photopart15(p,live,top=false){
  return ''
 }
 function bodyArt(p,live=false){
+ const uno=unoLayout39(p)
+ if(uno)return unoArt39(p,uno)
+ if(p.docks39&&p.type==='led'&&p.pins.length===2){
+  // Draw a top-view lens and bend the two leads to the exact header centres.
+  const pins=localPins(p,'bb')
+  const mx=(pins[0].x+pins[1].x)/2,my=(pins[0].y+pins[1].y)/2
+  const dx=pins[1].x-pins[0].x,dy=pins[1].y-pins[0].y
+  const arm=25/(Math.hypot(dx,dy)||1)*(dy<0||dy===0&&dx<0?-1:1)
+  const cx=mx+dy*arm,cy=my-dx*arm
+  const leads=pins.map(({x,y})=>{
+   const d='M'+x+' '+y+'L'+(cx+(x-mx)*.56)+' '+(cy+(y-my)*.56)
+   return path(d,'#131d24',3.7)+path(d,'#c6cdd2',2.4)+path(d,'#fff',.65)
+  }).join('')
+  return leads+'<g transform="translate('+cx+' '+cy+')">'+(available15('cells')?photopart15(p,live,true):dot(0,0,11,p.color||'#ad2424'))+'</g>'
+ }
  if(p.adapter18)return Assembly18.art(p)
  if(p.smallCap19)return path('M-8 0H8','#b5b9be',3)+rect(-12,-6,24,12,5,'#89512a')+rect(-10,-5,20,9,4,'#bd783a')+path('M-7 -3H7','#e2ac71',1)
  if(!p.mcu14&&available15('cells')){
@@ -247,6 +316,7 @@ function preview(p,hero=false){
  if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
  if(p.mcu14){const w=Controllers.isNano(p)?292:p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
+ if(unoLayout39(p))box='-245 -177 491 355'
  return `<svg viewBox="${box}"><g filter="url(#lift)" transform="rotate(${hero&&p.type==='led'?-12:0})">${bodyArt(p)}</g></svg>`
 }
 function symbolArt(p){
@@ -287,6 +357,7 @@ function symbolArt(p){
  }
 }
 function localPins(p,v){
+ if(v==='bb'&&!p.foot39){const uno=unoLayout39(p);if(uno)return uno}
  if(v==='bb'&&p.foot39)return p.foot39.map(([x,y])=>({x,y}))
  if(p.adapter18&&v!=='sch')return Assembly18.pins(p,v)
  if(v==='bb'&&p.smallCap19)return [{x:-8,y:0},{x:8,y:0}]
