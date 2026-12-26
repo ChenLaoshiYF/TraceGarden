@@ -1,0 +1,46 @@
+name: Extended PCB routing checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/routing/**'
+      - '.github/workflows/routing.yml'
+      - 'web/engineering.js'
+      - 'web/engine.js'
+      - 'web/fab.js'
+      - 'web/layout.js'
+      - 'core/src/router.rs'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare Edge automation
+        shell: pwsh
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund --prefix "$env:RUNNER_TEMP\pw" playwright@1.62.1
+          if ($LASTEXITCODE) { exit 1 }
+          "NODE_PATH=$env:RUNNER_TEMP\pw\node_modules" >> $env:GITHUB_ENV
+      - name: Exercise export guards and re-open 124 projects
+        env:
+          PYTHONUTF8: '1'
+          BROWSER_CHANNEL: msedge
+        shell: pwsh
+        run: |
+          node integrations/routing/check.cjs
+          if ($LASTEXITCODE) { exit 1 }
+          node integrations/routing/benchmark.cjs 300 "$env:RUNNER_TEMP\route-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          node integrations/routing/copper.cjs "$env:RUNNER_TEMP\route-audit"
+          if ($LASTEXITCODE) { exit 1 }
+          python integrations/routing/verify.py "$env:RUNNER_TEMP\route-audit"
+          if ($LASTEXITCODE) { exit 1 }
