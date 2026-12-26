@@ -36,8 +36,8 @@ const Live32=(()=>{
  }
  async function execute(name,a){
   const s=state()
-  if(['tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_save','tg_example'].includes(name)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
-  if(['tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
+  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_save','tg_example'].includes(name)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
+  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
   switch(name){
    case 'tg_state':break
    case 'tg_new':{
@@ -47,14 +47,34 @@ const Live32=(()=>{
    case 'tg_route':
     if(project.eda||project.wires.some(w=>w.pair10))throw Error('请手动复核特殊封装或差分对')
     route();return {...state(),remaining:computed.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)}
-   case 'tg_bom':return {...s,rows:bomRows(),...(project.breakout35?{socketMap:Seat35.summary(project)}:{}),connections:project.breadboard?Benches.ledger(project):[]}
+   case 'tg_bom':return {...s,rows:bomRows(),...(project.parts.some(p=>p.assembly36)?{modules:Module36.list(project)}:{}),...(project.breakout35?{socketMap:Seat35.summary(project)}:{}),connections:project.breadboard?Benches.ledger(project):[]}
    case 'tg_export':{
-    if(!['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb'].includes(a.format))throw Error('不支持的导出格式')
+    if(!['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb','outline_svg','outline_dxf'].includes(a.format))throw Error('不支持的导出格式')
     const blob=await exportFile(a.format,true)
     if(blob.size>8000000)throw Error('导出超过 8 MB，请在编辑器中另存')
     return {...s,data:encodeBytes(await blob.arrayBuffer())}
    }
    case 'tg_project':case 'tg_save':return {...s,project}
+   case 'tg_import':{
+    const file=new File([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))],a.file)
+    const ext=a.file.split('.').pop().toLowerCase()
+    if(['svg','dxf'].includes(ext)){
+     if(a.apply===true)throw Error('请用 tg_board 应用预检的板框坐标')
+     const {rings,ignored}=Contours36[ext](await file.text())
+     return {...s,sha256:a.digest,outline:{rings,...Profile36.metrics(rings),ignored,unit:'mm',origin:'top-left'}}
+    }
+    const fz=['fz','fzz'].includes(ext)
+    const {project:q,warnings,view:v}=await (fz?Fritzing:Formats).read(file)
+    q.breadboard=false;q.original={ext,data:a.data}
+    validate(q)
+    const result={name:q.name,parts:q.parts.length,wires:q.wires.length,view:v||'bb',warnings}
+    if(q.board.profile36)result.outline={rings:q.board.profile36,...Profile36.metrics(q.board.profile36),unit:'mm',origin:'top-left'}
+    if(a.apply===true){
+     if(a.sha256!==a.digest||!a.digest||a.rev!==state().rev||drag||routeStart||$('#modal').open)throw Error('文件摘要或工程状态已变动，请重新预检并读取 tg_state')
+     replace(q);changeView(result.view)
+    }
+    return {...state(),sha256:a.digest,converted:result}
+   }
    case 'tg_open':replace(validate(JSON.parse(a.data.replace(/^\uFEFF/,''))));break
    case 'tg_example':replace(validate(structuredClone(DUPLEX32)));break
    case 'tg_view':
@@ -84,10 +104,41 @@ const Live32=(()=>{
     }
     return {...s,dc:Lab32.dc(project,a.usb,a.outputs)}
    case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
+   case 'tg_lesson':{
+    const {project:example,...readings}=Lesson36.solve(a)
+    return {...s,readings,...(a.project===true?{project:example}:{})}
+   }
+   case 'tg_drc':{
+    const q=structuredClone(computed),pins=pinPositions(project,'pcb')
+    const before=Engine.check(q,pins)
+    const remaining=()=>q.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)
+    if(!a.previewRoute)return {...s,issues:before,remaining:remaining()}
+    if(project.eda||q.wires.some(w=>w.pair10))throw Error('请先核对特殊封装或差分对')
+    const t=Engine.route(q,pins)
+    if(t.error)throw Error(t.error)
+    for(const w of q.wires){
+     if(w.routeLock)continue
+     if(t.routes[w.id])Object.assign(w,t.routes[w.id],{unrouted:false,implicit:false})
+     else w.unrouted=true
+    }
+    return {...s,before,issues:Engine.check(q,pins),remaining:remaining(),routes:t.routes}
+   }
+   case 'tg_board':
+   case 'tg_outline':{
+    if(name==='tg_board'&&[a.rings,a.kind,a.width,a.height].every(v=>v===undefined))throw Error('需要指定板框或尺寸')
+    if(name==='tg_outline'&&project.eda&&project.board.profile36&&[a.rings,a.kind,a.width,a.height,a.radius].every(v=>v===undefined)){
+     const rings=project.board.profile36
+     return {...s,outline:{rings,...Profile36.metrics(rings),unit:'mm',origin:'top-left',reference:true}}
+    }
+    const result=Shape36.resolve(project,a)
+    if(name==='tg_board')Shape36.apply(result.board)
+    return {...state(),outline:{...result,rings:Profile36.loops(result.board),unit:'mm',origin:'top-left'}}
+   }
    case 'tg_pdf':{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
     if(a.asModule&&a.placement!==undefined)throw Error('请选择整板或转接试排方式')
-    if((a.asModule||a.placement!==undefined)&&a.vectorPage===undefined)throw Error('整板插接需要指定矢量页码')
+    if(a.asModule===true&&a.vectorPage===undefined)return {project:await Module36.auto(file)}
+    if(a.placement!==undefined&&a.vectorPage===undefined)throw Error('转接试排需要指定矢量页码')
     if(a.vectorPage===undefined)return await Sheets32.read(file)
     if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
     const {vector}=await PrintScan.extract(file,a.vectorPage)

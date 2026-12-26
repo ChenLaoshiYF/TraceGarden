@@ -71,6 +71,10 @@ const Tooling=(()=>{
  function open(tab='board',received=null){
   if(project.eda)throw Error('请先将外部底图转为原生可编辑工程。')
   if(view!=='pcb')changeView('pcb')
+  if(project.board.profile36&&!received){
+   if(tab!=='board')throw Error('当前异形板暂不支持矩形拼板或治具，请导出板框 DXF')
+   return Shape36.open()
+  }
   const original=project,b=original.board,base=F.dims(b)
   const vals={...(b.mount11||F.defaults),...(b.sheet11||F.stock),...base,...received}
   const titles={board:'板框与安装孔',panel:'拼板工艺边',jig:'定位治具'}
@@ -107,6 +111,7 @@ const Tooling=(()=>{
     const w=value('w'),h=value('h')
     F.valid(w,'板宽',2.54,5000);F.valid(h,'板高',2.54,5000)
     const board={...b,w:w/F.mm,h:h/F.mm}
+    if(received)delete board.profile36
     if(board.split12)Integrity.band(board,board.split12)
     if(board.cap11)Room.verifyCap(board)
     const p=parameters(F.stock)

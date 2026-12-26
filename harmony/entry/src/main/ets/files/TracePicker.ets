@@ -4,7 +4,7 @@ import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 
 const LIMIT: number = 16 * 1024 * 1024;
 const BLOCK: number = 24 * 1024;
-const INPUTS: string[] = ['.tgarden', '.dxf', '.step', '.stp', '.zip', '.gtp', '.gbp', '.json', '.fz', '.fzz', '.fzp', '.fzpz', '.fzb', '.fzbz', '.ino','.ms10', '.ms11', '.ms12', '.ms13', '.ms14', '.ms15', '.ms16', '.ms17', '.ms18', '.ms19', '.kicad_pcb', '.kicad_sch', '.brd', '.sch', '.cir', '.sp', '.spice', '.net', '.asc', '.gbr', '.gtl', '.gbl', '.gko', '.gm1', '.gts', '.gbs', '.gto', '.gbo', '.drl', '.jpg', '.jpeg', '.png', '.pdf', '.webp'];
+const INPUTS: string[] = ['.tgarden', '.dxf', '.svg', '.step', '.stp', '.zip', '.gtp', '.gbp', '.json', '.fz', '.fzz', '.fzp', '.fzpz', '.fzb', '.fzbz', '.ino','.ms10', '.ms11', '.ms12', '.ms13', '.ms14', '.ms15', '.ms16', '.ms17', '.ms18', '.ms19', '.kicad_pcb', '.kicad_sch', '.brd', '.sch', '.cir', '.sp', '.spice', '.net', '.asc', '.gbr', '.gtl', '.gbl', '.gko', '.gm1', '.gts', '.gbs', '.gto', '.gbo', '.drl', '.jpg', '.jpeg', '.png', '.pdf', '.webp'];
 const OUTPUTS: string[] = ['.tgarden', '.dxf', '.svg', '.csv', '.json', '.zip', '.fz', '.fzz', '.fzpz', '.ino', '.png', '.cir','.ms10', '.ms11', '.ms12', '.ms13', '.ms14', '.ms15', '.ms16', '.ms17', '.ms18', '.ms19', '.kicad_pcb', '.kicad_sch', '.brd', '.sch', '.sp', '.spice', '.net', '.asc', '.gbr', '.gtl', '.gbl', '.gko', '.gm1', '.gts', '.gbs', '.gto', '.gbo', '.drl'];
 const ILLEGAL: RegExp = new RegExp('[\\\\/:*?"<>|\\x00-\\x1f\\x7f]');
 const BASE64: RegExp = new RegExp('^[A-Za-z0-9+/]+={0,2}$');

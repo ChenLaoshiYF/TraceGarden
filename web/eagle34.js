@@ -423,6 +423,7 @@ const Eagle34=(()=>{
   const t=blank('Nano V3.3 · 整板插接')
   t.breadboard=true;t.benches14=[{kind:'half',x:0,y:0,cuts:[]}]
   Object.assign(u,{id:'U1',bb:pos(392,228),sch:pos(400,280),pcb:pos(200,140)})
+  Module36.mount(q,u)
   t.parts.push(u)
   t.code='// 整板插接 · 已焊排针，USB 朝左。只展开外部端口，不模拟模块内部固件。'
   validate(t)
@@ -430,5 +431,5 @@ const Eagle34=(()=>{
   if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
   return t
  }
- return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags}
+ return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags,unchanged:q=>q.pdf34?.stamp===stamp(q)}
 })()

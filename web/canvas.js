@@ -288,7 +288,7 @@ function renderScene(v,clean=false){
  if(v==='bb')plugs14=Benches.plan(project,pins)
  let html=v==='bb'&&project.breadboard?plugs14.a.art:'';
  if(v==='pcb'){
-  html+=rect(b.x,b.y+2,b.w,b.h,1,'#997948','filter="url(#shadow)"')+rect(b.x,b.y,b.w,b.h,1,'url(#solder15)','stroke="#e1ba6b" stroke-width=".65"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
+  html+=b.profile36?Profile36.draw(b,!clean&&showGrid):rect(b.x,b.y+2,b.w,b.h,1,'#997948','filter="url(#shadow)"')+rect(b.x,b.y,b.w,b.h,1,'url(#solder15)','stroke="#e1ba6b" stroke-width=".65"')+(!clean&&showGrid?rect(b.x,b.y,b.w,b.h,0,'url(#mesh)'):'');
   if(!clean)for(const p of project.parts)if(p.datum12)html+='<g pointer-events="none">'+Datum.draw(b,p)+'</g>'
   if(!clean&&b.split12){
    const a=Integrity.band(b,b.split12)

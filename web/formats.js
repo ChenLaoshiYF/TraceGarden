@@ -136,6 +136,14 @@
         warnings.add('没有完整板框，已采用内容外接矩形。')
       }
       if(b)q.board=b;
+      if(eda.outline.length){
+        try{
+          const rings=Contours36.fromEdges(eda.outline)
+          q.board=Profile36.make(q.board,rings)
+        }catch(err){
+          warnings.add('板框只能作为参考线，未导入为实体边界。'+err.message)
+        }
+      }
       eda.box={...q.board};
       warnings.add('图中原始走线为参考底图，网络按焊盘标注连接，不代表物理导通。移动、增删或重布后隐藏原铜层。')
     }
@@ -1084,7 +1092,10 @@
     for(const n of g.nets)base.push('(net '+n.id+' '+quote(n.name)+')');
     const coords=p=>mm(p.x)+' '+mm(p.y);
     const graphic=(line,layer,prefix='gr')=>'('+prefix+'_line (start '+coords(line.a)+') (end '+coords(line.b)+') (stroke (width '+mm(line.w)+') (type default)) (layer "'+layer+'"))';
-    if(q.eda?.outline?.length&&JSON.stringify(q.eda.box)===JSON.stringify(q.board)){
+    if(q.board.profile36&&!q.eda){
+      Profile36.validateBoard(q.board)
+      for(const ring of Profile36.world(q.board))for(const [a,b] of Profile36.pairs(ring))base.push(graphic({a,b,w:0.1/.254},'Edge.Cuts'))
+    }else if(q.eda?.outline?.length&&JSON.stringify(q.eda.box)===JSON.stringify(q.board)){
       for(const edge of q.eda.outline)base.push(graphic(edge,'Edge.Cuts'));
       for(const line of q.eda.silk)base.push(graphic(line,'F.SilkS'))
     }else{

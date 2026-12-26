@@ -10,6 +10,19 @@ const context = {window:{},atob,CORE_WASM,console:offline ? {warn(){}} : console
 runInNewContext(readFileSync(new URL('../web/engine.js',import.meta.url),'utf8'),context);
 const engine = context.window.Engine;
 assert.equal(engine.available,!offline);
+assert.equal(await engine.ready,!offline);
+if(!offline){
+ const mobile={window:{},atob,CORE_WASM,console,WebAssembly:{
+  Module:class{constructor(b){assert.ok(b.byteLength>4096);throw Error('mobile main-thread limit')}},
+  instantiate:WebAssembly.instantiate
+ }};
+ runInNewContext(readFileSync(new URL('../web/engine.js',import.meta.url),'utf8'),mobile);
+ const m=mobile.window.Engine;
+ assert.equal(m.available,false);
+ assert.equal(await m.ready,true);
+ assert.equal(m.available,true);
+ context.mobile=m;
+}
 
 const part = (id,type,value) => ({id,type,value,pins:['1','2']});
 const wire = (id,a,b,layer=0) => ({id,a,b,layer,pcb:[]});
@@ -20,6 +33,12 @@ const project = {
 };
 const a = engine.analyze(project);
 assert.equal(a.ok,!offline);
+if(!offline){
+ const actual=context.mobile.analyze(project)
+ assert.ok(actual.ok)
+ assert.equal(JSON.stringify(actual.readings),JSON.stringify(a.readings))
+ console.log('PASS async WebView Rust kernel, same DC readings')
+}
 assert.equal(a.nets.length,3);
 assert.equal(a.pinNet['V1:0'],a.pinNet['R1:0']);
 assert.notEqual(a.pinNet['V1:0'],a.pinNet['D1:0']);

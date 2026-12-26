@@ -282,3 +282,34 @@ fn scope_does_not_load_or_join_probes() {
     assert_ne!(a.nets[7], a.nets[8]);
     assert!((a.readings[2][0] - 4.).abs() < 1e-8);
 }
+
+#[test]
+fn profile_routes_around_a_narrow_slot_on_either_layer() {
+    for layer in [0., 1.] {
+        let mut v = vec![
+            0., 0., 120., 100., 2., 1., 20., 50., 100., 50., 0., 1., layer, 0., -36., 2., 4., 0.,
+            0., 120., 0., 120., 100., 0., 100., 4., 61., 30., 62., 30., 62., 70., 61., 70.,
+        ];
+        let result = router::route(&mut Input(v.iter())).unwrap();
+        assert_eq!(result[1], layer);
+        assert!(result[2] >= 2.);
+        assert!(result[3..].chunks(2).any(|p| p[1] < 25. || p[1] > 75.));
+        v[6] = 61.5;
+        assert_eq!(router::route(&mut Input(v.iter())).unwrap()[1], -1.);
+        v.pop();
+        assert!(router::route(&mut Input(v.iter())).is_none());
+    }
+}
+
+#[test]
+fn profile_cannot_route_outside_a_concave_board() {
+    let mut v = vec![
+        0., 0., 120., 100., 2., 1., 20., 80., 100., 80., 0., 1., 0., 0., -36., 1., 8., 0., 0.,
+        120., 0., 120., 100., 70., 100., 70., 40., 50., 40., 50., 100., 0., 100.,
+    ];
+    let result = router::route(&mut Input(v.iter())).unwrap();
+    assert!(result[2] >= 2.);
+    assert!(result[3..].chunks(2).any(|p| p[1] < 35.));
+    v[6] = 60.;
+    assert_eq!(router::route(&mut Input(v.iter())).unwrap()[1], -1.);
+}

@@ -92,6 +92,7 @@ const Fixture=(()=>{
   return issues
  }
  function drawing(b,kind='outline',settings=stock){
+  ok(!b.profile36||kind==='outline','异形板请使用轮廓 DXF，暂不支持矩形拼板或治具输出')
   const {w,h}=dims(b),drills=holes(b),{rim,play}=settings
   const out=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
   let handle=256
@@ -118,7 +119,13 @@ const Fixture=(()=>{
    box('PANEL',0,0,s.width,s.height)
    for(const a of s.boards)bores(a.x,a.y)
    for(const c of s.cuts)line('SEPARATION',...c)
-  }else{ok(kind==='outline','未知的制图类型。');box('EDGE.CUTS',0,0,w,h)}
+  }else{
+   ok(kind==='outline','未知的制图类型。')
+   if(b.profile36){
+    Profile36.validateBoard(b)
+    for(const r of b.profile36)for(const [[x,y],[X,Y]] of Profile36.pairs(r))line('EDGE.CUTS',x,h-y,X,h-Y)
+   }else box('EDGE.CUTS',0,0,w,h)
+  }
   return [...out,0,'ENDSEC',0,'EOF',''].join('\r\n')
  }
  function read(text){

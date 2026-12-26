@@ -2,12 +2,27 @@
 (() => {
   'use strict';
   let wasm;
-  try {
-    const bytes = Uint8Array.from(atob(CORE_WASM), c => c.charCodeAt(0));
-    wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
-  } catch (error) {
-    console.warn('TraceGarden 无法载入 Rust 计算核心', error);
-  }
+  // Older mobile WebViews limit synchronous compilation to 4 KiB.
+  // Keep the synchronous entry point for desktop, with the same binary
+  // and solver on the asynchronous path. Never synthesize fallback readings.
+  const ready = (async () => {
+    try {
+      const bytes = Uint8Array.from(atob(CORE_WASM), c => c.charCodeAt(0));
+      let instance;
+      try {
+        instance = new WebAssembly.Instance(new WebAssembly.Module(bytes), {});
+      } catch {
+        instance = (await WebAssembly.instantiate(bytes, {})).instance;
+      }
+      if (!['prepare','execute','result_ptr'].every(k=>typeof instance.exports[k]==='function') ||
+          !instance.exports.memory) throw Error('计算核心接口不兼容');
+      wasm = instance.exports;
+      return true;
+    } catch (error) {
+      console.warn('TraceGarden 无法载入 Rust 计算核心', error);
+      return false;
+    }
+  })();
   const kinds = new Map(['battery','resistor','led','diode','switch','capacitor','inductor','ground','npn','pnp','pot','voltmeter','ammeter','current','vcvs','ohmmeter','junction']
     .map((name,i) => [name,i+1]));
   const dict = () => Object.create(null);
@@ -183,6 +198,12 @@
         input.push(i,points.length);
         for(const point of points) input.push(point.x,point.y);
       }
+      if(board.profile36){
+        Profile36.validateBoard(board)
+        const loops=Profile36.world(board)
+        input.push(-36,loops.length)
+        for(const r of loops){input.push(r.length);for(const p of r)input.push(p.x,p.y)}
+      }
       const result = run(2,input);
       let cursor = 1;
       for (const w of wires) {
@@ -223,6 +244,7 @@
         ? pins.map(key=>analysis.pinNet[key]) : connectivity(project,model);
       if (!valid(board) || !Number.isFinite(board.w) || !Number.isFinite(board.h)
         || board.w<10 || board.h<10) throw Error('请检查板框尺寸。');
+      const profile=board.profile36?Profile36.test(board):null
       const outside = p => p.x<board.x+5 || p.y<board.y+5 || p.x>board.x+board.w-5 || p.y>board.y+board.h-5;
       const entries = [], seen = new Set();
       function flag(id,message) {
@@ -234,7 +256,8 @@
       }
       function insert(a,b,id,network,layer) {
         if (entries.length >= 60000) throw Error('最多支持 60000 个焊盘和线段。');
-        if (outside(a) || outside(b)) flag(id,layer<0?'焊盘超出板框或距板边不足。':'走线超出板框或距板边不足。');
+        if(profile&&!profile.segment(a,b))flag(id,layer<0?'焊盘与板边或内铣槽的间距不足。':'走线跨越板边、铣槽或净距不足。');
+        else if (outside(a) || outside(b)) flag(id,layer<0?'焊盘超出板框或距板边不足。':'走线超出板框或距板边不足。');
         entries.push({a,b,id,network,layer,left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),
           top:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y)});
       }
@@ -302,5 +325,5 @@
     }catch{return []}
     return pts
   }
-  window.Engine = Object.freeze({analyze,route,check,meander,intersects,distanceSquared,available:!!wasm});
+  window.Engine = Object.freeze({analyze,route,check,meander,intersects,distanceSquared,ready,get available(){return !!wasm}});
 })();

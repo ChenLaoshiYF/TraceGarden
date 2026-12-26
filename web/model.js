@@ -169,6 +169,7 @@ function validate(q){
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   Controllers.validatePart(p)
+  if(p.assembly36!==undefined)Module36.inspect(p)
   if(p.anchor14!==undefined&&(p.type!=='junction'||p.anchor14!==true))fail('插孔端点')
   if(p.via10!==undefined&&(p.type!=='junction'||p.via10!==true))fail('过孔类型')
   if(p.generator){if(p.type!=='battery'||p.pins.length!==2||p.pulse)fail('信号源引脚');checkGenerator(p.generator)}
@@ -202,6 +203,7 @@ function validate(q){
  if(q.wires.some(w=>w.pair10!==undefined))Copper.verifyPairs(q)
  if(q.busRoutes)for(const r of Object.values(q.busRoutes)){if(!Array.isArray(r.pcb)||r.pcb.length>2048)fail('孔组布线');r.pcb.forEach(point)}
  point(q.board);if(![q.board.w,q.board.h].every(n=>Number.isFinite(n)&&n>0&&n<=1e6))fail('板框');
+ if(q.board.profile36!==undefined)Profile36.validateBoard(q.board)
  if(q.board.split12!==undefined)Integrity.band(q.board,q.board.split12)
  if(q.board.loop12!==undefined){
   const ref=q.board.loop12

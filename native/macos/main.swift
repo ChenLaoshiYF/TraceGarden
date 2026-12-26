@@ -10,7 +10,7 @@ import Foundation
     private let entry = Bundle.main.url(forResource: "editor", withExtension: "html")!
     private let maxBytes = 16 * 1024 * 1024
     private let chunk = 48 * 1024
-    private let inputs = Set("tgarden dxf step stp zip gtp gbp json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc pdf png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
+    private let inputs = Set("tgarden dxf svg step stp zip gtp gbp json fz fzz fzp fzpz fzb fzbz ino ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch brd sch cir sp spice net asc pdf png jpg jpeg webp gbr gtl gbl gko gm1 gts gbs gto gbo drl".split(separator: " ").map(String.init))
     private let outputs = Set("tgarden dxf svg csv json zip fz fzz fzpz ino png cir ms10 ms11 ms12 ms13 ms14 ms15 ms16 ms17 ms18 ms19 kicad_pcb kicad_sch net brd sch sp spice asc".split(separator: " ").map(String.init))
     private var data = Data()
     private var cursor = 0

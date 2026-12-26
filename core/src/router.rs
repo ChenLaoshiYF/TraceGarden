@@ -94,7 +94,7 @@ impl Grid {
         net: usize,
         budget: &mut usize,
     ) -> Option<()> {
-        let radius = TRACE_TRACE + PITCH / 2.;
+        let radius = (if net == BLOCKED { EDGE } else { TRACE_TRACE }) + PITCH / 2.;
         let xs = self.x.partition_point(|&v| v < a.0.min(b.0) - radius);
         let xe = self.x.partition_point(|&v| v <= a.0.max(b.0) + radius);
         let ys = self.y.partition_point(|&v| v < a.1.min(b.1) - radius);
@@ -115,6 +115,68 @@ impl Grid {
                     } else {
                         BLOCKED
                     };
+                }
+            }
+        }
+        Some(())
+    }
+
+    // Scanline even/odd fill over *all* loops, then exclude a continuous band
+    // around each edge. Half a grid step of inflation protects spans crossing
+    // a very narrow notch between two otherwise legal vertices.
+    fn profile(
+        &self,
+        input: &mut Input,
+        layers: &mut [Vec<usize>; 2],
+        budget: &mut usize,
+    ) -> Option<()> {
+        if input.number()? != -36. {
+            return None;
+        }
+        let count = input.index(33)?;
+        if count == 0 {
+            return None;
+        }
+        let mut edges = Vec::new();
+        let mut mask = vec![EMPTY; self.x.len() * self.y.len()];
+        for _ in 0..count {
+            let n = input.index(2048)?;
+            if n < 3 || edges.len() + n > 2048 {
+                return None;
+            }
+            let mut points = Vec::with_capacity(n);
+            for _ in 0..n {
+                let pt = Point(input.number()?, input.number()?);
+                if ![pt.0, pt.1].iter().all(|v| v.abs() <= 2e6) {
+                    return None;
+                }
+                points.push(pt);
+            }
+            for i in 0..n {
+                let (a, b) = (points[i], points[(i + 1) % n]);
+                self.reserve(&mut mask, a, b, BLOCKED, budget)?;
+                edges.push((a, b));
+            }
+        }
+        *budget = budget.checked_sub(edges.len() * self.y.len() + mask.len())?;
+        let mut crossings = Vec::new();
+        for (row, &y) in self.y.iter().enumerate() {
+            crossings.clear();
+            for &(Point(x0, y0), Point(x1, y1)) in &edges {
+                if (y0 > y) != (y1 > y) {
+                    crossings.push(x0 + (y - y0) * (x1 - x0) / (y1 - y0));
+                }
+            }
+            crossings.sort_unstable_by(f64::total_cmp);
+            let mut k = 0;
+            for (col, &x) in self.x.iter().enumerate() {
+                while k < crossings.len() && crossings[k] <= x {
+                    k += 1;
+                }
+                let idx = row * self.x.len() + col;
+                if k % 2 == 0 || mask[idx] == BLOCKED {
+                    layers[0][idx] = BLOCKED;
+                    layers[1][idx] = BLOCKED;
                 }
             }
         }
@@ -363,7 +425,10 @@ pub(crate) fn route(input: &mut Input) -> Option<Vec<f64>> {
             answers[i] = answer;
         }
         if input.0.len() != 0 {
-            return None;
+            grid.profile(input, &mut used, &mut budget)?;
+            if input.0.len() != 0 {
+                return None;
+            }
         }
         requests.retain(|r| !held[r.0]);
     }

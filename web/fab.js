@@ -26,6 +26,8 @@
     ])
     const drillSize = tht ? '1.000' : '0.800'
     const { board: b, parts, wires } = project
+    const shape=b?.profile36?Profile36.test(b):null
+    if(shape)Profile36.validateBoard(b)
     if (!b || ![b.x, b.y, b.w, b.h].every(Number.isFinite) || b.w <= 0 || b.h <= 0 ||
         Math.max(b.w, b.h) * MM >= 10000 || Math.min(b.w, b.h) * MM < 0.001) {
       throw Error('请检查板框尺寸。')
@@ -82,6 +84,7 @@
         if (++elements > 60000) throw Error('焊盘和线段总数超出 60000。')
         const key = part.id + ':' + i
         const pad = point(positions[key])
+        if(shape&&!shape.segment(positions[key]))throw Error(key+' 焊盘与板边或铣槽冲突。')
         const code = xy(pad)
         if (holes.has(code)) throw Error('焊盘中心重合，请先调整元件布局。')
         const margin = Math.min(pad.x, pad.y, b.w * MM - pad.x, b.h * MM - pad.y)
@@ -108,6 +111,10 @@
       if (!Array.isArray(bends)) throw Error('导线折点格式无效。')
       elements += bends.length + 1
       if (elements > 60000) throw Error('焊盘和线段总数超出 60000。')
+      if(shape){
+        const path=[positions[wire.a],...bends,positions[wire.b]]
+        for(let i=1;i<path.length;i++)if(!shape.segment(path[i-1],path[i]))throw Error(wire.id+' 走线与板边或铣槽冲突。')
+      }
       let previous = start
       traces[layer].push(start + 'D02*')
       for (let i = 0; i <= bends.length; ++i) {
@@ -138,9 +145,10 @@
     const width = b.w * MM, height = b.h * MM
     const outline = lines([
       ...header('Profile,NP'), '%ADD10C,0.100000*%', 'G01*', 'D10*',
-      'X0Y0D02*', xy({ x: width, y: 0 }) + 'D01*',
-      xy({ x: width, y: height }) + 'D01*', xy({ x: 0, y: height }) + 'D01*',
-      'X0Y0D01*', 'M02*'
+      ...(shape?b.profile36.flatMap(loop=>[...loop,loop[0]].map(([x,y],i)=>xy({x,y:height-y})+(i?'D01*':'D02*'))):[
+        'X0Y0D02*', xy({ x: width, y: 0 }) + 'D01*',
+        xy({ x: width, y: height }) + 'D01*', xy({ x: 0, y: height }) + 'D01*',
+        'X0Y0D01*']), 'M02*'
     ])
     for (const pad of holes.values()) rows.push('X' + fixed(pad.x) + 'Y' + fixed(pad.y))
     const drill = lines([

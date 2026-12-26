@@ -17,7 +17,14 @@ async function importFile(file){
  if(file.size>16*1024*1024)throw Error('文件超过 16 MiB。');
  if(/\.(zip|gtp|gbp)$/i.test(file.name))return filmEditor(file)
  if(/\.(step|stp)$/i.test(file.name))return Step.open(Step.parse(await file.text()))
- if(/\.dxf$/i.test(file.name))return Tooling.open('board',Fixture.read(await file.text()))
+ if(/\.dxf$/i.test(file.name)){
+  const text=await file.text()
+  let rect
+  if(/(?:^|[\r\n])\s*(?:BOARD_)?CUTOUT[ \t]*(?:$|[\r\n])/i.test(text))return Shape36.open(Contours36.dxf(text))
+  try{rect=Fixture.read(text)}catch{return Shape36.open(Contours36.dxf(text))}
+  return Tooling.open('board',rect)
+ }
+ if(/\.svg$/i.test(file.name))return Shape36.open(Contours36.svg(await file.text()))
  if(/\.fzbz?$/i.test(file.name)){
   const bin=await Fritzing.bin(file);
   if(!bin.parts.length)throw Error('此分组中没有可解析的带引脚元件。');
@@ -111,6 +118,7 @@ async function pngBlob(){
 }
 async function exportFile(kind,returnBlob=false){
  let name=project.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,72),blob;
+ if(project.eda&&['outline_dxf','outline_svg'].includes(kind)&&!project.board.profile36)throw Error('没有已核对的闭合板框')
  switch(kind){
   case 'cleanCopy':{
    const {original, ...clean}=project
@@ -119,11 +127,15 @@ async function exportFile(kind,returnBlob=false){
   case 'save':name+='.tgarden';blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});break;
   case 'csv':name+='-BOM.csv';blob=new Blob([csvText(bomRows())],{type:'text/csv'});break;
   case 'net':name+='-nets.json';blob=new Blob([JSON.stringify(analysis,null,2)],{type:'application/json'});break;
+  case 'outline_svg':name+='-outline.svg';blob=new Blob([Profile36.svg(project.board)],{type:'image/svg+xml'});break
+  case 'outline_dxf':name+='-outline.dxf';blob=new Blob([Fixture.drawing(project.board)],{type:'application/dxf'});break
   case 'svg':name+='-'+activeView()+'.svg';blob=new Blob([exportArt()],{type:'image/svg+xml'});break;
   case 'png':name+='-'+activeView()+'.png';blob=await pngBlob();break;
   case 'ino':name+='.ino';blob=new Blob([project.code],{type:'text/plain'});break;
   case 'cir':name+='.cir';blob=new Blob([spice()],{type:'text/plain'});break;
-  case 'fzz':name+='.fzz';blob=await Fritzing.write(project);break;
+  case 'fzz':
+   if(project.board.profile36&&(project.board.profile36.length>1||Math.abs(Profile36.metrics(project.board.profile36).area-project.board.w*project.board.h*.254*.254)>1e-5))throw Error('FZZ 输出不支持异形板框，建议使用原生工程或 KiCad PCB')
+   name+='.fzz';blob=await Fritzing.write(project);break;
   case 'original':name+='-original.'+project.original.ext;blob=new Blob([Uint8Array.from(atob(project.original.data),c=>c.charCodeAt(0))]);break;
   case 'fzpz':name+='-'+component().id+'.fzpz';blob=await Fritzing.writePart(component());break;
   case 'kicad_pcb':case 'kicad_sch':case 'netlist':{

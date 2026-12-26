@@ -19,8 +19,8 @@ async function call(name,args={},err=false){
 }
 ;(async()=>{
  const info=await send('initialize',{protocolVersion:'2025-06-18'})
- assert.equal(info.serverInfo.version,'0.34.2')
- assert.equal((await send('tools/list')).tools.length,19)
+ assert.equal(info.serverInfo.version,'0.36.1')
+ assert.equal((await send('tools/list')).tools.length,24)
  assert.ok((await call('windows')).windows.includes(pid))
  const original=await call('project')
  const fresh=await call('open',{rev:original.rev,file:path.resolve(__dirname,'../examples/duplex32.tgarden')})

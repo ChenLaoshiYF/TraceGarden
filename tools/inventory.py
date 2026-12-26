@@ -29,6 +29,7 @@ def manifest(root):
                      not {'__pycache__', '.hvigor', 'oh_modules', 'node_modules', '.idea'}.intersection(p.parts) and
                      not (folder == 'harmony' and ('build' in p.parts or p.name == 'local.properties')) and
                      p.suffix not in ('.pyc','.keystore','.jks','.p12','.pem','.pfx'))
+    files.extend((root/'examples/tutorial36').glob('*.tgarden'))
     return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
 
 if __name__ == '__main__':

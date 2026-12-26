@@ -80,11 +80,13 @@ const Engineering=(()=>{
  function board(q,width=q.board.w*mm,height=q.board.h*mm){
   if(q.eda)throw Error('外部封装需要在源软件复核几何信息')
   if(![width,height].every(v=>Number.isFinite(v)&&v>=5&&v<=2000))throw Error('板框范围 5 到 2000 mm')
-  const b={...q.board,w:width/mm,h:height/mm},positions=pinPositions(q,'pcb')
+  const b=q.board.profile36?Profile36.scale(q.board,width,height):{...q.board,w:width/mm,h:height/mm},positions=pinPositions(q,'pcb')
+  const profile=b.profile36?Profile36.test(b):null
+  const local=p=>[(p.x-b.x)*mm,(p.y-b.y)*mm]
   const zones=Array(16).fill(0),traffic=zones.slice(),outside=[]
   const zone=p=>Math.min(3,Math.max(0,Math.floor((p.x-b.x)*4/b.w)))+4*Math.min(3,Math.max(0,Math.floor((p.y-b.y)*4/b.h)))
   const check=(p,r,id)=>{
-   const edge=mm*Math.min(p.x-b.x,p.y-b.y,b.w-p.x+b.x,b.h-p.y+b.y)-r
+   const edge=profile?profile.margin(local(p))-r:mm*Math.min(p.x-b.x,p.y-b.y,b.w-p.x+b.x,b.h-p.y+b.y)-r
    if(edge<.25)outside.push([id,edge])
    return edge
   }
@@ -99,6 +101,10 @@ const Engineering=(()=>{
    w.pcb.forEach(p=>check(p,.7*mm,w.id))
    for(let i=1;i<points.length;i++){
     const a=points[i-1],p=points[i],d=dist(a,p)*mm
+    if(profile){
+     const edge=profile.margin(local(a),local(p))-.7*mm
+     if(edge<.25)outside.push([w.id,edge])
+    }
     const n=Math.max(1,Math.ceil(d*20/Math.min(width,height)))
     samples+=n
     if(samples>300000)throw Error('板图超出采样规模')

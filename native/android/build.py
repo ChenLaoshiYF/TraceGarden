@@ -30,7 +30,7 @@ def main():
     p.add_argument("--r8",type=Path,help="Optional standalone R8 jar for newer JDKs")
     p.add_argument("--editor",type=Path,default=HERE.parents[2]/"TraceGarden.html")
     p.add_argument("--wasm",type=Path,help="Optional Wasm with compact relocation encodings for old WebViews")
-    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.35.1-Android.apk")
+    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.36.1-Android.apk")
     p.add_argument("--work",type=Path,required=True,help="Private build directory, outside the source tree.")
     args = p.parse_args()
     if not args.sdk or not args.jdk:
@@ -86,6 +86,22 @@ def main():
   #modal:not(.cad11) input:not([type=range]),#modal:not(.cad11) select,#modal:not(.cad11) textarea {
     background:#fff;color:var(--ink);border-color:#b7c6d2 }
   #modal.pick15 #content>#searchTask15{background:var(--field);color:var(--text)}
+  /* Avoid :is, :has, flex gaps and dynamic viewport units on older Android. */
+  #modal.cad11 .work36 input:not([type=range]),#modal.cad11 .work36 select,
+  #modal.cad11 .work36 textarea,#modal.cad11 #trace36 input {
+    background:var(--field);color:var(--text);border:1px solid var(--line);
+    border-radius:3px;padding:6px 9px;min-height:44px }
+  #modal.cad11 .work36 button:not(.primary) {
+    color:var(--text);border:1px solid var(--line);background:var(--field) }
+  #modal.cad11 .work36 button { min-height:44px }
+  #modal.cad11 .work36 .actions36 button + button { margin-left:5px }
+  #modal.cad11 .work36 .pair36 { display:grid;grid-template-columns:1fr 1fr;grid-gap:5px }
+  #modal.cad11 .work36 select { -webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--minor) 50%),linear-gradient(135deg,var(--minor) 50%,transparent 50%);
+    background-position:calc(100% - 16px) center,calc(100% - 11px) center;
+    background-repeat:no-repeat;background-size:5px 5px;padding-right:23px }
+  #modal.cad11 #plot36 { height:24vh }
+  #modal.cad11 #draw36 svg { max-height:29vh }
 }
 </style>""",1)
     # Chromium before 95 refuses synchronous Wasm compilation over 4 KiB

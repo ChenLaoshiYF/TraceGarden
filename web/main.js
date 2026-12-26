@@ -46,9 +46,18 @@ async function act(k){
   },
   seat35:Seat35.dialog,
   seatsCSV:()=>saveFile('TraceGarden-孔位表.csv',new Blob([csvText(Seat35.summary(project))],{type:'text/csv'})),
+  shape36:()=>Shape36.open(),lesson36:()=>Lesson36.open(),
+  trace36:()=>Module36.open(p),
+  pins36:()=>saveFile(p.id+'-模块接点.csv',new Blob([csvText(Module36.rows(Module36.report(project,p)))],{type:'text/csv'})),
+  sheet36:()=>{
+   Module36.inspect(p)
+   const q=structuredClone(p.assembly36)
+   replace(q);changeView('sch')
+   show('已展开独立副本 · 撤销可返回模块工程，外部连线保持原样')
+  },
   nanoCarrier:()=>{
    replace(Eagle34.carrier(project),'U1')
-   show('USB 朝左 · 双排 30 孔 · 仅接出模块端口。撤销可返回原图。')
+   show('USB 朝左 · 双排 30 孔 · 选中模块可查内部网络与各针空孔。')
   },
   arrange:()=>{
    let result;
@@ -431,3 +440,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});
 window.onblur=()=>spaceDown=false;
 setup();
+if(!Engine.available)Engine.ready.then(ok=>{
+ if(!ok){show('当前系统无法加载计算核心，电路可编辑，仿真与自动布线不可用');return}
+ analyze();refresh()
+});

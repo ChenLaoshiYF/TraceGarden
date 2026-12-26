@@ -368,3 +368,74 @@ body :is(header,#ribbon,#stage,#rail10,aside,#modal,#fly10) button:enabled:activ
  #modal #faces button{padding:0 9px}
  #modal #rack :is(#channels,#drivers)>div{border-bottom:1px solid #bdcbd9;padding:5px 0}
 }
+#trace36 .trace36tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#trace36 .trace36tools input{flex:1 1 200px;min-height:36px}
+#trace36 .trace36tools button{min-height:36px}
+#trace36 #matches36{font-size:12px;margin:5px 0 8px;font-variant-numeric:tabular-nums}
+#trace36 .scroll36{max-height:48vh;overflow:auto;overscroll-behavior:contain;user-select:text}
+#trace36 table{width:100%;min-width:535px;table-layout:fixed;border-collapse:separate;border-spacing:0;font:13px/1.55 var(--mono15,monospace)}
+#trace36 th{position:sticky;top:0;background:#25323f;color:#f5fafb;z-index:1}
+#trace36 :is(td,th){text-align:left;padding:7px 8px;vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+#trace36 :is(td,th):nth-child(-n+4){width:14.5%}
+#trace36 tbody tr:hover{background:rgba(29,171,156,.13)}
+#trace36 :focus-visible{outline:2px solid #218fbb;outline-offset:-2px}
+@media(pointer:coarse){#trace36 .trace36tools :is(button,input){min-height:44px}}
+/* Shared millimetre editor and virtual bench */
+.work36{display:grid;grid-template-columns:minmax(232px,28%) minmax(0,1fr);gap:18px;align-items:start;font-size:14px}
+.work36 .controls36,.work36 .view36{display:grid;gap:11px;min-width:0}
+.work36 label{display:grid;gap:5px;font-size:13px;min-width:0}
+.work36 input,.work36 select,.work36 textarea{font-size:14px;max-width:100%;width:100%;min-width:0}
+.work36 .fields36,.work36 .pair36{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.work36 .actions36{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.work36 :is(button,input,select){min-height:36px}
+.work36 :is(button,textarea,input,select):focus-visible{outline:2px solid #218ead;outline-offset:2px}
+.work36 #pts36{font:14px/1.45 var(--mono15,monospace);resize:vertical;min-height:84px;white-space:pre}
+.work36 #stats36,.work36 #reading36{font-size:15px;font-variant-numeric:tabular-nums;font-weight:600}
+.work36 #check36,.work36 #goal36{border-left:3px solid #21a091;padding:7px 10px;background:#159d8616}
+.work36 #check36[data-error="1"]{border-color:#e48b36;background:#eea52b1a}
+.work36 p{margin:0;line-height:1.6}
+#plot36,#draw36{background-color:#13222f;border:1px solid #405263;border-radius:3px;width:100%;overflow:hidden}
+#plot36{touch-action:none;max-height:46vh;min-height:210px;height:385px;background-image:radial-gradient(#415567 .65px,transparent .7px);background-size:13px 13px}
+#plot36 [data-pt]{cursor:grab}
+#plot36 [data-add]{cursor:copy}
+#plot36 [data-pt]:hover,#plot36 [data-add]:hover{fill:#ffd275}
+#draw36 svg{width:100%;display:block;max-height:42vh;font-family:var(--mono15,monospace)}
+#range36{accent-color:#139d92;padding:0}
+@media(max-width:760px){
+ .work36{grid-template-columns:minmax(0,1fr);gap:10px}
+ .work36 .controls36{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .work36 .controls36>*{grid-column:1/-1}
+ #lesson36 .controls36 label{grid-column:auto}
+ .work36 .view36{gap:9px}
+ #plot36{height:29vh;min-height:174px}
+ .work36 #pts36{height:92px}
+ .work36 .actions36{justify-content:stretch}
+ .work36 .actions36 button{flex:1 1 auto}
+ .work36 :is(input,button,select){min-height:48px}
+}
+@media(pointer:coarse){.work36 :is(input,button,select){min-height:48px}}
+
+#modal.cad11 :is(.work36,#trace36) :is(input:not([type=range]),select,textarea){
+ background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:7px 9px;color-scheme:dark
+}
+body.light10 #modal.cad11 :is(.work36,#trace36) :is(input,select,textarea){color-scheme:light}
+#modal.cad11 :is(.work36,#trace36) button:not(.primary){border:1px solid var(--line);color:var(--text);background:var(--field)}
+#modal.cad11 :is(.work36,#trace36) button:not(.primary):hover{background:var(--hover)}
+#detail36 summary{min-height:32px;cursor:pointer;line-height:32px;color:var(--accent)}
+#trace36 td{color:var(--text)}
+@media(max-width:760px){
+ #shape36 .controls36{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #shape36 .controls36>:first-child{grid-column:1/-1}
+ #shape36 .controls36 .help36{display:none}
+ #shape36 .controls36 .pair36{grid-column:auto;display:flex;flex-wrap:wrap;gap:4px}
+ #shape36 .controls36 .pair36 button{flex:1;padding:2px;font-size:13px}
+ #shape36 #detail36{grid-row:5;grid-column:1/-1}
+ #shape36 #plot36{min-height:154px;height:24dvh}
+ #shape36 .view36 p{font-size:12px}
+ #lesson36 .controls36{gap:7px}
+ #lesson36 .controls36 .pair36{grid-column:auto;grid-template-columns:1fr 1fr;gap:4px;align-self:end}
+ #lesson36 .controls36 .pair36 button{padding:2px;font-size:13px}
+ #lesson36 #range36{grid-row:2}
+ #lesson36 #draw36 svg{max-height:29dvh}
+ #modal.cad11:has(.work36){max-height:96dvh}
+}

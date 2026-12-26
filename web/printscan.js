@@ -34,7 +34,7 @@ const PrintScan=(()=>{
     images.push(a)
     if(images.length===4)break
    }
-   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,full:c,vector:Eagle34.capture(Vector18.capture(page,content,ops,pdf.OPS))}
+   return {c:images.sort((a,b)=>b.width*b.height-a.width*a.height)[0]||c,text,pages:doc.numPages,hasBitmap:ops.fnArray.some(k=>[pdf.OPS.paintImageXObject,pdf.OPS.paintInlineImageXObject,pdf.OPS.paintImageMaskXObject,pdf.OPS.paintImageXObjectRepeat].includes(k)),full:c,vector:Eagle34.capture(Vector18.capture(page,content,ops,pdf.OPS))}
   }finally{await task.destroy()}
  }
  function assignments(text){
