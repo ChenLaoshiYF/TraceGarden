@@ -202,6 +202,7 @@ const PrintScan=(()=>{
   for(const k of scan){
    try{
     const page=await extract(file,k),a=Vector18.analyze(page.vector)
+    if(Eagle34.detail(page.vector,k))return {...page,a,selected:k,figures:[]}
     if(hints.includes(k)&&page.vector.paths.length>Math.max(strokes,80)){
      dense=k;strokes=page.vector.paths.length
     }
@@ -226,7 +227,7 @@ const PrintScan=(()=>{
  // Only promote a selected panel to a draft. Cross-check visible chips
  // independently of the single-page detector before offering auto-placement.
  async function coverage(file,a){
-  if(!a.parts.length||a.parts.some(p=>p.unverified23)||a.missing33)return []
+  if(!a.parts.length||(!a.frame34&&a.parts.some(p=>p.unverified23))||a.missing33)return []
   let report
   try{report=await Sheets32.read(file)}
   catch{a.warnings.unshift('跨页检查未成功，需逐项核对。');for(const r of a.parts)r.unverified23=true;return []}

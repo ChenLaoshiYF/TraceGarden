@@ -8185,6 +8185,7 @@ function details(){
   html+='<div class="block"><h3>网络</h3><div class="pinlist">'+analysis.nets.slice(0,160).map(n=>`<button data-focus="${n.pins[0]}"><span>${n.id} · ${n.pins.length} 脚</span><small>${running?unit(n.voltage,'V'):'查看'}</small></button>`).join('')+'</div></div><button class="wide" data-do="bom">查看物料清单</button>'
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
+ if(project.pdf34?.detail)html='<p class="muted">电荷泵局部图 · 两种轨名表示不同用法。未提取外围系统，不能直接装配。</p>'+html
  if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano 模块。保留原文件，可撤销。</p>'+html
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
  if(!project.eda&&!p&&!w&&['sch','pcb'].includes(view))html+='<button data-do="partition" class="wide">'+(view==='sch'?'按信号流分列':'按电气分区重排并拆线')+'</button>'
@@ -10445,8 +10446,17 @@ const Vector18=(()=>{
  function analyze(v){
   const words=v.words,notes=words.find(w=>/Design Notes|^Notes$/i.test(w.s)&&w.y>315)
   const desc=words.find(w=>/Design Description|^Description$/i.test(w.s)&&w.y>140)
-  const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
-  const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
+  // Landscape CAD sheets often carry matching numbered grid ticks along
+  // both long edges. Their drawing area moves with the printed border.
+  const ticks=words.slice(0,12).filter(t=>/^\d{1,2}$/.test(t.s))
+  const frame=!v.region19&&!v.panel31&&v.width>v.height&&ticks.length>=6&&[0,2,4].every(i=>{
+   const a=ticks[i],b=ticks[i+1]
+   return a.s===b.s&&Math.abs(a.x-b.x)<2&&Math.abs(a.y-b.y)>v.height*.8
+  })&&new Set(ticks.slice(0,6).map(t=>t.s)).size===3
+  const top=frame?Math.min(ticks[0].y,ticks[1].y):0
+  const low=frame?top:desc?desc.y:Math.min(215,v.height*.28)
+  const high=frame?Math.max(ticks[0].y,ticks[1].y):notes?.y||v.height-45
+  const inside=o=>v.region19||o.y>low&&o.y<high&&(frame||o.x>15&&o.x<v.width-15)
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
   // A PDF can store a designator, its subscript and value as three runs.
   // Join a horizontal value and a smaller, lowered functional subscript.
@@ -10620,7 +10630,7 @@ const Vector18=(()=>{
     else if(length(l)<18)diags.push(l)
    }
   }
-  if(lines.length>1700||diags.length>1300||labels.length>120)return {parts,warnings:['图形数量超出单图限制'],labels}
+  if(lines.length>(frame?3200:1700)||diags.length>1300||labels.length>(frame?220:120))return {parts,warnings:['图形数量超出单图限制'],labels}
   const bind=(family,o,range,offset=0)=>{
    const cost=t=>Math.hypot(Math.max(0,Math.abs(t.x-o.x)-t.w*.38),t.y-o.y-offset)
    const t=closest(labels.filter(t=>t.family===family&&!used.has(t)),cost)
@@ -11452,7 +11462,11 @@ const Vector18=(()=>{
     }
    }
   }
-  return {parts,warnings,labels,grounds}
+  if(frame&&parts.length){
+   for(const p of parts)p.unverified23=true
+   warnings.push('按制图边框扩展扫描，密集图纸仍需逐项核对，已禁止直接装配。')
+  }
+  return {parts,warnings,labels,grounds,frame34:!!frame}
  }
  return {capture,analyze}
 })()
@@ -11684,6 +11698,104 @@ const Sheets32=(()=>{
  }
  return {scan,packagePins,links,read,open,projectFrom,units33}
 })()
+
+</script>
+<script>
+// Scan a cropped vector charge pump. This draft retains alternative rail
+// labels as annotations; never short the two mutually exclusive variants.
+function pump(v,page){
+ const w=v.words,fail=s=>{throw Error(s)},one=(a,s)=>a.length===1?a[0]:fail(s+' '+a.length)
+ const model=one(w.filter(t=>/^CSD\d+[A-Z]\w+$/i.test(t.s)),'FET')
+ const h=model.h,near=(p,x,y)=>Math.hypot(p.x-x,p.y-y)
+ const m=w.filter(t=>Math.abs(t.x-model.x)<32*h&&Math.abs(t.y-model.y)<15*h&&t.h<h*1.5)
+ const get=re=>one(m.filter(t=>re.test(t.s)),re)
+ const fet=get(/^Q\d+$/),dual=get(/^BAS\d+-04\b/),res=get(/^R\d+$/)
+ const dia=m.filter(t=>/^D\d+$/.test(t.s)).sort((a,b)=>a.x-b.x)
+ if(dia.length!==2)fail('diode units')
+ const pitch=(dia[1].x-dia[0].x)/2,tol=pitch*.09
+ if(!(pitch>0&&pitch<4*h))fail('pitch')
+ const caps=m.filter(t=>/^C\d+$/.test(t.s))
+ if(caps.length!==2)fail('capacitors')
+ const lines=v.paths.filter(g=>!g.fill).flatMap(g=>g.lines).map(([[x,y],[u,v]])=>({x,y,u,v,cx:(x+u)/2,cy:(y+v)/2,len:Math.hypot(u-x,v-y)}))
+ .filter(l=>Math.abs(l.cx-model.x)<32*h&&Math.abs(l.cy-model.y)<15*h)
+ if(lines.length>1800||m.length>800)fail('figure too complex')
+ const H=l=>Math.abs(l.v-l.y)<tol*.3,V=l=>Math.abs(l.x-l.u)<tol*.3
+ const wires=lines.filter(l=>H(l)||V(l))
+ const labels=[],parts=[]
+ const pin=(pad,x,y,label='')=>({pad:String(pad),x,y,label})
+ const add=(t,model,pins,type,value)=>parts.push({ref:t.s,x:t.x,y:t.y,model,pins,type,value})
+ const hits=(re,t)=>m.filter(z=>re.test(z.s)&&near(z,t.x,t.y)<pitch*1.65)
+ const read=(t,re)=>one(hits(re,t),t.s+' value').s
+ const val=s=>Number.parseFloat(s)*({p:1e-12,n:1e-9,u:1e-6,k:1e3,M:1e6}[s.replace(/[\d.]/g,'')[0]]||1)
+ const plates=wires.filter(l=>Math.abs(l.len/pitch-.8)<.05)
+ for(const t of caps){
+  const pair=one(plates.flatMap(a=>plates.filter(b=>a!==b&&H(a)===H(b)&&a.cx+a.cy<b.cx+b.cy&&
+   Math.hypot(a.cx-b.cx,a.cy-b.cy)<pitch*.25&&Math.hypot(a.cx-b.cx,a.cy-b.cy)>pitch*.16&&
+   near(t,a.cx,a.cy)<pitch*1.15&&near(t,b.cx,b.cy)<pitch*1.15).map(b=>[a,b])),'plates')
+  const s=read(t,/^[\d.]+[pnu]F$/)
+  add(t,s,pair.map((a,i)=>pin(i+1,a.cx,a.cy)),'capacitor',val(s))
+ }
+ const zz=lines.filter(l=>!H(l)&&!V(l)&&l.len<pitch*.26&&near(res,l.cx,l.cy)<pitch*1.5)
+ if(zz.length!==7||zz.slice(1).some((l,i)=>near(l,zz[i].u,zz[i].v)>tol))fail('zigzag')
+ const r=read(res,/^[\d.]+[kM]?$/)
+ add(res,r,[pin(1,zz[0].x,zz[0].y),pin(2,zz.at(-1).u,zz.at(-1).v)],'resistor',val(r))
+ const triangles=dia.map(t=>{
+  const a=lines.filter(l=>!V(l)&&!H(l)&&Math.abs(l.len/pitch-1.12)<.06&&near(t,l.cx,l.cy)<pitch*1.3)
+  if(a.length!==2)fail('dual symbol')
+  const pts=a.flatMap(l=>[[l.x,l.y],[l.u,l.v]]).sort((a,b)=>a[0]-b[0])
+  if(Math.hypot(pts[2][0]-pts[3][0],pts[2][1]-pts[3][1])>tol)fail('diode direction')
+  return {x:pts[0][0],u:pts[3][0],y:pts[3][1]}
+ })
+ const [a,b]=triangles
+ const dp=[pin(1,a.x,a.y,'A1'),pin(2,b.u,b.y,'K2'),pin(3,(a.u+b.x)/2,a.y,'K1/A2')]
+ for(const p of dp)if(!hits(new RegExp('^'+p.pad+'$'),p).length)fail('dual pad')
+ add(dia[0],dual.s,dp)
+ const gate=one(wires.filter(l=>H(l)&&Math.abs(l.len/pitch-.9)<.025&&near(model,l.cx,l.cy)<pitch*2),'gate')
+ const bus=one(wires.filter(l=>V(l)&&Math.abs(l.cx-gate.cx)<tol&&Math.min(l.y,l.v)>gate.cy&&l.len>pitch*2),'gate bus')
+ const left=one(wires.filter(l=>H(l)&&l.len>pitch*4&&Math.max(l.x,l.u)<bus.x&&Math.abs(l.y-gate.cy)<pitch),'left')
+ const right=one(wires.filter(l=>H(l)&&l.len>pitch*4&&Math.min(l.x,l.u)>bus.x&&Math.abs(l.y-left.y)<tol),'right')
+ const pads=m.filter(t=>/^[1-8]$/.test(t.s)&&near(t,bus.x,gate.cy)<pitch*2)
+ if(pads.map(t=>t.s).sort().join('')!=='12345678')fail('FET pads')
+ const fp=pads.sort((a,b)=>a.s-b.s).map(t=>t.s==='4'?pin(4,gate.cx,gate.cy,'G'):
+  t.x<bus.x?pin(t.s,Math.max(left.x,left.u),left.y,'D'):pin(t.s,Math.min(right.x,right.u),right.y,'S'))
+ if(fp.map(p=>p.label).join('')!=='SSSGDDDD')fail('FET orientation')
+ add(fet,model.s,fp)
+ for(const l of [left,right]){
+  const x=l===left?Math.min(l.x,l.u):Math.max(l.x,l.u)
+  const names=m.filter(t=>/^V[A-Z_]+$/.test(t.s)&&near(t,x,l.y)<pitch*2).sort((a,b)=>a.y-b.y)
+  if(!names.length)fail('rail')
+  labels.push([names.map(t=>t.s).join(' / '),x,l.y])
+ }
+ const driver=get(/^DRV\d+$/),inlet=one(wires.filter(l=>H(l)&&near(driver,l.cx,l.cy)<pitch&&l.len>pitch),'driver')
+ labels.push([driver.s,Math.min(inlet.x,inlet.u),inlet.y])
+ for(const [i,[name,x,y]] of labels.entries())add({s:'PORT'+(i+1),x,y},name,[pin(1,x,y)])
+ // Only endpoints (including T junctions) may attach to a segment.
+ const distance=(x,y,l)=>Math.hypot(x-Math.min(Math.max(x,Math.min(l.x,l.u)),Math.max(l.x,l.u)),y-Math.min(Math.max(y,Math.min(l.y,l.v)),Math.max(l.y,l.v)))
+ const link=(l,k)=>Math.min(distance(l.x,l.y,k),distance(l.u,l.v,k))<tol
+ // The FET body diode and channel are part of its symbol, not copper.
+ const pool=new Set(wires.filter(l=>!(l.cx>Math.max(left.x,left.u)&&l.cx<Math.min(right.x,right.u)&&l.cy<gate.cy-tol*.5&&l.cy>left.y-pitch)))
+ let n=0
+ while(pool.size){
+  const group=new Set([pool.values().next().value])
+  for(const a of group){
+   pool.delete(a)
+   for(const b of pool)if(link(a,b)||link(b,a))group.add(b)
+  }
+  const terminals=parts.flatMap(t=>t.pins).filter(t=>[...group].some(l=>distance(t.x,t.y,l)<tol))
+  if(!terminals.length)continue
+  const id='N'+(++n)
+  for(const t of terminals){
+   if(t.net)fail('ambiguous terminal')
+   t.net=id
+  }
+ }
+ const all=parts.flatMap(t=>t.pins)
+ if(n!==5||all.some(t=>!t.net||all.filter(p=>p.net===t.net).length<2)||parts.some(t=>t.type&&t.pins[0].net===t.pins[1].net))fail('incomplete or shorted')
+ if(new Set(fp.map(t=>t.net)).size!==3||new Set(dp.map(t=>t.net)).size!==3)fail('shorted semiconductor')
+ return {parts,page,warnings:['电荷泵局部图，输入、输出两种放置方式请择一。双二极管合并封装。未展开 MOS 和二极管模型。']}
+}
+
+if(typeof module!=='undefined'&&module.exports)module.exports=pump
 
 </script>
 <script>
@@ -12050,7 +12162,18 @@ const Eagle34=(()=>{
   }
   return svg.join('')
  }
+ function detail(v,n){
+  if(!v.words.some(w=>/^CSD\d+[A-Z]\w+$/i.test(w.s)))return null
+  try{
+   const q=projectFrom(pump(v,n))
+   q.name='PDF · 第 '+n+' 页 · 电荷泵局部图'
+   q.pdf34.detail=true
+   return q
+  }catch{return null}
+ }
  function fromPage(v,n){
+  const local=detail(v,n)
+  if(local)return local
   const r=decode(v,n)
   if(!r)return null
   return projectFrom(r)
@@ -12058,6 +12181,7 @@ const Eagle34=(()=>{
  function load(q){
   replace(q)
   changeView('sch')
+  if(q.pdf34.detail)return show('电荷泵局部草稿 · 双二极管合并封装，输入与输出标注请择一。未包含外围系统。')
   show('第 '+q.pdf34.page+' 页 · '+(q.parts.length-q.pdf34.markers)+' 个器件 · '+q.pdf34.markers+' 个测试点 · '+q.pdf34.netCount+' 组网络。仅逻辑连接，核对封装后再装配。')
  }
  // Fold a matching header interface onto a preassembled carrier, keeping the
@@ -12099,7 +12223,7 @@ const Eagle34=(()=>{
   if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
   return t
  }
- return {carrier,capture,decode,projectFrom,fromPage,load,tags}
+ return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags}
 })()
 
 </script>
@@ -13156,6 +13280,7 @@ const PrintScan=(()=>{
   for(const k of scan){
    try{
     const page=await extract(file,k),a=Vector18.analyze(page.vector)
+    if(Eagle34.detail(page.vector,k))return {...page,a,selected:k,figures:[]}
     if(hints.includes(k)&&page.vector.paths.length>Math.max(strokes,80)){
      dense=k;strokes=page.vector.paths.length
     }
@@ -13180,7 +13305,7 @@ const PrintScan=(()=>{
  // Only promote a selected panel to a draft. Cross-check visible chips
  // independently of the single-page detector before offering auto-placement.
  async function coverage(file,a){
-  if(!a.parts.length||a.parts.some(p=>p.unverified23)||a.missing33)return []
+  if(!a.parts.length||(!a.frame34&&a.parts.some(p=>p.unverified23))||a.missing33)return []
   let report
   try{report=await Sheets32.read(file)}
   catch{a.warnings.unshift('跨页检查未成功，需逐项核对。');for(const r of a.parts)r.unverified23=true;return []}

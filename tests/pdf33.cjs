@@ -13,9 +13,9 @@ const inspect=async({data,full})=>{
   result.vectorProject=structuredClone(project)
  }
  try{const {q}=Assembly18.build(structuredClone(a.parts));result.candidate=q.parts.length}catch(e){result.block=e.message}
- if(result.candidate){
+ if(result.candidate||a.frame34){
   result.detectedMissing=await PrintScan.coverage(file,a)
-  result.guarded=a.parts.every(p=>p.unverified23)
+  result.guarded=result.detectedMissing.length>0&&a.parts.every(p=>p.unverified23)
  }
  if(!full)return result
  const by=Object.fromEntries(a.parts.map(r=>[r.ref,r]))

@@ -66,8 +66,17 @@ const Vector18=(()=>{
  function analyze(v){
   const words=v.words,notes=words.find(w=>/Design Notes|^Notes$/i.test(w.s)&&w.y>315)
   const desc=words.find(w=>/Design Description|^Description$/i.test(w.s)&&w.y>140)
-  const low=desc?desc.y:Math.min(215,v.height*.28),high=notes?.y||v.height-45
-  const inside=o=>v.region19||o.y>low&&o.y<high&&o.x>15&&o.x<v.width-15
+  // Landscape CAD sheets often carry matching numbered grid ticks along
+  // both long edges. Their drawing area moves with the printed border.
+  const ticks=words.slice(0,12).filter(t=>/^\d{1,2}$/.test(t.s))
+  const frame=!v.region19&&!v.panel31&&v.width>v.height&&ticks.length>=6&&[0,2,4].every(i=>{
+   const a=ticks[i],b=ticks[i+1]
+   return a.s===b.s&&Math.abs(a.x-b.x)<2&&Math.abs(a.y-b.y)>v.height*.8
+  })&&new Set(ticks.slice(0,6).map(t=>t.s)).size===3
+  const top=frame?Math.min(ticks[0].y,ticks[1].y):0
+  const low=frame?top:desc?desc.y:Math.min(215,v.height*.28)
+  const high=frame?Math.max(ticks[0].y,ticks[1].y):notes?.y||v.height-45
+  const inside=o=>v.region19||o.y>low&&o.y<high&&(frame||o.x>15&&o.x<v.width-15)
   const text=words.filter(inside).map(t=>({...t})),labels=[],parts=[],warnings=[],used=new Set()
   // A PDF can store a designator, its subscript and value as three runs.
   // Join a horizontal value and a smaller, lowered functional subscript.
@@ -241,7 +250,7 @@ const Vector18=(()=>{
     else if(length(l)<18)diags.push(l)
    }
   }
-  if(lines.length>1700||diags.length>1300||labels.length>120)return {parts,warnings:['图形数量超出单图限制'],labels}
+  if(lines.length>(frame?3200:1700)||diags.length>1300||labels.length>(frame?220:120))return {parts,warnings:['图形数量超出单图限制'],labels}
   const bind=(family,o,range,offset=0)=>{
    const cost=t=>Math.hypot(Math.max(0,Math.abs(t.x-o.x)-t.w*.38),t.y-o.y-offset)
    const t=closest(labels.filter(t=>t.family===family&&!used.has(t)),cost)
@@ -1073,7 +1082,11 @@ const Vector18=(()=>{
     }
    }
   }
-  return {parts,warnings,labels,grounds}
+  if(frame&&parts.length){
+   for(const p of parts)p.unverified23=true
+   warnings.push('按制图边框扩展扫描，密集图纸仍需逐项核对，已禁止直接装配。')
+  }
+  return {parts,warnings,labels,grounds,frame34:!!frame}
  }
  return {capture,analyze}
 })()

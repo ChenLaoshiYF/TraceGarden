@@ -361,7 +361,18 @@ const Eagle34=(()=>{
   }
   return svg.join('')
  }
+ function detail(v,n){
+  if(!v.words.some(w=>/^CSD\d+[A-Z]\w+$/i.test(w.s)))return null
+  try{
+   const q=projectFrom(pump(v,n))
+   q.name='PDF · 第 '+n+' 页 · 电荷泵局部图'
+   q.pdf34.detail=true
+   return q
+  }catch{return null}
+ }
  function fromPage(v,n){
+  const local=detail(v,n)
+  if(local)return local
   const r=decode(v,n)
   if(!r)return null
   return projectFrom(r)
@@ -369,6 +380,7 @@ const Eagle34=(()=>{
  function load(q){
   replace(q)
   changeView('sch')
+  if(q.pdf34.detail)return show('电荷泵局部草稿 · 双二极管合并封装，输入与输出标注请择一。未包含外围系统。')
   show('第 '+q.pdf34.page+' 页 · '+(q.parts.length-q.pdf34.markers)+' 个器件 · '+q.pdf34.markers+' 个测试点 · '+q.pdf34.netCount+' 组网络。仅逻辑连接，核对封装后再装配。')
  }
  // Fold a matching header interface onto a preassembled carrier, keeping the
@@ -410,5 +422,5 @@ const Eagle34=(()=>{
   if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
   return t
  }
- return {carrier,capture,decode,projectFrom,fromPage,load,tags}
+ return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags}
 })()
