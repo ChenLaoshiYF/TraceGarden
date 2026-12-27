@@ -88,5 +88,38 @@ const Power33=(()=>{
    return {...base,nets:solvedNets,ok:a.ok,readings,issues,unmodeled:a.unmodeled.filter(id=>id!==b.id),scenario,idle41,rails,loads,partialModel:b.id}
   }catch(e){return reject(e.message)}
  }
- return {solve,known,terminals}
+ // Persist explicit test sources only in a detached, validated schematic copy.
+ function poweredCopy(input){
+  const q=structuredClone(input)
+  if(q.breadboard||q.eda)throw Error('仅用于导入的 Fritzing 原理图，请先切回原始接线。')
+  const c=conductive(q),a=solve({...c,parts:c.parts.filter(p=>p.type!=='note')})
+  const b=q.parts.find(known)
+  if(!a.ok||!a.rails?.length||!b)throw Error('未确认独立供电轨与回流地，不生成激励。')
+  const groups=terminals(b)
+  const fresh='EX42_'
+  if([...q.parts,...q.wires].some(p=>p.id.startsWith(fresh)))throw Error('已存在激励或编号冲突')
+  const count=q.parts.length
+  for(const [i,rail] of a.rails.entries()){
+   const id=fresh+'V'+i
+   const k=rail.volts===5?1:rail.volts===3.3?2:0
+   if(!k||a.pinNet[groups[k][0]]!==rail.net)throw Error('电源端点不符')
+   const supply={...template('battery','仿真激励 '+rail.volts+' V',null,rail.volts),id}
+   for(const v of ['bb','pcb','sch']){
+    const pts=q.parts.slice(0,count).map(p=>p[v]).filter(Boolean)
+    supply[v]=pos(Math.max(0,...pts.map(p=>p.x))+220,(b[v]?.y||0)+i*180)
+   }
+   q.parts.push(supply)
+   for(const j of [0,1])q.wires.push({id:id+'W'+j,bb:[],sch:[],pcb:[],a:id+':'+j,b:groups[j?0:k][0],color:j?'#303640':'#c33634'})
+  }
+  q.name=('激励副本 · '+q.name).slice(0,90)
+  q.nominal33=false
+  const t=validate(q),result=Lab32.dc(t,false)
+  if(!result.ok)throw Error('激励副本未收敛')
+  for(const [i,r]of a.rails.entries()){
+   const reading=result.readings[fresh+'V'+i]
+   if(!reading||!(Math.abs(reading.voltage-r.volts)<1e-6&&Math.abs(reading.current+r.amps)<1e-8))throw Error('独立电源校验失败')
+  }
+  return t
+ }
+ return {solve,known,terminals,poweredCopy}
 })()

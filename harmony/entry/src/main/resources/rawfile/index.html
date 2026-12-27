@@ -12397,7 +12397,8 @@ const Glyph32=(()=>{
   return groups
  }
  const contours={"06050525460621020201012025212020202525454546":"1","2606060000202111111515254121204125354626354443415546444341535355":"D","16060600003034141416211111131323422123423040433452434052":"P","060546060515120202101514102011121545151514232111241523233121203033242332323132324233304242424546":"2","1606060000104611111111121216104556464440405045445056":"N","0600001016061016":"I","0514260502020210130213131415102011121212122223131525211122333323462631212040254533334433334341314444454443435141444440514353544653545454":"S","03110503160511301113131531113616153541313040354546365434343333635241455565464051515255546365":"G","04141604120202102616102014251112211123131313132323323423312120304626253533334233334332323231343435343042444642424344":"3","1503030101202615111313152111152545262535204131213533333143454143":"0","050303111605113011131315361631111535304046364131355452415446405151525454":"C","350505040430141414341414311431313131304046363635343145464044444445454445":"4","0503031116051130111313153616311115354636354530404131554653414553405163555163":"O","160606202416442432242444203031323131313132314432306656446656":"A","1606060000303414141631111113133346344131334330403356533342414342564640525253":"R","051516051303030000402616152513131113132241112313452625353323224334333534444543444041":"5","060000104606101515454546":"L","3101010000402616162424312426332441334041":"7","060000505606511111131343431313151555434350515556":"E","260000101034362634353534345060365060":"V","15030311261511201113131213141415211123131525122233232535352631212041223334333534413144353344":"6","21010100005036262621313651315051":"T","16040403020101100313130226161020131414251112121223131313211112232030322133232332362625353232333342333343343335343042443642424344":"8","16060600001011111111111212161211103436123636343535353535353452363450515250605652665652516066":"M","0302021105151605240311202616111212131525211113233424352625352333312120313333333432313533333243353143":"9","0620160620162020":"/","0400001005041605101414152616152525454626454455464440405054555054":"U","26060600002021111113132323131315152520413121233244232535462632314233334332323544414254464354":"B","0100006061016061":"-","010011010020111131112020203041313041424141515142516061516061":"-","160606000010231414161013134046235023235640505646":"K","14000010101324141324242323303124303031313231443230435444434444444443435060545060":"W","040000100604260610141415151515253626253545363543434040504545454546454646564650555556":"U","0414260414151525312121202040362625252534343144364044":"J","330303030333363636333330303033363033336363336363":"+","001001001606060110101011111111111120131611133111203031313040413142414642564640525256":"N","0200006062026062":"-","160606232300001033161032563332405033335640505656":"X","1606060000101016":"I","230303020232261515233426322020404634326240326343435555466263":"*","160606000010141414161014143236144224244632424636":"K","00100100060116061011111111201316111321112020312120303031":"R","0414160412020210261610201425111221112313131313232332342331212030462625354233334332323231343435343042444642424344":"3","1606060000401113134344141416411143444041":"F","12020201011115122615111010101011112122121215151515252626252521222526":"T","06040413120202302606132214141415231415252112312133233626253522423131304143333544453642314444424245454443464556464152525454555555665655656566":"a","050404222605141512141525221226262222253532223526223235343432323232303040353536353636463640454546":"d","150303113615113053131315124211121535311141313053354555364544424144555353":"e","240000100605160605151524161610222516242422232323242523242423233040243040":"y","16060600001012121212121212121316101212132212122222222232332233333636363332333336":"h","160606000010431313161013134346434340405056465056":"H","240000101033362626243350343650345050":"Y"}
- function recover(v){
+ function recover(v,inventory=false){
+  const extra=inventory===true?{'05161626263535302040':'J','00010123234141402326':'Y','00404041410505060646':'Z','050101101030304141454536361616052446':'Q'}:{}
   if(v.words.length)return v
   const words=[],omit=new Set()
   for(const rot of [false,true]){
@@ -12406,11 +12407,11 @@ const Glyph32=(()=>{
    let line=[]
    function flush(){
     if(!line.length||line.length>120||line.length===1&&!/^\d$/.test(map[signature(line[0])]))return
-    const s=line.map(g=>map[signature(g)]||'?').join('')
+    const s=line.map(g=>map[signature(g)]||extra[signature(g)]||'?').join('')
     if(!/[A-Za-z0-9]/.test(s)||s.split('?').length>1+line.length*.24)return
     const l=Math.min(...line.map(g=>g.l)),r=Math.max(...line.map(g=>g.r)),b=Math.max(...line.map(g=>g.b)),t=Math.min(...line.map(g=>g.t))
     const x=(l+r)/2,y=(t+b)/2
-    words.push({s,x:rot?y:x,y:rot?-x:y,w:r-l,h:b-t,stroke32:true})
+    words.push({s,x:rot?y:x,y:rot?-x:y,w:r-l,h:b-t,stroke32:true,...(inventory===true?{ink:line[0].ink}:{})})
     for(const g of line)for(const p of g.paths)omit.add(p.origin||p)
    }
    for(const g of groups(list)){
@@ -14318,7 +14319,7 @@ const Eagle34=(()=>{
   if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
   return t
  }
- return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags,unchanged:q=>q.pdf34?.stamp===stamp(q)}
+ return {inventory:v=>originals.has(v)?Glyph32.recover(originals.get(v),true).words:v.words,detail,carrier,capture,decode,projectFrom,fromPage,load,tags,unchanged:q=>q.pdf34?.stamp===stamp(q)}
 })()
 
 </script>
@@ -16182,7 +16183,7 @@ const Raster20=(()=>{
 // Offline PDF extraction and geometry checks for upright printed symbols.
 // Keep component evidence separate from electrical endpoints and placement.
 const Inventory41=(()=>{
- const ref=/^(?:R|RP|RN|C|D|L|FB|Q|T|TR|IC|U|J|JP|X|Y|F|SW|S|LED|Z|TVS|TP|CN|BZ|RV|K|P)[1-9]\d{0,3}$/
+ const ref=/^(?:DL|PC|SJ|SIM|PB|M|R|RP|RN|C|D|L|FB|Q|T|TR|IC|U|J|JP|X|Y|F|SW|S|LED|Z|TVS|TP|CN|BZ|RV|K|P)[1-9]\d{0,3}$/
  const models=/\b(?:MSPM\w{3,18}|UCC\d{3,7}\w*|INA\d{2,5}[A-Z0-9]*|TMCS\d{3,5}[A-Z0-9]*|(?:TPS|LM|OPA|TLV|DRV|ADS|SN|ATMEGA|STM32|ESP32)\d{2,6}[A-Z0-9-]*)\b/gi
  async function scan(file){
   const rows=[],failed=[]
@@ -16191,7 +16192,8 @@ const Inventory41=(()=>{
    try{
     const a=await PrintScan.extract(file,page)
     pages=a.pages
-    const words=a.vector.words
+    const words=Eagle34.inventory(a.vector),freq=new Map()
+    for(const w of words){const id=w.s.trim().toUpperCase();freq.set(id,1+(freq.get(id)||0))}
     if(page===1)catalog=/orderables/i.test(a.text)&&/description|package|pin/i.test(a.text)
     const seen=new Map()
     for(const w of words){
@@ -16202,7 +16204,41 @@ const Inventory41=(()=>{
       const item={page,type,value,hits:1,x:w.x,y:w.y,source:w.stroke32?'笔画':'文本'}
       rows.push(item);seen.set(key,item)
      }
-     if(!catalog&&ref.test(id)&&a.vector.paths.length>80)add(/^P[0-9]/.test(id)?'端口或插座待核':'位号待核',id)
+     if(!catalog){
+      // Keep drawing sections, repeated net labels and assembly references distinct.
+      const segment=id.match(/^((?:RN|RP|RA|Q|IC|U)\d+)[A-H]$/)
+      const named=/^(?:TP_[A-Z0-9_]+|ICSP\d*|RESET-EN|[A-Z]{2,4}-\d{1,2})$/
+      if(a.vector.paths.length>80){
+       if(segment&&(/^R/.test(id)||words.some(t=>t.s.trim().toUpperCase()===segment[1]+'B')))add('位号待核',segment[1])
+       else if(ref.test(id)||named.test(id)){
+        const vicinity=()=>words.filter(t=>t!==w&&Math.hypot(t.x-w.x,t.y-w.y)<w.h*7).map(t=>t.s.trim().toUpperCase())
+        const nearby=/^(?:[DSTFLM]|P[BC]|[A-Z]+-)\d+$/.test(id)?vicinity():[]
+        const has=rx=>nearby.some(x=>rx.test(x))
+        const supplyPart=has(/^(?:MF-?[FM]?SMF|PRTR|M[1-9]$|BLM|MH2029|\d+U?H$|PTC|PMEG|CD1206|PESD|FDN\d|PMV\d|BAT54|1N\d)/)
+        const pinCluster=has(/^(?:D\d+[~*\/-]|D\d+\/|IO\d|[GS]\d$|P[BCD]\d+$|[?Q]\d+[AB]$)/)
+        // Mixed-case vertical legal text can decode as an isolated switch.
+        const marginNoise=w.stroke32&&/^S\d+$/.test(id)&&
+         (w.x>a.vector.width*.9||w.y>a.vector.height*.9)&&!has(/SWITCH|BUTTON|PUSH|TACT|SPST|SPDT/)
+        const header=/^P[ABCD]\d+$/.test(id)&&has(/MOSI|MISO|SCK|SCL|SDA|UART/)
+        const port=marginNoise||header||/^P\d/.test(id)||(/^[A-Z]+-\d+$/.test(id)&&has(/MHZ|MH\?|PF$/))||w.ink==='#008000'||w.ink==='#808000'||
+         (/^P[BC]\d+$/.test(id)&&(+id.slice(2)>2||freq.get(id)>1&&pinCluster))||
+         (/^S\d+$/.test(id)&&(pinCluster||freq.get(id)>1||has(/\?/)))||
+         (/^D\d+$/.test(id)&&pinCluster&&!supplyPart)||
+         (/^M\d+$/.test(id)&&has(/^D\d+$/))||
+         (/^L\d+$/.test(id)&&!supplyPart&&has(/^(?:RN\d+[A-D]|PAS \d)/))
+        const shared=/^[DTFL]\d+$/.test(id)&&freq.get(id)>1&&!supplyPart
+        add(marginNoise?'边注待查':port?'端口或插座待核':shared?'重名引脚或位号':'位号待核',id)
+       }else if(/^(?:BATT[+-]|D\d*[+-]|GND|GROUND|RESET|L|ON|TX|RX|RST|ESCL|ESDA|EWK|VUSB|VSUB|USB_ID|SWCLK|SWDIO|BOOT0|TXD|RXD|PGND|GPIO\d+)$/.test(id))add('信号或同名器件',id)
+      }
+      if(!a.vector.stroke32){
+       if(/^(?:Fuse|Shunt|Mosfet|OptoCoupler|LED|Battery|Charger|AC-DC|Flyback|control IC)$/i.test(s))add('框图功能标注',s)
+       if(id==='R'){
+        const sub=words.find(t=>/^(?:SHUNT|PULL-UP)$/i.test(t.s)&&t.x>w.x&&t.x-w.x<28&&Math.abs(t.y-w.y)<5)
+        if(sub)add('符号标注','R'+sub.s.toUpperCase())
+       }
+       if(/(?:current path of|voltage of)\s+S\d+\b/i.test(s))add('图注位号',s.match(/\bS\d+\b/i)[0])
+      }
+     }
      if(catalog&&/^[A-Z][A-Z0-9-]{5,30}$/.test(s)&&/\d{3}/.test(s))add('订货号',s)
      else if(!catalog)for(const m of s.matchAll(models))if(!/^SN74$/i.test(m[0]))add('文中型号',m[0])
     }
@@ -16210,11 +16246,53 @@ const Inventory41=(()=>{
   }
   return {rows,failed,pages,catalog,truncated:pages>16}
  }
+ function reconcile(rows,q){
+  const refNets=new Map(),ids=new Set()
+  for(const p of q.parts){
+   const e=p.eda
+   if(!e?.ref||!e.numbers||!e.nets)continue
+   for(const [i,n] of e.nets.entries()){
+    if(!n||n.startsWith('NC41_'))continue
+    const k=e.ref+'\0'+e.numbers[i]
+    if(ids.has(k))throw Error('板图有重复焊盘编号，需核对 '+e.ref)
+    ids.add(k)
+    if(!refNets.has(e.ref))refNets.set(e.ref,[])
+    refNets.get(e.ref).push([e.numbers[i],n])
+   }
+  }
+  if(!refNets.size)throw Error('没有可核对的板图接点')
+  const by=new Map()
+  for(const r of rows)if(['位号待核','重名引脚或位号','信号或同名器件','端口或插座待核'].includes(r.type)){
+   if(!by.has(r.value))by.set(r.value,[])
+   by.get(r.value).push(r)
+  }
+  const list=[]
+  for(const [id,pins]of refNets){
+   const evidence=by.get(id)||[]
+   const kind=evidence.some(r=>r.type==='位号待核')?'位号同名':evidence.length?'信号重名待查':'仅板图'
+   list.push({id,kind,pins,pages:evidence.map(r=>r.page)})
+  }
+  for(const [id,ev]of by)if(!refNets.has(id)&&ev.some(r=>r.type==='位号待核'||r.type==='重名引脚或位号'))list.push({id,kind:'板图未对应',pins:[],pages:ev.map(r=>r.page)})
+  return list
+ }
+ async function pair(file,rows,back){
+  const {project:q,warnings}=await Formats.read(file)
+  validate(q)
+  const list=reconcile(rows,q)
+  const refs=list.filter(r=>r.pins.length),same=list.filter(r=>r.kind==='位号同名').length
+  modal('板图与 PDF 对照','<div class="instrument"><button id="back42">返回清单</button> <button id="export42">导出逐脚对照</button> <button id="copy42">另存板图工程</button><p>'+esc(file.name)+' · '+refs.length+' 个有网络位号，'+same+' 个与候选同名。请核对板号和修订。网络取自板图，不将未对应项写入线路。</p><p>'+esc(warnings.join(' · '))+'</p><div style="max-height:50vh;overflow:auto"><table><thead><tr><th>位号</th><th>依据</th><th>PDF 页</th><th>板图接点</th></tr></thead><tbody>'+list.map(t=>'<tr>'+[t.id,t.kind,t.pages.join(', '),t.pins.length].map(x=>'<td style="padding:3px 10px">'+esc(String(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>')
+  $('#back42').onclick=()=>back().catch(failure)
+  $('#copy42').onclick=()=>saveFile('board-reference.tgarden',new Blob([JSON.stringify(q)],{type:'application/json'})).catch(failure)
+  $('#export42').onclick=()=>{
+   const lines=list.flatMap(t=>(t.pins.length?t.pins:[['','']]).map(p=>[t.id,t.kind,t.pages.join(' '),...p].map(v=>/^[=+@-]/.test(v)?"'"+v:v)))
+   saveFile('board-contacts.csv',new Blob(['\uFEFF',csvText([['位号','依据','页','焊盘','板图网络'],...lines])],{type:'text/csv'})).catch(failure)
+  }
+ }
  async function open(file,back){
   const {rows,failed,pages,catalog,truncated}=await scan(file)
   const header=['页','类别','原图标识','出现次数','来源','X pt','Y pt']
   const lines=rows.map(r=>[r.page,r.type,r.value,r.hits,r.source,r.x.toFixed(2),r.y.toFixed(2)])
-  modal('跨页器件清单 · '+rows.length+' 条证据','<div class="instrument"><button id="return41">返回识图</button> <button id="csv41">导出 CSV</button><p>'+
+  modal('跨页器件清单 · '+rows.length+' 条证据','<div class="instrument"><button id="return41">返回识图</button> <button id="csv41">导出 CSV</button> <button id="cad42">对照原厂板图</button><input id="brd42" type="file" hidden accept=".brd,.net,.kicad_pcb"><p>'+
    (catalog?'订货目录，不含可直接排板的电路。':'位号可能与信号名重合，文中型号可能只是备选。同页同名合并显示，出现次数不代表用量。')+
    ' 未确认脚序与网络，不参与自动接线。'+(failed.length?' 未读页 '+failed.join('、'):'')+(truncated?' 仅检查前 16 页，共 '+pages+' 页。':'')+'</p><div id="source41">点击位号查看原图</div><canvas id="detail41" width="540" height="134" hidden style="max-width:100%"></canvas><div style="overflow:auto;max-height:42vh"><table><thead><tr>'+header.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+lines.map((l,i)=>'<tr>'+l.map((k,j)=>'<td style="padding:4px 12px">'+(j===2?'<button data-pin41="'+i+'">'+esc(String(k))+'</button>':esc(String(k)))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>')
   let revision=0,cache
@@ -16236,10 +16314,13 @@ const Inventory41=(()=>{
     $('#source41').textContent='第 '+row.page+' 页 · '+row.value+' · 首个证据位置'
    }catch(e){if(ticket===revision&&canvas.isConnected)failure(e)}
   }
+  $('#cad42').hidden=catalog
+  $('#cad42').onclick=()=>$('#brd42').click()
+  $('#brd42').onchange=e=>{const f=e.target.files[0];if(f)pair(f,rows,()=>open(file,back)).catch(failure)}
   $('#return41').onclick=()=>back().catch(failure)
   $('#csv41').onclick=()=>saveFile('PDF-evidence.csv',new Blob(['\uFEFF',csvText([header,...lines])],{type:'text/csv;charset=utf-8'})).catch(failure)
  }
- return {scan,open}
+ return {scan,open,reconcile,pair}
 })()
 
 const PrintScan=(()=>{
@@ -35471,7 +35552,40 @@ const Power33=(()=>{
    return {...base,nets:solvedNets,ok:a.ok,readings,issues,unmodeled:a.unmodeled.filter(id=>id!==b.id),scenario,idle41,rails,loads,partialModel:b.id}
   }catch(e){return reject(e.message)}
  }
- return {solve,known,terminals}
+ // Persist explicit test sources only in a detached, validated schematic copy.
+ function poweredCopy(input){
+  const q=structuredClone(input)
+  if(q.breadboard||q.eda)throw Error('仅用于导入的 Fritzing 原理图，请先切回原始接线。')
+  const c=conductive(q),a=solve({...c,parts:c.parts.filter(p=>p.type!=='note')})
+  const b=q.parts.find(known)
+  if(!a.ok||!a.rails?.length||!b)throw Error('未确认独立供电轨与回流地，不生成激励。')
+  const groups=terminals(b)
+  const fresh='EX42_'
+  if([...q.parts,...q.wires].some(p=>p.id.startsWith(fresh)))throw Error('已存在激励或编号冲突')
+  const count=q.parts.length
+  for(const [i,rail] of a.rails.entries()){
+   const id=fresh+'V'+i
+   const k=rail.volts===5?1:rail.volts===3.3?2:0
+   if(!k||a.pinNet[groups[k][0]]!==rail.net)throw Error('电源端点不符')
+   const supply={...template('battery','仿真激励 '+rail.volts+' V',null,rail.volts),id}
+   for(const v of ['bb','pcb','sch']){
+    const pts=q.parts.slice(0,count).map(p=>p[v]).filter(Boolean)
+    supply[v]=pos(Math.max(0,...pts.map(p=>p.x))+220,(b[v]?.y||0)+i*180)
+   }
+   q.parts.push(supply)
+   for(const j of [0,1])q.wires.push({id:id+'W'+j,bb:[],sch:[],pcb:[],a:id+':'+j,b:groups[j?0:k][0],color:j?'#303640':'#c33634'})
+  }
+  q.name=('激励副本 · '+q.name).slice(0,90)
+  q.nominal33=false
+  const t=validate(q),result=Lab32.dc(t,false)
+  if(!result.ok)throw Error('激励副本未收敛')
+  for(const [i,r]of a.rails.entries()){
+   const reading=result.readings[fresh+'V'+i]
+   if(!reading||!(Math.abs(reading.voltage-r.volts)<1e-6&&Math.abs(reading.current+r.amps)<1e-8))throw Error('独立电源校验失败')
+  }
+  return t
+ }
+ return {solve,known,terminals,poweredCopy}
 })()
 
 </script>
@@ -36161,7 +36275,7 @@ const Lab32=(()=>{
   const board=project.parts.find(uno)
   if(!board)throw Error('未找到 Uno')
   const ports=board.pins.map(s=>s.match(/^D\d+/)?.[0]).filter(Boolean)
-  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需外接电源轨与回流地）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="probe35">扫描端口与外设</button> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
+  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需回流地及有效供电轨或复位无源支路）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="source42">另存标称激励副本</button> <button id="probe35">扫描端口与外设</button> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
   const run=()=>{
    const m=$('#level32').value
    try{
@@ -36171,6 +36285,13 @@ const Lab32=(()=>{
    }catch(e){$('#usb32 pre').textContent=e.message}
   }
   if($('#nominal33'))$('#nominal33').onchange=e=>{const enabled=e.target.checked;commit(()=>{project.nominal33=enabled});show(enabled?'已启用标称供电假设':'仅按显式电源求解')}
+  $('#source42').onclick=async()=>{
+   try{
+    const t=Power33.poweredCopy(project)
+    await saveFile('external-dc.tgarden',new Blob([JSON.stringify(t)],{type:'application/json'}))
+    $('#usb32 pre').textContent='已导出含显式电源的副本。GPIO 保持高阻，不包含所选试验电平。'
+   }catch(e){$('#usb32 pre').textContent=e.message}
+  }
   $('#probe35').onclick=()=>Probe35.panel(project)
   $('#sketch34').onclick=()=>Sketch34.panel(project)
   $('#port32').onchange=$('#level32').onchange=run;run()

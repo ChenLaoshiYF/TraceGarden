@@ -435,5 +435,5 @@ const Eagle34=(()=>{
   if(plan.issues.length||plan.used.size!==30||plan.bus.size!==30)bad()
   return t
  }
- return {detail,carrier,capture,decode,projectFrom,fromPage,load,tags,unchanged:q=>q.pdf34?.stamp===stamp(q)}
+ return {inventory:v=>originals.has(v)?Glyph32.recover(originals.get(v),true).words:v.words,detail,carrier,capture,decode,projectFrom,fromPage,load,tags,unchanged:q=>q.pdf34?.stamp===stamp(q)}
 })()

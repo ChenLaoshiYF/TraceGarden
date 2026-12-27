@@ -1,7 +1,7 @@
 // Offline PDF extraction and geometry checks for upright printed symbols.
 // Keep component evidence separate from electrical endpoints and placement.
 const Inventory41=(()=>{
- const ref=/^(?:R|RP|RN|C|D|L|FB|Q|T|TR|IC|U|J|JP|X|Y|F|SW|S|LED|Z|TVS|TP|CN|BZ|RV|K|P)[1-9]\d{0,3}$/
+ const ref=/^(?:DL|PC|SJ|SIM|PB|M|R|RP|RN|C|D|L|FB|Q|T|TR|IC|U|J|JP|X|Y|F|SW|S|LED|Z|TVS|TP|CN|BZ|RV|K|P)[1-9]\d{0,3}$/
  const models=/\b(?:MSPM\w{3,18}|UCC\d{3,7}\w*|INA\d{2,5}[A-Z0-9]*|TMCS\d{3,5}[A-Z0-9]*|(?:TPS|LM|OPA|TLV|DRV|ADS|SN|ATMEGA|STM32|ESP32)\d{2,6}[A-Z0-9-]*)\b/gi
  async function scan(file){
   const rows=[],failed=[]
@@ -10,7 +10,8 @@ const Inventory41=(()=>{
    try{
     const a=await PrintScan.extract(file,page)
     pages=a.pages
-    const words=a.vector.words
+    const words=Eagle34.inventory(a.vector),freq=new Map()
+    for(const w of words){const id=w.s.trim().toUpperCase();freq.set(id,1+(freq.get(id)||0))}
     if(page===1)catalog=/orderables/i.test(a.text)&&/description|package|pin/i.test(a.text)
     const seen=new Map()
     for(const w of words){
@@ -21,7 +22,41 @@ const Inventory41=(()=>{
       const item={page,type,value,hits:1,x:w.x,y:w.y,source:w.stroke32?'笔画':'文本'}
       rows.push(item);seen.set(key,item)
      }
-     if(!catalog&&ref.test(id)&&a.vector.paths.length>80)add(/^P[0-9]/.test(id)?'端口或插座待核':'位号待核',id)
+     if(!catalog){
+      // Keep drawing sections, repeated net labels and assembly references distinct.
+      const segment=id.match(/^((?:RN|RP|RA|Q|IC|U)\d+)[A-H]$/)
+      const named=/^(?:TP_[A-Z0-9_]+|ICSP\d*|RESET-EN|[A-Z]{2,4}-\d{1,2})$/
+      if(a.vector.paths.length>80){
+       if(segment&&(/^R/.test(id)||words.some(t=>t.s.trim().toUpperCase()===segment[1]+'B')))add('位号待核',segment[1])
+       else if(ref.test(id)||named.test(id)){
+        const vicinity=()=>words.filter(t=>t!==w&&Math.hypot(t.x-w.x,t.y-w.y)<w.h*7).map(t=>t.s.trim().toUpperCase())
+        const nearby=/^(?:[DSTFLM]|P[BC]|[A-Z]+-)\d+$/.test(id)?vicinity():[]
+        const has=rx=>nearby.some(x=>rx.test(x))
+        const supplyPart=has(/^(?:MF-?[FM]?SMF|PRTR|M[1-9]$|BLM|MH2029|\d+U?H$|PTC|PMEG|CD1206|PESD|FDN\d|PMV\d|BAT54|1N\d)/)
+        const pinCluster=has(/^(?:D\d+[~*\/-]|D\d+\/|IO\d|[GS]\d$|P[BCD]\d+$|[?Q]\d+[AB]$)/)
+        // Mixed-case vertical legal text can decode as an isolated switch.
+        const marginNoise=w.stroke32&&/^S\d+$/.test(id)&&
+         (w.x>a.vector.width*.9||w.y>a.vector.height*.9)&&!has(/SWITCH|BUTTON|PUSH|TACT|SPST|SPDT/)
+        const header=/^P[ABCD]\d+$/.test(id)&&has(/MOSI|MISO|SCK|SCL|SDA|UART/)
+        const port=marginNoise||header||/^P\d/.test(id)||(/^[A-Z]+-\d+$/.test(id)&&has(/MHZ|MH\?|PF$/))||w.ink==='#008000'||w.ink==='#808000'||
+         (/^P[BC]\d+$/.test(id)&&(+id.slice(2)>2||freq.get(id)>1&&pinCluster))||
+         (/^S\d+$/.test(id)&&(pinCluster||freq.get(id)>1||has(/\?/)))||
+         (/^D\d+$/.test(id)&&pinCluster&&!supplyPart)||
+         (/^M\d+$/.test(id)&&has(/^D\d+$/))||
+         (/^L\d+$/.test(id)&&!supplyPart&&has(/^(?:RN\d+[A-D]|PAS \d)/))
+        const shared=/^[DTFL]\d+$/.test(id)&&freq.get(id)>1&&!supplyPart
+        add(marginNoise?'边注待查':port?'端口或插座待核':shared?'重名引脚或位号':'位号待核',id)
+       }else if(/^(?:BATT[+-]|D\d*[+-]|GND|GROUND|RESET|L|ON|TX|RX|RST|ESCL|ESDA|EWK|VUSB|VSUB|USB_ID|SWCLK|SWDIO|BOOT0|TXD|RXD|PGND|GPIO\d+)$/.test(id))add('信号或同名器件',id)
+      }
+      if(!a.vector.stroke32){
+       if(/^(?:Fuse|Shunt|Mosfet|OptoCoupler|LED|Battery|Charger|AC-DC|Flyback|control IC)$/i.test(s))add('框图功能标注',s)
+       if(id==='R'){
+        const sub=words.find(t=>/^(?:SHUNT|PULL-UP)$/i.test(t.s)&&t.x>w.x&&t.x-w.x<28&&Math.abs(t.y-w.y)<5)
+        if(sub)add('符号标注','R'+sub.s.toUpperCase())
+       }
+       if(/(?:current path of|voltage of)\s+S\d+\b/i.test(s))add('图注位号',s.match(/\bS\d+\b/i)[0])
+      }
+     }
      if(catalog&&/^[A-Z][A-Z0-9-]{5,30}$/.test(s)&&/\d{3}/.test(s))add('订货号',s)
      else if(!catalog)for(const m of s.matchAll(models))if(!/^SN74$/i.test(m[0]))add('文中型号',m[0])
     }
@@ -29,11 +64,53 @@ const Inventory41=(()=>{
   }
   return {rows,failed,pages,catalog,truncated:pages>16}
  }
+ function reconcile(rows,q){
+  const refNets=new Map(),ids=new Set()
+  for(const p of q.parts){
+   const e=p.eda
+   if(!e?.ref||!e.numbers||!e.nets)continue
+   for(const [i,n] of e.nets.entries()){
+    if(!n||n.startsWith('NC41_'))continue
+    const k=e.ref+'\0'+e.numbers[i]
+    if(ids.has(k))throw Error('板图有重复焊盘编号，需核对 '+e.ref)
+    ids.add(k)
+    if(!refNets.has(e.ref))refNets.set(e.ref,[])
+    refNets.get(e.ref).push([e.numbers[i],n])
+   }
+  }
+  if(!refNets.size)throw Error('没有可核对的板图接点')
+  const by=new Map()
+  for(const r of rows)if(['位号待核','重名引脚或位号','信号或同名器件','端口或插座待核'].includes(r.type)){
+   if(!by.has(r.value))by.set(r.value,[])
+   by.get(r.value).push(r)
+  }
+  const list=[]
+  for(const [id,pins]of refNets){
+   const evidence=by.get(id)||[]
+   const kind=evidence.some(r=>r.type==='位号待核')?'位号同名':evidence.length?'信号重名待查':'仅板图'
+   list.push({id,kind,pins,pages:evidence.map(r=>r.page)})
+  }
+  for(const [id,ev]of by)if(!refNets.has(id)&&ev.some(r=>r.type==='位号待核'||r.type==='重名引脚或位号'))list.push({id,kind:'板图未对应',pins:[],pages:ev.map(r=>r.page)})
+  return list
+ }
+ async function pair(file,rows,back){
+  const {project:q,warnings}=await Formats.read(file)
+  validate(q)
+  const list=reconcile(rows,q)
+  const refs=list.filter(r=>r.pins.length),same=list.filter(r=>r.kind==='位号同名').length
+  modal('板图与 PDF 对照','<div class="instrument"><button id="back42">返回清单</button> <button id="export42">导出逐脚对照</button> <button id="copy42">另存板图工程</button><p>'+esc(file.name)+' · '+refs.length+' 个有网络位号，'+same+' 个与候选同名。请核对板号和修订。网络取自板图，不将未对应项写入线路。</p><p>'+esc(warnings.join(' · '))+'</p><div style="max-height:50vh;overflow:auto"><table><thead><tr><th>位号</th><th>依据</th><th>PDF 页</th><th>板图接点</th></tr></thead><tbody>'+list.map(t=>'<tr>'+[t.id,t.kind,t.pages.join(', '),t.pins.length].map(x=>'<td style="padding:3px 10px">'+esc(String(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>')
+  $('#back42').onclick=()=>back().catch(failure)
+  $('#copy42').onclick=()=>saveFile('board-reference.tgarden',new Blob([JSON.stringify(q)],{type:'application/json'})).catch(failure)
+  $('#export42').onclick=()=>{
+   const lines=list.flatMap(t=>(t.pins.length?t.pins:[['','']]).map(p=>[t.id,t.kind,t.pages.join(' '),...p].map(v=>/^[=+@-]/.test(v)?"'"+v:v)))
+   saveFile('board-contacts.csv',new Blob(['\uFEFF',csvText([['位号','依据','页','焊盘','板图网络'],...lines])],{type:'text/csv'})).catch(failure)
+  }
+ }
  async function open(file,back){
   const {rows,failed,pages,catalog,truncated}=await scan(file)
   const header=['页','类别','原图标识','出现次数','来源','X pt','Y pt']
   const lines=rows.map(r=>[r.page,r.type,r.value,r.hits,r.source,r.x.toFixed(2),r.y.toFixed(2)])
-  modal('跨页器件清单 · '+rows.length+' 条证据','<div class="instrument"><button id="return41">返回识图</button> <button id="csv41">导出 CSV</button><p>'+
+  modal('跨页器件清单 · '+rows.length+' 条证据','<div class="instrument"><button id="return41">返回识图</button> <button id="csv41">导出 CSV</button> <button id="cad42">对照原厂板图</button><input id="brd42" type="file" hidden accept=".brd,.net,.kicad_pcb"><p>'+
    (catalog?'订货目录，不含可直接排板的电路。':'位号可能与信号名重合，文中型号可能只是备选。同页同名合并显示，出现次数不代表用量。')+
    ' 未确认脚序与网络，不参与自动接线。'+(failed.length?' 未读页 '+failed.join('、'):'')+(truncated?' 仅检查前 16 页，共 '+pages+' 页。':'')+'</p><div id="source41">点击位号查看原图</div><canvas id="detail41" width="540" height="134" hidden style="max-width:100%"></canvas><div style="overflow:auto;max-height:42vh"><table><thead><tr>'+header.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+lines.map((l,i)=>'<tr>'+l.map((k,j)=>'<td style="padding:4px 12px">'+(j===2?'<button data-pin41="'+i+'">'+esc(String(k))+'</button>':esc(String(k)))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>')
   let revision=0,cache
@@ -55,10 +132,13 @@ const Inventory41=(()=>{
     $('#source41').textContent='第 '+row.page+' 页 · '+row.value+' · 首个证据位置'
    }catch(e){if(ticket===revision&&canvas.isConnected)failure(e)}
   }
+  $('#cad42').hidden=catalog
+  $('#cad42').onclick=()=>$('#brd42').click()
+  $('#brd42').onchange=e=>{const f=e.target.files[0];if(f)pair(f,rows,()=>open(file,back)).catch(failure)}
   $('#return41').onclick=()=>back().catch(failure)
   $('#csv41').onclick=()=>saveFile('PDF-evidence.csv',new Blob(['\uFEFF',csvText([header,...lines])],{type:'text/csv;charset=utf-8'})).catch(failure)
  }
- return {scan,open}
+ return {scan,open,reconcile,pair}
 })()
 
 const PrintScan=(()=>{
