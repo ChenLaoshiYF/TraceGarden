@@ -68,7 +68,11 @@ with ZipFile(apk) as z:
         if name=='engine.js':module=module.replace('ground ??= pin;','ground = ground ?? pin;')
         if name=='files.js':
             module=module.replace('(project.busRoutes??={})','(project.busRoutes = project.busRoutes ?? {})')
+        for node in ('ui','list'):
+            module=module.replace(node+'.replaceChildren()',node+".textContent=''")
         assert module in editor,name
+    assert '.replaceChildren(' not in editor
+    assert "if(ui.hidden){ui.textContent='';return}" in editor
 assert len(set(re.findall(r'^- \[[ x]\] (\d+)',(root/'docs/ideas.md').read_text('utf8'),re.M)))==150
 with ZipFile(root/'packages/TraceGarden-0.40.0-MCU.zip') as projects:
     fixtures=root/'examples/controllers'

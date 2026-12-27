@@ -33,7 +33,7 @@ def main():
     p.add_argument("--r8",type=Path,help="Optional standalone R8 jar for newer JDKs")
     p.add_argument("--editor",type=Path,default=HERE.parents[2]/"TraceGarden.html")
     p.add_argument("--wasm",type=Path,help="Optional Wasm with compact relocation encodings for old WebViews")
-    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.40.0-Android.apk")
+    p.add_argument("--output",type=Path,default=HERE.parents[2]/"TraceGarden-0.40.1-Android.apk")
     p.add_argument("--work",type=Path,required=True,help="Private build directory, outside the source tree.")
     args = p.parse_args()
     if not args.sdk or not args.jdk:
@@ -70,6 +70,10 @@ def main():
     except ValueError as exc:
         p.error(str(exc))
 
+    # Chromium 83 lacks replaceChildren. These empty calls only clear
+    # the wire toolbar and the two PDF review lists.
+    for node in ('ui', 'list'):
+        html = html.replace(node+'.replaceChildren()', node+".textContent=''")
     # Match the editor's uses of ES2021 assignment operators for historic
     # WebViews. Never transform embedded Fritzing programs or user data.
     html = html.replace("(project.busRoutes??={})","(project.busRoutes = project.busRoutes ?? {})")
