@@ -213,7 +213,7 @@ const Live32=(()=>{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
     if(a.asModule&&a.placement!==undefined)throw Error('请选择整板或转接试排方式')
     if(a.asModule===true&&a.vectorPage===undefined)return {project:await Module36.auto(file)}
-    if(a.placement!==undefined&&a.vectorPage===undefined)throw Error('转接试排需要指定矢量页码')
+    if(a.placement!==undefined&&a.vectorPage===undefined){const module=await Module36.auto(file);return await Seat35.assemble(module.parts[0].assembly36,a.placement)}
     if(a.vectorPage===undefined)return await Sheets32.read(file)
     if(!Number.isSafeInteger(a.vectorPage)||a.vectorPage<1)throw Error('页码应从 1 开始')
     const {vector}=await PrintScan.extract(file,a.vectorPage)

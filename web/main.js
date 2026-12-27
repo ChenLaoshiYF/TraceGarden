@@ -53,6 +53,7 @@ async function act(k){
    commit(()=>{cancelWire();note=Layout.partition(project,view);fit()})
    show(note)
   },
+  auto43:Seat35.automatic,
   seat35:Seat35.dialog,
   seatsCSV:()=>saveFile('TraceGarden-孔位表.csv',new Blob([csvText(Seat35.summary(project))],{type:'text/csv'})),
   shape36:()=>Shape36.open(),lesson36:()=>Lesson36.open(),

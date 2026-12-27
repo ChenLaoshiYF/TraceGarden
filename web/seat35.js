@@ -249,5 +249,67 @@ const Seat35=(()=>{
    })
   }catch(e){if(valid())failure(e)}
  }
- return {prepare,arrange,choose,summary,inspector,dialog}
+ // Reconstruct the copper-strip partition independently of the solver.
+ function audit(q,source){
+  const module=Eagle34.carrier(structuredClone(source))
+  const info=Module36.list(module)[0],layout=Benches.plan(q)
+  if(!info||layout.issues.length||!q.breakout35||q.breakout35.stamp!==identity(q))fail('布线与排板记录不符')
+  const parent=new Map(),used=new Set(),expected=new Map()
+  function root(k){
+   if(!parent.has(k))parent.set(k,k)
+   while(parent.get(k)!==k)k=parent.get(k)
+   return k
+  }
+  function hole(h){
+   if(!h||used.has(h.name))fail('插孔缺失或重复')
+   used.add(h.name)
+   const match=/^B(\d+)\.([A-J])(\d+)$/.exec(h.name)
+   if(!match)fail('不支持的导电条 '+h.name)
+   return match[1]+'/'+(match[2]<'F'?'A':'F')+'/'+match[3]
+  }
+  for(const dev of info.devices)for(const t of dev.pins)expected.set(dev.id+'.'+t.pad,t.signal||'NC:'+dev.id+'.'+t.pad)
+  const pins=new Map()
+  for(const p of q.parts)for(const [i,label]of p.pins.entries()){
+   const key=p.id+':'+i,id=p.id+'.'+label.split(' ')[0]
+   if(!expected.has(id))fail('额外引脚 '+id)
+   pins.set(key,{id,group:hole(layout.socketFor(key))})
+  }
+  for(const w of q.wires){
+   const pair=layout.ends.get(w.id),a=hole(pair?.a),b=hole(pair?.b)
+   if(pair.a.name!==w.seat14?.a||pair.b.name!==w.seat14?.b||a!==pins.get(w.a)?.group||b!==pins.get(w.b)?.group||root(a)===root(b))fail('跳线错孔或重复 '+w.id)
+   parent.set(root(a),root(b))
+  }
+  const forward=new Map(),reverse=new Map(),seen=new Set()
+  function check(id,g){
+   const net=expected.get(id),island=root(g)
+   if(seen.has(id)||!net||forward.has(net)&&forward.get(net)!==island||reverse.has(island)&&reverse.get(island)!==net)fail('断网或短路 '+id)
+   forward.set(net,island);reverse.set(island,net);seen.add(id)
+  }
+  for(const {id,group}of pins.values())check(id,group)
+  if(JSON.stringify(q.breakout35.links)!==JSON.stringify([['IC3','33','3','GND']]))fail('裸焊盘连接未确认')
+  check('IC3.33',pins.get('IC3:2').group)
+  if(seen.size!==expected.size||used.size!==layout.used.size)fail('存在未接入的引脚')
+  return {networks:info.nets.length,terminals:info.contacts,isolated:seen.size-info.contacts,holes:used.size,jumpers:q.wires.length,boards:q.benches14.length}
+ }
+ async function assemble(source,mode='balanced',progress){
+  if(!['short','few','balanced'].includes(mode))fail('无效的排板目标')
+  const q=(await arrange(source,progress))[mode].q
+  const verification=audit(q,source)
+  return {project:q,verification}
+ }
+ async function automatic(){
+  const source=project,snapshot=JSON.stringify(project)
+  modal('Nano · 自动接线','<section id="auto43"><p>为独立转接座分配孔位和跳线。关闭此窗口可取消。</p><progress style="width:100%"></progress></section>')
+  const box=$('#auto43'),valid=()=>box.isConnected&&$('#modal').open&&source===project
+  try{
+   const result=await assemble(source,'balanced',(n,total)=>{box.querySelector('progress').value=n/total;return valid()})
+   if(!valid())return
+   if(JSON.stringify(project)!==snapshot)fail('原图已修改，请重新接线')
+   $('#modal').close()
+   replace(result.project)
+   const v=result.verification
+   show(v.boards+' 块面包板 · '+v.jumpers+' 根跳线 · '+v.networks+' 网逐孔核对。贴片需转接，未验证实物。')
+  }catch(e){if(valid())failure(e)}
+ }
+ return {prepare,arrange,choose,summary,inspector,dialog,audit,assemble,automatic}
 })()

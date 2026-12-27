@@ -256,7 +256,7 @@ function details(){
  if(project.pdf34?.detail==='tabs')html='<p class="muted">局部端口图 · 图示端口名不等于封装脚序。型号或实物脚序不全，已停用排板。</p>'+html
  else if(project.pdf34)html='<button data-do="seat35" class="wide">面包板试排 · 比较跳线</button>'+html
  if(project.pdf34?.detail)html='<p class="muted">电荷泵局部图 · 两种轨名表示不同用法。未提取外围系统，不能直接装配。</p>'+html
- if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano。随板保留内部原理图，接线前请核对版本。</p>'+html
+ if(project.pdf34&&project.parts.some(t=>t.name==='328P-MUR'))html='<button data-do="auto43" class="wide primary">Nano 自动接线 · 双面包板</button><button data-do="nanoCarrier" class="wide primary">Nano 整板插接 · 另建工程</button><p class="muted">使用焊好排针的 Nano。随板保留内部原理图，接线前请核对版本。</p>'+html
  if(!p&&!w&&view!=='code'&&(view!=='bb'||!project.breadboard))html+='<button data-do="arrange" class="wide">自动整理当前布局</button>';
  if(!project.eda&&!p&&!w&&['sch','pcb'].includes(view))html+='<button data-do="partition" class="wide">'+(view==='sch'?'按信号流分列':'按电气分区重排并拆线')+'</button>'
  if(running){
