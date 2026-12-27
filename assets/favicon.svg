@@ -1,13 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
  <rect x="2" y="2" width="124" height="124" rx="27" fill="#121c2c"/>
- <path fill="#20334a" d="M29 2H99Q126 2 126 29V36L2 102V29Q2 2 29 2Z"/>
- <path fill="#1a9fd9" d="M19 40L34 25H111L96 40H74L65 49V74L48 91V40Z"/>
- <path fill="#65e9f4" d="M17 38L32 23H109L94 38H70L63 45V71L48 86V38Z"/>
- <path fill="#efffff" d="M32 23H109L105 27H28Z"/>
- <path fill="#e86624" d="M34 107L51 90H86L97 79V71H76L91 56H112V86L91 107Z"/>
- <path fill="#ffad45" d="M31 104L48 87H84L94 77V68H73L88 53H109V83L88 104Z"/>
- <path fill="#ffce80" d="M31 104L48 87H84L80 91H48L35 104Z"/>
- <path fill="#65e9f4" d="M18 84V57L33 42V70Z"/>
- <circle cx="90" cy="61" r="9.6" fill="#fff4de"/>
- <circle cx="90" cy="61" r="4.6" fill="#152035"/>
+ <path fill="#64e4ee" d="M18 39L34 23H111L95 39H66V68L49 85V39Z"/>
+ <path fill="#27b6db" d="M49 68L66 51V68L49 85Z"/>
+ <path fill="#42cbe4" d="M18 63L34 47V78L18 94Z"/>
+ <path fill="#ffab4a" d="M29 105L45 89H83L94 78V68H74L90 52H110V85L90 105Z"/>
+ <path fill="#f48232" d="M29 105L45 89H83L90 105Z"/>
+ <path fill="#abf4fa" d="M34 23H111L108 26H31Z"/>
+ <path fill="#ffc879" d="M45 89H83L82 92H42Z"/>
+ <circle cx="90" cy="60" r="9" fill="#fff3d8"/>
+ <circle cx="90" cy="60" r="5" fill="#121c2c"/>
 </svg>
