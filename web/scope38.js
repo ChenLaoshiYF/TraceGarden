@@ -15,6 +15,29 @@ const Scope38=(()=>{
   const cols=width>630?2:1,rows=Math.ceil(count/cols),w=width/cols,gutter=w>365?123:67
   return {cols,rows,w,gutter,len:Math.max(8,w-gutter-76),dy:(height-6)/rows}
  }
+ // Keep first/last/min/max in chronological order per display column. Break
+ // the polyline across missing samples. Cursor values still use raw data.
+ function envelope(samples,i,start,end,width){
+  const indices=[],stride=Math.max(1,Math.floor((end-start+1)/Math.max(1,width)))
+  for(let j=start;j<=end;){
+   const cap=Math.min(end+1,j+stride)
+   while(j<cap){
+    if(!Number.isFinite(samples[j][i])){
+     if(indices.at(-1)!==-1)indices.push(-1)
+     j++;continue
+    }
+    const first=j
+    let low=j,high=j
+    while(++j<cap&&Number.isFinite(samples[j][i])){
+     if(samples[j][i]<samples[low][i])low=j
+     if(samples[j][i]>samples[high][i])high=j
+    }
+    indices.push(first)
+    for(const k of [Math.min(low,high),Math.max(low,high),j-1])if(k!==indices.at(-1))indices.push(k)
+   }
+  }
+  return indices
+ }
  function mount(pane,data){
   const {hz,ticks,samples,channels,warnings}=data
   const c=pane.querySelector('canvas')
@@ -30,6 +53,7 @@ const Scope38=(()=>{
   pane.appendChild(bar)
   const read=$('#read38')
   let start=0,end=ticks-1,hover=null,a=null,b=null
+  let selectedRange=null,display=[]
   const shown=x=>x!==null&&x>=start&&x<=end
   function render(){
    const W=c.clientWidth,H=c.clientHeight
@@ -39,6 +63,11 @@ const Scope38=(()=>{
    const g=c.getContext('2d')
    g.setTransform(f,0,0,f,0,0);g.clearRect(0,0,W,H)
    const {cols,rows,w,gutter,len,dy}=frame(W,H,channels.length)
+   const range=[start,end,Math.round(len*f)].join(':')
+   if(range!==selectedRange){
+    selectedRange=range
+    display=channels.map((_,i)=>envelope(samples,i,start,end,Math.round(len*f)))
+   }
    const order=cols===2&&channels.length===10?[0,1,2,3,8,4,5,6,7,9]:channels.map((_,i)=>i)
    const index=hover??b??a
    status.textContent=index==null?'时序 · 峰值':time((index+1)/hz)
@@ -69,9 +98,9 @@ const Scope38=(()=>{
     g.fillText(val==null?'OL':(val*scale).toFixed(2)+u,x+len+8,top+dy*.68,66)
     g.lineWidth=1.35;g.beginPath()
     let pen=false
-    for(let j=start;j<=end;j++){
+    for(const j of display[i]){
+     if(j===-1){pen=false;continue}
      const v=samples[j][i]
-     if(!Number.isFinite(v)){pen=false;continue}
      if(pen)g.lineTo(cx(j),cy(v*scale));else g.moveTo(cx(j),cy(v*scale))
      pen=true
     }
@@ -145,10 +174,17 @@ const Scope38=(()=>{
     '<p>采样率 '+esc(value(hz,'Hz'))+' · 参考端 '+esc(data.reference)+' · '+esc(data.solver)+' · '+data.substeps+' 模拟子步</p>'+
     '<p>有效值含直流分量。频率按相邻上升沿的平均间隔估算。高电平按全程幅度中点以上的时间统计。缺样时不估频率和占比，短记录和混叠可能影响结果。</p>'+
     (warnings.length?'<pre>'+esc(warnings.join('\n'))+'</pre>':'')+
-    '<button id="export38" class="primary">导出原始采样 CSV</button></section>')
+    '<div class="capture51"><button id="spectrumOpen51">频谱与通道延迟</button><button id="export38" class="primary">导出原始采样 CSV</button>'+
+    '<label>记录长度 <select id="records51">'+[...new Set([ticks,256,512,1024,2048,4096,8192,16384,32768])].sort((a,b)=>a-b).map(t=>'<option value="'+t+'" '+(t===ticks?'selected':'')+'>'+t+' 拍</option>').join('')+'</select></label><button id="capture51">重新采样</button></div></section>')
+   $('#spectrumOpen51').onclick=()=>Compute51.panel(data)
+   $('#capture51').onclick=()=>{
+    const length=+$('#records51').value
+    $('#modal').close()
+    Lab32.scope(data.substeps,length).catch(failure)
+   }
    $('#export38').onclick=()=>saveFile('trace-'+ticks+'-samples.csv',new Blob([csv(data)],{type:'text/csv;charset=utf-8'})).catch(failure)
   }
   return render
  }
- return {csv,frame,mount}
+ return {csv,frame,mount,envelope}
 })()

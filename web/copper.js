@@ -52,7 +52,7 @@ const Copper=(()=>{
  }
  function clearance(ctx,changes){
   const list=ctx.c.wires.map(w=>changes.get(w.id)||w)
-  const bad=Engine.check({...ctx.c,wires:list},ctx.pins,ctx.a).find(e=>!e.id||changes.has(e.id)||!ctx.errors.some(t=>t.id===e.id&&t.message===e.message))
+  const bad=Engine.check({...ctx.c,wires:list},ctx.pins,ctx.a).find(e=>!e.id||changes.has(e.id)||changes.has(e.related)||!ctx.errors.some(t=>t.id===e.id&&t.message===e.message))
   if(bad)err((bad.id||'')+' '+bad.message)
   for(const w of changes.values()){
    const path=clean(points(w,ctx.pins))
@@ -80,6 +80,65 @@ const Copper=(()=>{
   requireOk(!w.routeLock||allowPair&&w.pair10,'该走线已锁定，请先解锁。')
  }
  const route=(w,pts)=>({...w,pcb:clean(pts).slice(1,-1),unrouted:false})
+ // Plan a complete mounting pattern on a private candidate. Every group is
+ // solved in a local mm frame. Never move a pin, via or locked segment.
+ function avoidHoles(q){
+  const ctx=context(q),holes=Fixture.holes(q.board),changes=new Map(),nets=new Set(q.wires.map(w=>w.id))
+  requireOk(holes.length,'请先设置安装孔。')
+  const before=Fixture.check(ctx.c,ctx.pins)
+  if(!before.length)return {project:q,before,tracks:[],extra:0}
+  const message=['','遇到固定走线、过孔或差分对','端部没有足够的折弯空间','不能留足螺柱净距','原走线间距不足']
+  for(const h of holes){
+   if(!before.some(e=>e.hole===h.id))continue
+   for(const axis of ['x','y']){
+    const v=normal(axis)
+    const groups=new Map()
+    for(const w0 of ctx.c.wires){
+     const w=changes.get(w0.id)||w0
+     if(w.implicit||w.unrouted)continue
+     const fixed=!!(w.derived||!nets.has(w.id)||w.pair10||w.routeLock||w.pcb.some(p=>p.via38))
+     for(const s of layerSegments(w,ctx.pins)){
+      if(Math.abs(s.a[v]-s.b[v])>1e-8)continue
+      const a=Fixture.point(q.board,s.a),b=Fixture.point(q.board,s.b)
+      const x=a[axis]-h[axis],u=b[axis]-h[axis],y=a[v]-h[v]
+      if(x*u>0)continue
+      const sign=y< -1e-9?-1:1
+      const key=(1+s.layer)*sign
+      if(!groups.has(key))groups.set(key,[])
+      groups.get(key).push({w,s,sign,raw:[x,u,Math.abs(y),1.4*mm,Number(fixed)]})
+     }
+    }
+    const additions=new Map()
+    for(const bank of groups.values()){
+     if(!bank.some(t=>t.raw[2]<h.R+h.gap+.7*mm-EPS))continue
+     requireOk(bank.length<=192,h.id+' 邻近平行走线超过 192 条。')
+     // The native editor checks 2.4 board units centre to centre, with
+     // 1.4 units of copper. Use the stricter one-unit edge spacing.
+     const r=Engine.shove([h.R,h.gap,mm,bank.length,...bank.flatMap(t=>t.raw)])
+     if(r[0])err(h.id+' · '+bank[r[1]].w.id+' '+message[r[0]]+'。')
+     for(let j=2;j<r.length;j+=9){
+      const {w,s,sign}=bank[r[j]],bend=[]
+      for(let k=j+1;k<j+9;k+=2){
+       bend.push(pt(axis,q.board[axis]+(h[axis]+r[k])/mm,q.board[v]+(h[v]+sign*r[k+1])/mm))
+      }
+      if(!additions.has(w))additions.set(w,[])
+      additions.get(w).push([s.i,bend])
+     }
+    }
+    for(const [w,added] of additions){
+     const pcb=w.pcb.slice()
+     for(const [i,bend] of added.sort((a,b)=>b[0]-a[0]))pcb.splice(i,0,...bend)
+     changes.set(w.id,{...w,pcb})
+    }
+   }
+  }
+  const candidate=result(ctx,changes)
+  const remaining=Fixture.check(conductive(candidate),ctx.pins)
+  if(remaining.length)err(remaining[0].message+' 仅能推挤横向或纵向直线段。')
+  let extra=0
+  for(const [id,w] of changes)extra+=length(points(w,ctx.pins))-length(points(wire(q,id),ctx.pins))
+  return {project:candidate,before,tracks:[...changes.keys()],extra}
+ }
  function mainLine(s,axis){
   const n=normal(axis)
   return Math.abs(s.a[n]-s.b[n])<EPS&&Math.abs(s.a[axis]-s.b[axis])>EPS
@@ -442,5 +501,5 @@ const Copper=(()=>{
   }
   return corners.sort((a,b)=>a.deg-b.deg)
  }
- return {context,mm,points,wire,spans,layerSegments,segments,length,clean,push,verifyPairs,pair,release,tune,named,rename,alternatives,returns,acute}
+ return {avoidHoles,context,mm,points,wire,spans,layerSegments,segments,length,clean,push,verifyPairs,pair,release,tune,named,rename,alternatives,returns,acute}
 })()

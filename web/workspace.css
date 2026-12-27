@@ -122,6 +122,8 @@ footer{padding:0 10px;background:#1b1e24;color:#b6c2d0;gap:18px;font-size:11.5px
 footer #unitmode,footer #coordinates{color:#a7bcd1}
 footer button{color:#cbd4df}
 #panel10{font-size:13px}
+#avoidLabel51{display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer;font-size:13px}
+#left10 #avoid51{width:17px;height:17px;accent-color:var(--accent,#0861b9);margin:0;flex:none}
 #tabs10{display:flex;border-bottom:1px solid #bdcad6;margin-bottom:12px;overflow:auto}
 #tabs10 button{height:34px;flex:none;font-size:13px;padding:0 15px;border-radius:0;font-weight:500}
 #tabs10 .on{color:#1263af;background:#edf5ff;box-shadow:inset 0 -2px #1263af}
@@ -220,6 +222,38 @@ footer button{color:#cbd4df}
  #tool11 .bottom10 button{flex:1}
 }
 
+/* Keep the drawing, the edited dimension and apply/undo status visible
+   together on short, touch-first screens. Each side scrolls independently. */
+#tool11 #left10 #avoidLabel51{display:flex;align-items:center;gap:7px;margin:0 0 4px}
+#tool11 #avoid51:disabled{cursor:default}
+#modal.cad11:has(#tool11){max-height:96vh;max-height:96dvh}
+#modal.cad11:has(#tool11) #content{max-height:calc(96vh - 47px);max-height:calc(96dvh - 47px);padding:8px 14px 10px}
+#tool11 .bottom10{position:sticky;bottom:0;z-index:1;background:var(--panel);padding:8px 0 0}
+#tool11 #left10,#tool11 #right10{min-width:0}
+@media(max-height:610px) and (min-width:570px){
+ #modal.cad11:has(#tool11) #content{padding:3px 10px 5px}
+ #tool11 .split10{display:grid;grid-template-columns:minmax(210px,36%) minmax(0,1fr);gap:12px;max-height:none}
+ #tool11 #tabs10{margin-bottom:4px}
+ #tool11 #left10,#tool11 #right10{height:calc(96vh - 154px);height:calc(96dvh - 154px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+ #tool11 #left10{padding-right:5px}
+ #tool11 #mount11{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tool11 #left10 label{margin-bottom:4px}
+ #tool11 .pcb10{height:calc(96vh - 190px);height:calc(96dvh - 190px)}
+ #tool11 .bottom10{margin:5px 0 0;padding:5px 0 0;flex-wrap:nowrap}
+ #tool11 .bottom10 button{flex:none}
+ #tool11 #notice11{flex:1;max-height:34px;overflow:auto}
+}
+@media(max-width:569px){
+ #modal.cad11:has(#tool11) #content{padding:6px 8px}
+ #tool11 #tabs10{margin-bottom:6px}
+ #tool11 #left10 label{margin-bottom:4px}
+ #tool11 #left10 #on11{padding-top:6px;margin:2px 0 6px;min-height:30px}
+ #tool11 #left10 #avoidLabel51{min-height:32px}
+ #tool11 .pair11{gap:0 7px}
+ #tool11 .bottom10{margin:5px 0 0}
+ #tool11 .pcb10{height:clamp(120px,22vh,190px)}
+ #tool11 .split10{gap:3px}
+}
 #legend12{display:flex;gap:14px;margin:9px 0;color:var(--text)}
 #legend12 span:first-child{color:#ff8b81}
 #legend12 span:nth-child(2):not(:last-child){color:#ffcb71}

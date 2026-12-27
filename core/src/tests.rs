@@ -249,6 +249,20 @@ fn ohmmeter_uses_one_volt_only_when_unpowered() {
 }
 
 #[test]
+fn resistance_probe_is_local_to_its_island() {
+    let parts = [(16, 3, 1.), (2, 2, 220.), (1, 2, 5.), (2, 2, 500.)];
+    let mut wires = vec![(0, 3), (1, 4), (5, 7), (6, 8)];
+    let r = analyze(&parts, &wires);
+    assert!(r.solved);
+    near(r.readings[0][1], -1. / 220.);
+    near(r.readings[2][1], -5. / 500.);
+    wires.push((3, 6));
+    let invalid = analyze(&parts, &wires);
+    assert!(!invalid.solved);
+    assert!(invalid.readings[0][1].is_nan());
+}
+
+#[test]
 fn tee_preserves_branch_currents() {
     let r = analyze(
         &[(1, 2, 5.), (17, 1, 0.), (2, 2, 1000.), (2, 2, 2000.)],

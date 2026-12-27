@@ -74,7 +74,7 @@
     ['error', () => '电源正负极短接，已停止求解该回路。'],
     ['info', () => '添加直流电源后可计算工作点。'],
     ['info', n => n+' 个独立供电区域，电位分别以各自参考点为零。'],
-    ['error', n => '该供电区域有 '+n+' 个未知量，超过单区上限 192。'],
+    ['error', n => '该供电区域有 '+n+' 个未知量，超过直流单区上限 8192。'],
     ['error', () => '方程无唯一解，请检查并联理想电源及电源闭环。'],
     ['error', () => '非线性器件迭代未收敛，暂缺该回路读数。'],
     ['warning', a => 'LED 电流约 '+pretty(a*1000)+' mA，超过预设 20 mA 提醒值。'],
@@ -109,22 +109,34 @@
     });
   }
 
-  function analyze(project) {
+  function analyze(project, devices=null) {
     const response = {nets:[],pinNet:dict(),readings:dict(),issues:[],unmodeled:[],ok:false};
     try {
       const {parts,wires} = project;
       const model = indexProject(project);
       const {pins,index} = model;
       let result, labels;
+      const channels=[];
       if (wasm) {
         const input = [parts.length,wires.length];
         for (const p of parts) {
           const value = p.value === '' || p.value == null ? NaN : Number(p.value);
-          input.push(p.scope ? 18 : kinds.get(p.type) ?? 0,p.pins.length,value);
+          const profile=p.type==='custom' && devices?.get(p.id);
+          input.push(profile ? (profile.connector?20:19) : p.scope ? 18 : kinds.get(p.type) ?? 0,p.pins.length,value);
           if(p.type==='pot')input.push(p.tap??.5);
         }
         for (const w of wires) input.push(index(w.a),index(w.b));
-        result = run(1,input);
+        if(devices){
+          parts.forEach((p,owner)=>{
+            if(p.type==='custom') for(const c of devices.get(p.id)?.channels||[]){
+              if(channels.length>=8192)throw Error('器件模型超过 8192 个支路。');
+              channels.push({...c,id:p.id,owner});
+            }
+          });
+          input.push(channels.length);
+          for(const c of channels)input.push(c.owner,c.kind,c.a,c.b,c.plus??0,c.minus??0,c.rail??0,c.value);
+        }
+        result = run(devices?20:1,input);
         labels = result.subarray(2,2+pins.length);
         response.ok = result[0] === 1;
       } else {
@@ -158,12 +170,17 @@
           if(p.type==='ohmmeter')response.readings[p.id].ohms=current?Math.abs(voltage/current):null;
         }
       }
+      if(devices)response.channels=channels.map(({owner,...c})=>{
+        const voltage=result[cursor++],current=result[cursor++];
+        return {...c,voltage:Number.isFinite(voltage)?voltage:null,current:Number.isFinite(current)?current:null};
+      });
+      if(cursor>result.length || (result.length-cursor)%3)throw Error('器件计算核心与应用版本不匹配。');
       while (cursor < result.length) {
         const code = result[cursor++], i = result[cursor++], detail = result[cursor++];
-        const id = code === 9 || code === 10 ? '' : (code >= 4 && code <= 6 ? wires : parts)[i].id;
+        const id = code === 9 || code === 10 ? '' : (code >= 4 && code <= 6 ? wires[i] : parts[i]??channels[i-parts.length]).id;
         if(code===1)response.unmodeled.push(id);
         const [level,label] = explanations[code];
-        const explanation=code===3&&parts[i]?.type==='ohmmeter'?'欧姆表使用 1 V 测试源，请移除外部激励和其他欧姆表。':label(detail)
+        const explanation=code===3&&parts[i]?.type==='ohmmeter'?'欧姆表使用 1 V 测试源，请移除同一回路的外部激励和其他欧姆表。':label(detail)
         response.issues.push({...problem(explanation,id,level),code});
       }
     } catch (error) {
@@ -331,12 +348,12 @@
       const profile=board.profile36?Profile36.test(board):null
       const outside = p => p.x<board.x+5 || p.y<board.y+5 || p.x>board.x+board.w-5 || p.y>board.y+board.h-5;
       const entries = [], seen = new Set();
-      function flag(id,message) {
+      function flag(id,message,related) {
         const key = JSON.stringify([id,message]);
         if (seen.has(key)) return;
         if (issues.length >= 200) throw Error('已列出前 200 个问题，请修正后再次检查。');
         seen.add(key);
-        issues.push(problem(message,id));
+        issues.push(related ? {...problem(message,id),related} : problem(message,id));
       }
       function insert(a,b,id,network,layer) {
         if (entries.length >= 60000) throw Error('最多支持 60000 个焊盘和线段。');
@@ -384,7 +401,7 @@
         const via=a.layer===-2||b.layer===-2
         const message=via?(holes===2?'过孔或焊盘重叠或过近。':'异网过孔与走线过近。'):
           ['同层异网走线相交或过近。','异网焊盘与走线过近。','焊盘重叠或过近。'][holes]
-        flag(a.id,'与 '+b.id+' 的'+message)
+        flag(a.id,'与 '+b.id+' 的'+message,b.id)
       }
       if(wasm){
         const input=[entries.length],labels=new Map()
@@ -453,10 +470,45 @@
     if(x[0])throw Error('电路浮空或矩阵奇异，请检查回路。');
     return x.slice(1);
   }
+  function spectrum(samples,window='hann',remove=true){
+    if(!wasm||!Number.isInteger(samples?.length)||samples.length<8||samples.length>32768||
+       !['hann','rect'].includes(window)||typeof remove!=='boolean'||!samples.every(Number.isFinite))throw Error('频谱需要 8 至 32768 个无缺口的采样点。')
+    const packet=new Float64Array(samples.length+3)
+    packet.set([samples.length,window==='hann'?1:0,Number(remove)])
+    packet.set(samples,3)
+    const data=run(21,packet),size=data[0]
+    if(data.length!==size+4)throw Error('FFT 数据不完整。')
+    return {size,mean:data[1],amplitude:Float64Array.from({length:size/2+1},(_,k)=>data[2+k*2]),phase:Float64Array.from({length:size/2+1},(_,k)=>data[3+k*2])}
+  }
+  function correlate(input,reference,radius){
+    if(!wasm||!Array.isArray(input)||!input.length||input.length>20||reference.length<8||reference.length>32768||
+       !Number.isInteger(radius)||radius<0||radius>=reference.length||radius>256||!reference.every(Number.isFinite)||
+       input.some(row=>row.length!==reference.length||!row.every(Number.isFinite)))throw Error('互相关输入长度或范围无效。')
+    const n=reference.length,bins=radius*2+1
+    const step=Math.min(Math.floor(359998/n)-1,Math.floor(48000000/n/bins))
+    const all=new Float64Array(input.length*bins)
+    for(let m=0;m<input.length;m+=step){
+      const count=Math.min(input.length-m,step)
+      const packet=new Float64Array(3+n*(count+1))
+      packet.set([n,count,radius]);packet.set(reference,3)
+      for(let j=0;j<count;j++)packet.set(input[m+j],3+n*(j+1))
+      const block=run(22,packet)
+      if(block.length!==count*bins)throw Error('互相关返回数据不完整。')
+      all.set(block,m*bins)
+    }
+    return all
+  }
   function waveform(samples,hz){
     if(!wasm)throw Error('Rust 波形内核尚未就绪。')
     const n=samples.length,m=samples[0]?.length
-    if(!Number.isInteger(m)||m<1||m>20||n<2||n>4096)throw Error('波形记录长度或通道数无效。')
+    if(!Number.isInteger(m)||m<1||m>20||n<2||n>32768)throw Error('波形记录长度或通道数无效。')
+    const limit=Math.floor(359998/(2*n))
+    if(m>limit){
+      const result=[]
+      if(samples.some(row=>row.length!==m))throw Error('波形通道数不一致。')
+      for(let i=0;i<m;i+=limit)result.push(...waveform(samples.map(row=>row.slice(i,i+limit)),hz))
+      return result
+    }
     const raw=new Float64Array(3+2*m*n)
     raw.set([hz,m,n])
     let k=3
@@ -468,7 +520,7 @@
         raw[k++]=v??0
       }
     }
-    const data=run(14,raw)
+    const data=run(n>4096?23:14,raw)
     if(data.length!==m*9)throw Error('波形测量返回字段不完整。')
     return Array.from({length:m},(_,i)=>{
       const [valid,lo,hi,mean,rms,pp,edges,hertz,duty]=data.subarray(i*9,(i+1)*9)
@@ -485,5 +537,21 @@
     if(x[0])throw Error('联合模拟计算量过大，请减小步数或拆分电路。');
     return x.slice(1);
   }
-  window.Engine = Object.freeze({analyze,route,routeAdvanced,check,meander,intersects,distanceSquared,contacts,linear,mixed,waveform,ready,get available(){return !!wasm}});
+  // Separate bounded UTF-8 input keeps full board syntax and opaque data intact.
+  function boardCopy(bytes,flags,annulus,expansion){
+    if(!wasm?.pcb_prepare)throw Error('板图转换核心尚未就绪。')
+    if(!(bytes instanceof Uint8Array)||!Number.isInteger(flags)||flags<1||flags>127||
+       !Number.isFinite(annulus)||!Number.isFinite(expansion)||annulus<0||annulus>1||expansion<0||expansion>.25||
+       ((flags&2)&&annulus<=0))throw Error('请选择处理项并核对孔环和阻焊参数。')
+    const ptr=wasm.pcb_prepare(bytes.byteLength)
+    if(!ptr)throw Error('需要不超过 16 MiB 的 KiCad 板图。')
+    new Uint8Array(wasm.memory.buffer,ptr,bytes.byteLength).set(bytes)
+    const len=wasm.pcb_convert(flags,annulus,expansion)
+    if(!len)throw Error('板图语法或尺寸无效，需使用 KiCad 6 及以上版本另存的板文件。')
+    const data=new Uint8Array(wasm.memory.buffer,wasm.pcb_result(),len)
+    const end=data.indexOf(10)
+    const counts=JSON.parse(new TextDecoder().decode(data.subarray(0,end)))
+    return {counts,bytes:data.slice(end+1)}
+  }
+  window.Engine = Object.freeze({boardCopy,restrict:raw=>run(26,raw).slice(),shove:raw=>run(25,raw).slice(),analyze,route,routeAdvanced,check,importRules:raw=>run(24,raw).slice(),meander,intersects,distanceSquared,contacts,linear,mixed,waveform,spectrum,correlate,ready,get available(){return !!wasm}});
 })();

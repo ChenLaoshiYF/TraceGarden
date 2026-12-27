@@ -306,7 +306,7 @@ function menu(){
  m.innerHTML=action('commands10','search','查找命令','Ctrl K')+
   (innerWidth<=1050?action('shape36','pcb','板形与铣槽')+action('lesson36','bolt','交互实验 · 分压与负载'):'')+
   group('工程',[['open','folder','打开 / 导入','Ctrl O'],['save','save','另存工程','Ctrl S'],['blank','plus','新建工程','Ctrl N'],['rename','edit','重命名'],['transfer','folder','文件迁移'],['versions','box','元件库版本与通知'],['letters','note','注释字体替换'],['merge','wire','三方合并'],['sheets','sch','跨页网络']])+
-  group('设计',[['rack','grid','多通道电表 / 联合仿真'],['benches','bb','面包板规格与拼装'],['mcu14','box','单片机与开发板'],['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
+  group('设计',[['devices51','bolt','器件工作点','端子 / 外接试验'],['rack','grid','多通道电表 / 联合仿真'],['benches','bb','面包板规格与拼装'],['mcu14','box','单片机与开发板'],['traces','pcb','布线约束','差分 / 等长'],['integrity','pcb','分割 / 环路 / 弯折'],['modules','box','子电路库'],['inkSettings','pen','批注图层'],['linked','sch','交叉探查']])+
   (view!=='code'&&(view!=='bb'||!project.breadboard)?action('arrange','grid','自动整理当前布局'):'')+
   group('装配',[['assembly','list','溯源码与装配朗读'],['scan13','pcb','扫码查位号'],['step13','box','STEP 外壳'],['orient13','image','拍照核对方向'],['repair13','image','返修对照']])+
   group('制造',[...(innerWidth>1050?[['shape36','pcb','板形与铣槽','轮廓 / DXF / SVG']]:[]),['mechanical','pcb','板框与安装孔','治具 / 拼板'],['datum','pcb','封装原点与开孔'],['room11','box','外形与装配约束'],['strip','grid','条形洞洞板'],['films','pcb','制板文件比对'],['bom','list','物料清单']])+
@@ -317,10 +317,11 @@ function menu(){
  m.scrollTop=0
 }
 function showChecks(){
- modal('设计检查 · '+vNames[view],(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
+ modal('设计检查 · '+vNames[view],(project.eda?.rules51?action('rules51','pcb','原板设计规则','EAGLE · KiCad 项目规则'):'')+(problems.map(k=>`<div class="issue ${k.level}" data-jump="${esc(k.id||'')}">${esc(k.id||'')} ${esc(k.message)}</div>`).join('')||'<p>当前检查规则下未发现异常。</p>')+'<p>检查覆盖基础连通和直流模型。PCB 视图另检查板边、焊盘和走线间距。结果仅供设计预览。</p>')
 }
 function readouts(){
- modal(analysis.unmodeled.length?'直流工作点 · 部分模型':'直流工作点',Object.entries(analysis.readings).map(([id,r])=>row(id,`<b>${'ohms' in r?(unit(r.ohms,'Ω')+' · '):''}${unit(r.voltage,'V')}　${unit(r.current,'A')}　${unit(r.power,'W')}</b>`)).join('')+'<p>双脚器件电流从第一脚流向第二脚。三极管显示 VCE / IC，电位器显示滑臂对 1 脚的电压和该段电流。二极管与 LED 使用近似模型，读数供学习参考。无模型的元件按开路处理。</p>'+action('check','check','查看设计检查'))
+ const pack=project.parts.some(t=>t.type==='custom')?action('devices51','bolt','器件工作点','原接点与外接试验'):''
+ modal(analysis.unmodeled.length?'直流工作点 · 部分模型':'直流工作点',pack+Object.entries(analysis.readings).map(([id,r])=>row(id,`<b>${'ohms' in r?(unit(r.ohms,'Ω')+' · '):''}${unit(r.voltage,'V')}　${unit(r.current,'A')}　${unit(r.power,'W')}</b>`)).join('')+'<p>双脚器件电流从第一脚流向第二脚。三极管显示 VCE / IC，电位器显示滑臂对 1 脚的电压和该段电流。二极管与 LED 使用近似模型，读数供学习参考。无模型的元件按开路处理。</p>'+action('check','check','查看设计检查'))
 }
 function changeField(key,input){
  const p=component(),w=wire(),text=input.value.trim();

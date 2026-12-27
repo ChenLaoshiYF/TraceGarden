@@ -121,7 +121,7 @@ const Power33=(()=>{
   }
   return t
  }
- function equivalent(input){
+ function equivalent(input,extended=true){
   const q=structuredClone(input)
   if(q.breadboard||q.eda||!q.parts.some(t=>['battery','current'].includes(t.type)))return {skip:'请先指定独立电源并切回原理图'}
   if([...q.parts,...q.wires].some(t=>t.id.startsWith('UNO43')))return {skip:'模型编号冲突'}
@@ -162,11 +162,16 @@ const Power33=(()=>{
    if(t.type!=='custom')continue
    const servo=t.moduleId==='3234DBDC80leg'&&t.pins.join('/')==='gnd/vcc/pulse'
    const sensor=['1000ABDD10011','2012BCEC1FBThermistorModuleID'].includes(t.moduleId)&&t.pins.join('/')==='pin 0/pin 1'
-   if(!servo&&!sensor)continue
-   const r=add('UNO43L'+loads.length,servo?500:10000,t.id+(servo?' · 静态负载':' · 传感器工作点'))
+   const ldr=t.moduleId==='2010BBCD20113PhotocellModuleID'&&t.pins.join('/')==='pin 0/pin 1'
+   const motor=t.moduleId==='1000FADF10011leg'&&t.pins.join('/')==='pin 1/pin 2'
+   const piezo=t.moduleId==='8abf6496b5d466c7a1893c17a296a676'&&t.pins.join('/')==='pin1/pin2'
+   const button=t.moduleId==='20A9BBEE34_ST'&&t.connectorIds?.length===4&&t.buses?.length===2&&
+    t.buses.every(bus=>bus.length===2&&bus.every(id=>t.connectorIds.includes(id)))&&new Set(t.buses.flat()).size===4
+   if(!servo&&!sensor&&(!extended||!ldr&&!motor&&!piezo&&!button))continue
+   const r=add('UNO43L'+loads.length,servo?500:motor?100:button||piezo?10000000:10000,t.id+(motor?' · 零转速绕组假设':button?' · 释放态漏电':piezo?' · 直流漏电':servo?' · 静态负载':' · 传感器工作点'))
    loads.push(t.id)
    const port=servo?add('UNO43S'+loads.length,100000,t.id+' · 脉冲输入'):null
-   const repl=servo?[r+':1',r+':0',port+':0']:[r+':0',r+':1']
+   const repl=button?t.connectorIds.map(k=>r+':'+t.buses.findIndex(bus=>bus.includes(k))):servo?[r+':1',r+':0',port+':0']:[r+':0',r+':1']
    repl.forEach((v,i)=>pins.set(t.id+':'+i,v))
    for(const w of q.wires)for(const side of ['a','b'])if(w[side].startsWith(t.id+':'))w[side]=pins.get(w[side])
    q.parts=q.parts.filter(x=>x!==t)
@@ -185,7 +190,7 @@ const Power33=(()=>{
   if(new Set(map.values()).size!==map.size)return {skip:'并网'}
   for(const r of branches){
    const t=after.readings[r.id]
-   if(!t||!Number.isFinite(t.current)||Math.abs(t.current-t.voltage/r.value)>1e-8)return {skip:'支路电流异常'}
+   if(!t||!Number.isFinite(t.current)||Math.abs(t.current-t.voltage/r.value)>1e-8)return extended?equivalent(input,false):{skip:'支路电流异常'}
   }
   return {q,loads,missing:after.unmodeled,ports:[...pins],current:after.readings[main].current}
  }

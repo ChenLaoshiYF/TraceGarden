@@ -107,3 +107,24 @@ body[data-scope38="open"] #lower{bottom:calc(var(--traceHeight,0px) + 7px)}
  #scope32{height:100%;max-height:none}
  #scope32 button,#scope32 #hide32,#scope32 select,#time38 button{min-height:32px}
 }
+
+#meter38 .capture51,#spectrum51 #values51,#spectrum51 #peaks51{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#spectrum51 #values51,#meter38 .capture51{justify-content:space-between}
+#spectrum51 #control51{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+#spectrum51 label{display:grid;min-width:0;gap:4px;flex:1 1 110px;color:#40566e;font-size:12px}
+#spectrum51 button,#spectrum51 input,#spectrum51 select,#meter38 .capture51 button,#meter38 .capture51 select{min-height:34px;border:1px solid #bdcbd8;color:#243e53;background:#fff;border-radius:3px;font-size:13px;padding:4px 9px}
+#spectrum51 button:hover,#meter38 .capture51 button:hover{background:#deedf9}
+#spectrum51 button[type=submit],#meter38 #spectrumOpen51{background:#105e97;border-color:#105e97;color:#fff}
+#spectrum51 #fft51{display:block;width:100%;height:clamp(175px,32dvh,355px);background:#101e2c;cursor:crosshair;touch-action:none}
+#spectrum51 output{font:13px/1.55 Consolas,monospace;color:#284967;overflow-wrap:anywhere}
+#spectrum51 #latency51{overflow:auto;max-height:29dvh;border:1px solid #cad5df}
+#spectrum51 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+#spectrum51 th,#spectrum51 td{text-align:right;background:white;padding:6px 10px;font-size:13px;color:#243647;border-bottom:1px solid #dce4eb}
+#spectrum51 th:first-child,#spectrum51 td:first-child{text-align:left}
+#spectrum51 th{position:sticky;top:0;background:#e0eaf1;font-weight:500}
+#spectrum51 p{font-size:12px;color:#4c6073}
+@media (pointer:coarse),(max-width:720px){
+ #spectrum51 button,#spectrum51 input,#spectrum51 select,#meter38 .capture51 button,#meter38 .capture51 select{min-height:44px}
+ #spectrum51 #peaks51{flex-wrap:nowrap;overflow:auto}
+ #spectrum51 #peaks51 button{white-space:nowrap;flex:none}
+}

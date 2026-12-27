@@ -1,15 +1,20 @@
 //! TraceGarden circuit solver and two-layer orthogonal router.
 //! All coordinates and electrical parameters are transferred as f64 arrays.
 
+mod board_exchange;
+mod board_rules;
 mod breadboard;
 mod clearance;
 mod dc;
 mod fritzing;
+mod keepout;
 mod linear;
 mod mixed;
 mod router;
 mod scope;
+mod shove;
 mod spatial;
+mod spectrum;
 #[cfg(test)]
 mod tests;
 mod tuning;
@@ -79,6 +84,13 @@ pub fn compute(task: u32, packet: &[f64]) -> Option<Vec<f64>> {
         17 => fritzing::compare(&mut input),
         18 => fritzing::pose(&mut input),
         19 => fritzing::dock(&mut input),
+        20 => dc::analyze_devices(&mut input),
+        21 => spectrum::spectrum(&mut input),
+        22 => spectrum::correlate(&mut input),
+        23 => scope::wide(&mut input),
+        24 => board_rules::audit(&mut input),
+        25 => shove::plan(&mut input),
+        26 => keepout::audit(&mut input),
         _ => None,
     }
 }

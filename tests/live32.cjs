@@ -19,9 +19,10 @@ async function call(name,args={},err=false){
 }
 ;(async()=>{
  const info=await send('initialize',{protocolVersion:'2025-06-18'})
- assert.equal(info.serverInfo.version,'0.40.0')
+ assert.equal(info.serverInfo.version,'0.40.4')
  const tools=(await send('tools/list')).tools
- assert.equal(tools.length,26)
+ assert.equal(tools.length,28)
+ assert.ok(tools.find(t=>t.name==='tg_board_copy')?.inputSchema.properties.candidateSha256)
  assert.ok(tools.find(t=>t.name==='tg_preview')?.annotations.readOnlyHint)
  assert.ok((await call('windows')).windows.includes(pid))
  const original=await call('project')
@@ -143,6 +144,17 @@ async function call(name,args={},err=false){
   const k=await call('export',{rev:applied.rev,format:'kicad_pcb',name:'pcblayers38'})
   const txt=fs.readFileSync(k.file,'utf8')
   assert.equal((txt.match(/\(via \(at /g)||[]).length,1)
+  const copy={file:k.file,vias:true,annulus:.4}
+  const before=await call('board_copy',copy)
+  assert.equal(before.sha256,require('node:crypto').createHash('sha256').update(txt).digest('hex'))
+  assert.ok(before.requiresDrc)
+  const config={...copy,name:'migration51',sha256:before.sha256,candidateSha256:before.candidateSha256}
+  await call('board_copy',{...config,candidateSha256:'wrong'},true)
+  const saved=await call('board_copy',config)
+  assert.equal(saved.candidateSha256,require('node:crypto').createHash('sha256').update(fs.readFileSync(saved.file)).digest('hex'))
+  assert.equal(fs.readFileSync(k.file,'utf8'),txt)
+  await call('board_copy',config,true)
+  assert.equal((await call('state')).rev,applied.rev)
   const cam=await call('export',{rev:applied.rev,format:'fab',name:'pcblayers38'})
   assert.ok(fs.statSync(cam.file).size>100)
  }

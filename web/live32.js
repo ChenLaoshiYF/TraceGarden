@@ -83,8 +83,8 @@ const Live32=(()=>{
  }
  async function execute(name,a){
   const s=state()
-  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_save','tg_example'].includes(name)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
-  if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||Leads37.active||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
+  if((['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_save','tg_example'].includes(name)||name==='tg_fixture'&&a.apply===true)&&s.rev!==a.rev)throw Error('工程已变更，请重新读取 tg_state')
+  if((['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_example','tg_view'].includes(name)||name==='tg_fixture'&&a.apply===true)&&(drag||routeStart||Leads37.active||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
   switch(name){
    case 'tg_state':break
    case 'tg_mcu':{
@@ -103,6 +103,23 @@ const Live32=(()=>{
     const q=blank(String(a.name));q.breadboard=a.breadboard!==false;replace(q);break
    }
    case 'tg_replug':Replug32.moveTo(a.id,a.end,a.hole);break
+   case 'tg_fixture':{
+    if(project.eda)throw Error('请先将外部底图转为原生可编辑工程。')
+    const shape=a.mount??project.board.mount11
+    if(!shape)throw Error('需要安装孔阵列参数。')
+    const board={...project.board,mount11:Object.fromEntries(Object.keys(Fixture.defaults).map(k=>[k,shape[k]]))}
+    const holes=Fixture.holes(board)
+    const q=validate({...structuredClone(project),board})
+    const plan=a.shove===true?Copper.avoidHoles(q):{project:q,tracks:[],extra:0}
+    const {c,pins,errors}=Copper.context(plan.project)
+    const conflicts=Fixture.check(c,pins)
+    if(a.apply===true){
+     if(conflicts.length)throw Error(conflicts[0].message)
+     commit(()=>{project=plan.project;cancelWire();running=false})
+    }
+    return {...state(),holes,conflicts,issues:errors,tracks:plan.tracks,extraMm:plan.extra,
+      routes:plan.project.wires.filter(w=>plan.tracks.includes(w.id)).map(({id,layer,pcb})=>({id,layer,pcb}))}
+   }
    case 'tg_route':{
     const result=await Route38.run({passes:a.passes,drill:a.drill,keep:a.keep,arrange:a.arrange,grow:a.grow},true)
     const {routes,...report}=result
@@ -171,6 +188,12 @@ const Live32=(()=>{
     undo(a.action==='redo');break
    case 'tg_inspect':return {...s,issues:problems,unmodeled:analysis.unmodeled,nets:analysis.nets,contacts:project.breadboard?Object.fromEntries(Benches.plan(project).used):{}}
    case 'tg_dc':
+    if(a.devices===true){
+     if(a.regulator||a.sweep||a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('器件模型不能叠加端口扫描或其他激励模式')
+     const {dc,title,sources,copy}=Devices51.experiment(project,{supply:a.supply===true,settings:a.settings,ports:a.ports})
+     return {...s,dc,title,sources,...(a.copy===true?{project:copy}:{})}
+    }
+    if(a.ports!==undefined||a.settings!==undefined||a.supply!==undefined||a.copy!==undefined)throw Error('模型设置与外接夹具需启用 devices')
     if(a.regulator===true){
      if(a.sweep||a.sketch||a.usb!==undefined||a.outputs!==undefined)throw Error('稳压试算不可叠加其他激励')
      return {...s,regulator:Reg35.run(project)}
@@ -184,12 +207,27 @@ const Live32=(()=>{
      return {...s,scenario:'教学程序单周期 · GPIO 5 V 串 33 Ω，PWM 高低态电流加权，不模拟定时器',trace:Sketch34.simulate(project,project.code)}
     }
     return {...s,dc:Lab32.dc(project,a.usb,a.outputs)}
-   case 'tg_run':return {...s,...await Lab32.sample(structuredClone(project),a)}
+   case 'tg_run':{
+    const data=await Lab32.sample(structuredClone(project),a)
+    if(a.spectrum===true)data.analysis=Compute51.compact(await Compute51.analyze(data,a))
+    if(a.summaryOnly===true)delete data.samples
+    return {...s,...data}
+   }
    case 'tg_lesson':{
     const {project:example,...readings}=Lesson36.solve(a)
     return {...s,readings,...(a.project===true?{project:example}:{})}
    }
+   case 'tg_board_copy':{
+    await Engine.ready
+    const r=Rules51.convert(Uint8Array.from(atob(a.data),c=>c.charCodeAt(0)),a)
+    if(r.bytes.length>12000000)throw Error('副本过大，请在编辑器中另存。')
+    return {...s,data:encodeBytes(r.bytes.buffer),report:r.report}
+   }
    case 'tg_drc':{
+    if(a.originalRules===true){
+     if(a.previewRoute)throw Error('检查原铜层与预演编辑布线请分两次调用。')
+     return {...s,originalRules:Rules51.audit(project)}
+    }
     const q=structuredClone(computed),pins=pinPositions(project,'pcb')
     const before=Engine.check(q,pins)
     const remaining=()=>q.wires.filter(w=>w.unrouted||w.implicit).map(w=>w.id)
@@ -217,6 +255,9 @@ const Live32=(()=>{
      const out={kind:report.kind,index:report.index,links:report.links,suggested:report.suggested,truncated:report.truncated,partial:true}
      if(report.kind==='board'&&!report.truncated){
       try{out.draft=Sheets32.projectFrom(report,report.suggested)}catch(e){out.reason=e.message}
+     }
+     if(report.index.some(t=>t.tagPins)){
+      try{out.tagDraft=Sheets32.taggedProject(report)}catch(e){out.tagError=e.message}
      }
      return out
     }

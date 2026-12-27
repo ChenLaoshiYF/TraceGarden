@@ -379,6 +379,10 @@
     const board=root.querySelector('drawing > board'),sch=root.querySelector('drawing > schematic');
     check(board||sch,'只支持 EAGLE XML 工程。');
     const d=newDoc(name,board?'EAGLE BRD':'EAGLE SCH',board?'pcb':'sch'),{eda,warnings}=d;
+    if(board&&typeof Rules51!=='undefined'){
+      const spec=Rules51.from(board,warnings)
+      if(spec)eda.rules51=spec
+    }
     const libraries=new Map(all(board||sch,'libraries > library').map(l=>[attr(l,'name'),l]));
     const contacts=new Map(),ref=(...a)=>a.join('\x1f');
     const point=(el,k=MM)=>pt(attr(el,'x'),-number(attr(el,'y')),k);
@@ -466,18 +470,51 @@
       }
       for(const v of all(n,'via')){
         const drill=number(attr(v,'drill'))*MM;
-        eda.vias.push({...point(v),w:number(attr(v,'diameter','0'))*MM||1.8*drill,drill,net:txt(net)})
+        eda.vias.push({...point(v),w:number(attr(v,'diameter','0'))*MM||(eda.rules51&&Rules51.autoSize(eda.rules51,drill/MM)*MM)||1.8*drill,drill,net:txt(net)})
       }
     }
+    // Source keepouts use an independent bit for vRestrict. Resolve the
+    // package transform before converting to the board coordinate system.
+    const restrictions=[]
+    function restrictionsFor(pkg,ref,origin,convert,r=0,mirror=false){
+      const world=p=>shift(origin,convert(p))
+      for(const f of all(pkg,'circle,rectangle,wire,polygon')){
+        const n=attr(f,'layer')
+        if(!['41','42','43'].includes(n))continue
+        const layer=n==='43'?4:(n==='41')!==mirror?1:2
+        const save=(kind,a,b,size)=>{
+          check(restrictions.length<4096,'禁布区域超过 4096 个。')
+          restrictions.push({kind,ref:txt(ref),layer,a,b,size})
+        }
+        if(f.localName==='circle'){
+          const p=world(point(f))
+          save(0,p,p,(number(attr(f,'radius'))+number(attr(f,'width','0'))*.5)*MM)
+        }else if(f.localName==='rectangle'){
+          const [x,y,u,v]=['x1','y1','x2','y2'].map(k=>number(attr(f,k))*MM)
+          const w=Math.abs(x-u),h=Math.abs(y-v)
+          if(w&&h)save(1,world(pt((x+u)/2,-(y+v)/2)),pt(w,h),(r+angle(f))*(mirror?-1:1))
+          else warnings.add('略过零面积禁布矩形。')
+        }else if(f.localName==='wire'){
+          const list=[]
+          eagleTrace(list,f,world)
+          for(const t of list)save(0,t.a,t.b,t.w/2)
+        }else warnings.add('尚未验证多边形禁布区，请在原软件检查。')
+      }
+    }
+    const plain=all(board,'plain')[0]
+    if(plain)restrictionsFor(plain,'',pt(0,0),t=>t)
+    eda.restrict51=restrictions
     const packages=new Map();
     for(const [id,l] of libraries)for(const pkg of all(l,'packages > package'))packages.set(ref(id,attr(pkg,'name')),pkg);
     for(const e of all(board,'elements > element')){
       const pkg=packages.get(ref(attr(e,'library'),attr(e,'package'))),id=attr(e,'name');
       const pads=[],pins=[],lines=[],mirror=attr(e,'rot').includes('M'),r=angle(e);
       function convert(p){const q=rot(p,r);return pt(mirror?-q.x:q.x,q.y)}
+      if(pkg)restrictionsFor(pkg,id,point(e),convert,r,mirror)
       for(const c of all(pkg,'pad,smd')){
         const smd=c.localName==='smd',num=attr(c,'name'),drill=number(attr(c,'drill','0'))*MM;
-        let w=smd?number(attr(c,'dx'))*MM:number(attr(c,'diameter','0'))*MM||drill*1.7;
+        let w=smd?number(attr(c,'dx'))*MM:number(attr(c,'diameter','0'))*MM||
+          (eda.rules51&&Rules51.autoSize(eda.rules51,drill/MM,mirror?'PadBottom':'PadTop')*MM)||drill*1.7;
         let h=smd?number(attr(c,'dy'))*MM:w;
         const raw=attr(c,'shape');
         if(raw==='long')w*=2;
@@ -501,7 +538,7 @@
       }
       add(d,id,attr(e,'value')||attr(e,'package'),pins,point(e),{pads,lines,refPos,hideRef,footprint:txt(attr(e,'package')),layer:mirror?1:0})
     }
-    warnings.add('采用 EAGLE XML 的接点和铜线。未导入覆铜与规则。自动孔环尺寸、镜像、圆角及非标准焊盘均需核对。');
+    warnings.add('采用 EAGLE XML 的接点和铜线。未导入覆铜。若含原板设计参数，可在设计检查中复核部分外层规则。镜像、圆角及非标准焊盘均需核对。');
     return finish(d)
   }
 
@@ -877,6 +914,18 @@
     if(q.eda){
       const e=q.eda;
       check(['pcb','sch'].includes(e.view)&&text(e.format),'无效的外部视图。');
+      if(e.rules51!==undefined){
+        check(e.format==='EAGLE BRD'&&e.view==='pcb','原始规则与文档类型不符。')
+        Rules51.validate(e.rules51)
+      }
+      if(e.restrict51!==undefined){
+        check(e.format==='EAGLE BRD'&&e.view==='pcb','禁布区与文档类型不符。')
+        for(const t of list(e.restrict51,4096)){
+          point(t.a);point(t.b)
+          check([1,2,4].includes(t.layer)&&text(t.ref)&&
+            (t.kind===0?size(t.size):t.kind===1&&safe(t.size)&&t.b.x>0&&t.b.y>0),'原板禁布区参数无效。')
+        }
+      }
       strokes(e.tracks);strokes(e.silk);strokes(e.outline);
       if(e.images){
         let n=0;

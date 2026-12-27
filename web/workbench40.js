@@ -8,7 +8,7 @@ const Settings40=(()=>{
  if(![2,4,8].includes(pref.tab))pref.tab=defaults.tab
  if(!FLASH40.some(t=>t[0]===pref.board))pref.board=''
  const get=k=>pref[k]
- const version='0.40.0'
+ const version='0.40.4'
  const addresses=Object.freeze({site:'https://chenlaoshiyf.github.io/TraceGarden/',update:'https://chenlaoshiyf.github.io/TraceGarden/#download',repo:'https://github.com/ChenLaoshiYF/TraceGarden',platformio:'https://docs.platformio.org/en/latest/core/installation/index.html'})
  async function link(key){
   if(!Object.hasOwn(addresses,key))return
@@ -66,6 +66,7 @@ const Settings40=(()=>{
     ${range('font','代码字号',11,26,1,' px')}
     ${options('tab','Tab 空格数',[[2,'2 空格'],[4,'4 空格'],[8,'8 空格']])}
     <label class="settingPair40 settingBoard40"><span>工程主程序的默认开发板</span><select data-setting40="board">${Code40.options(pref.board,'每次手动选择')}</select></label>
+    ${Compute51.settings()}
     <h4>本机工具链</h4>
     <p id="pioStatus40">${window.traceBench?'可手动检查 PlatformIO Core。首次编译会联网下载对应平台和编译器。':'本平台可编辑并导出 Arduino 与 PlatformIO 工程。需要本地编译或烧录时，请使用 Windows 安装版。'}</p>
     <div class="siteTools40">${window.traceBench?'<button id="probePio40">检查工具链</button>':''}<button data-link40="platformio">安装指南 ↗</button><button data-do="firmware40">编译与烧录</button></div>
@@ -100,6 +101,7 @@ const Settings40=(()=>{
    }
   }
   for(const b of box.querySelectorAll('[data-link40]'))b.onclick=()=>link(b.dataset.link40)
+  Compute51.bind()
   const probe=$('#probePio40')
   if(probe)probe.onclick=async()=>{
    probe.disabled=true
@@ -141,6 +143,7 @@ const Settings40=(()=>{
   for(const el of box.querySelectorAll('[data-mode40]'))el.onchange=()=>{Wiring.setMode(el.dataset.mode40,el.value);changed()}
   $('#resetSettings40').onclick=()=>{
    Object.assign(pref,defaults)
+   storeLocal('lagBackend51','auto');storeLocal('lagFast51','cpu');storeLocal('lagReport51',null)
    for(const k of Object.keys(live))special(k,['ruler15','grid40'].includes(k))
    for(const v of ['bb','sch','pcb'])Wiring.setMode(v,v==='pcb'?'diag':'orth')
    Code40.bind('');changed();open(which)

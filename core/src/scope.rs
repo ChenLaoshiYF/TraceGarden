@@ -95,9 +95,17 @@ fn channel(values: &[f64], hz: f64) -> [f64; 9] {
 /// Task 14. Header [Hz, channel count, ticks] followed by tick-major
 /// (is_valid, SI_value) pairs. Values for invalid slots must be zero.
 pub(crate) fn measure(input: &mut Input) -> Option<Vec<f64>> {
+    record(input, 4096)
+}
+
+pub(crate) fn wide(input: &mut Input) -> Option<Vec<f64>> {
+    record(input, 32768)
+}
+
+fn record(input: &mut Input, limit: usize) -> Option<Vec<f64>> {
     let hz = input.number()?;
     let width = input.index(20)?;
-    let count = input.index(4096)?;
+    let count = input.index(limit)?;
     if !(1e-9..=1e12).contains(&hz) || width == 0 || count < 2 || input.0.len() != width * count * 2
     {
         return None;

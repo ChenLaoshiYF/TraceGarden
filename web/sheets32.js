@@ -237,6 +237,82 @@ const Sheets32=(()=>{
    !/^(?:V|GND|AGND|DGND|A\d+$|D\d+$|P[A-K]\d+$|RESET|BOOT)/i.test(g.name)&&
    g.ports.every(t=>keys.get(t.page+'/'+t.net)===g.name)).map(g=>g.name)
  }
+ // Altium vector PDFs include CO (component) and PI (pad) annotations.
+ // Recover only unambiguous references. Crossing tracks do not join unless
+ // a segment ends at the crossing. Keep each sheet's namespace separate.
+ function tagged(v,page){
+  const refs=new Set(),groups=new Map(),pieces=[]
+  const words=v.words.filter(w=>w.s.length<96)
+  for(const w of words){
+   const m=/^CO([A-Z]{1,4}\d{1,4})$/.exec(w.s)
+   if(m)refs.add(m[1])
+   const split=/^CO((?:U|IC)\d{1,4})[A-Z]$/.exec(w.s)
+   if(split)refs.add(split[1])
+   if(/^COJ[A-Z]{2,12}$/.test(w.s))refs.add(w.s.slice(2))
+  }
+  if(!refs.size)return []
+  for(const w of words){
+   if(!w.s.startsWith('PI'))continue
+   const options=[]
+   for(let k=4;k<w.s.length-1;k++)if(w.s[k]==='0'&&refs.has(w.s.slice(2,k))&&/^[A-Z0-9]{1,5}$/.test(w.s.slice(k+1)))options.push(k)
+   if(options.length!==1)continue
+   const k=options[0],ref=w.s.slice(2,k),pad=w.s.slice(k+1)
+   if(!groups.has(ref))groups.set(ref,new Map())
+   const pins=groups.get(ref),prev=pins.get(pad)
+   if(!prev)pins.set(pad,{pad,x:w.x,y:w.y,label:'',h:w.h,w:w.w})
+   else if(Math.hypot(prev.x-w.x,prev.y-w.y)>1)prev.conflict=true
+  }
+  for(const p of v.paths)if(!p.fill&&!p.dashed&&p.ink==='#000080')for(const [[x,y],[u,z]]of p.lines){
+   if(Math.hypot(u-x,z-y)<1||Math.min(Math.abs(u-x),Math.abs(z-y))>.1)continue
+   pieces.push({x,y,u,z})
+  }
+  if(pieces.length>3500)return []
+  const parent=pieces.map((_,i)=>i)
+  function root(i){while(parent[i]!==i)i=parent[i];return i}
+  function dist(x,y,p){
+   return Math.hypot(Math.max(0,Math.min(p.x,p.u)-x,x-Math.max(p.x,p.u)),Math.max(0,Math.min(p.y,p.z)-y,y-Math.max(p.y,p.z)))
+  }
+  for(const [i,a] of pieces.entries())for(let j=0;j<i;j++){
+   const b=pieces[j]
+   if(Math.min(dist(a.x,a.y,b),dist(a.u,a.z,b),dist(b.x,b.y,a),dist(b.u,b.z,a))<.15)parent[root(i)]=root(j)
+  }
+  const result=[]
+  for(const [ref,set]of groups){
+   const pins=[...set.values()]
+   if(!pins.length||pins.some(p=>p.conflict))continue
+   for(const p of pins){
+    const match=new Set()
+    for(const [i,l]of pieces.entries()){
+     const dx=p.w>p.h?Math.min(p.w/2,10):0,dy=p.h>p.w?Math.min(p.h/2,10):0
+     if(Math.min(dist(p.x,p.y,l),dist(p.x+dx,p.y+dy,l),dist(p.x-dx,p.y-dy,l))<1.15)match.add(root(i))
+    }
+    if(match.size===1)p.track='tag'+[...match][0]
+   }
+   result.push({ref,page,model:ref,pins,conflicts:[],source:'PDF 焊盘标记',tagged:true})
+  }
+  return result
+ }
+ function taggedProject(report){
+  const q=blank('PDF · 逐页焊盘与可见导线（待核）')
+  q.breadboard=false
+  const nets=new Map()
+  for(const sheet of report.pages)for(const dev of sheet.tags||[]){
+   const part=template('custom',dev.ref+' · P'+dev.page,dev.pins.map(p=>p.pad),0)
+   part.id='P'+dev.page+'_'+dev.ref
+   const n=q.parts.length
+   const pt=pos(180+n%12*360,160+Math.floor(n/12)*550)
+   Object.assign(part,{sch:{...pt},pcb:{...pt},bb:{...pt},evidence32:dev})
+   q.parts.push(part)
+   for(const [i,p]of dev.pins.entries()){
+    if(!p.track)continue
+    const net=dev.page+'/'+p.track,b=part.id+':'+i,a=nets.get(net)
+    if(!a)nets.set(net,b)
+    else q.wires.push({id:'W'+(q.wires.length+1),a,b,bb:[],pcb:[],sch:[],layer:0,unrouted:true,color:'#008b99'})
+   }
+  }
+  if(!q.parts.length)throw Error('无明确的器件与焊盘标记')
+  return validate(q)
+ }
  async function review(file){
   const pages=[],index=[]
   let count=1,kind='board'
@@ -259,7 +335,8 @@ const Sheets32=(()=>{
      if(a.parts.length)figures.push({name,refs:a.parts.map(t=>t.ref),groups:[...nets.values()].filter(n=>n>1).length})
     }
    }
-   index.push({page:i,aux,figures,bitmap:!!d.hasBitmap,paths:v.paths.length,devices:p.devices.length,pins:p.devices.reduce((n,t)=>n+t.pins.length,0)})
+   if(!aux&&kind==='board')p.tags=tagged(v,i)
+   index.push({page:i,aux,figures,tagPins:(p.tags||[]).reduce((s,d)=>s+d.pins.length,0),bitmap:!!d.hasBitmap,paths:v.paths.length,devices:p.devices.length,pins:p.devices.reduce((n,t)=>n+t.pins.length,0)})
   }
   const report={pages,count,index,kind,truncated:count>pages.length,links:links(pages)}
   report.suggested=candidates(report)
@@ -273,9 +350,11 @@ const Sheets32=(()=>{
    devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+(d.subunits?'　'+d.subunits.join(' + '):'')+'　'+esc(d.model)+(d.excluded33?'　图面标注 '+esc(d.excluded33)+'，不装配':'')+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>(p.sourcePage?'P'+p.sourcePage+'  ':'')+p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
    '<h3>跨页信号</h3><p>仅勾选原图中已确认共网的信号。多义端口保留隔离。地与电源不按名称跨页短接。</p>'+
    report.links.map((g,i)=>'<label><input type="checkbox" value="'+i+'" '+(g.ambiguous||report.kind!=='board'?'disabled':'')+'> '+esc(g.name)+(report.suggested.includes(g.name)?'（两端有引脚）':'')+'　'+g.ports.map(p=>'P'+p.page).join(' / ')+'</label>').join('')+
+   (report.index.some(r=>r.tagPins)?'<button id="tags51">另建焊盘草图 · '+report.index.reduce((s,r)=>s+r.tagPins,0)+' 脚</button> 各页隔离，未核实的接点保持开路。':'')+
    '<p><button id="return32">返回原图</button> <button id="import32" class="primary">导入芯片与已核对网络</button></p></section>')
+  if($('#tags51'))$('#tags51').onclick=()=>{try{replace(taggedProject(report));$('#modal').close();changeView('sch')}catch(e){show(e.message)}}
   $('#return32').onclick=()=>back().catch(failure)
   $('#import32').onclick=()=>{try{const selected=[...document.querySelectorAll('#sheets32 input:checked')].map(x=>report.links[+x.value].name);const q=projectFrom(report,selected);replace(q);$('#modal').close();changeView('sch');show('已导入部分网络，请核对缺失器件、引脚和未布线端子')}catch(e){show(e.message)}}
  }
- return {review,candidates,scan,packagePins,links,read,open,projectFrom,units33}
+ return {tagged,taggedProject,review,candidates,scan,packagePins,links,read,open,projectFrom,units33}
 })()

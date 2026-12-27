@@ -11,6 +11,13 @@ const inspect=async({data,full})=>{
   await PrintScan.open(file)
   if(JSON.stringify(project.wires)!==JSON.stringify(draft.wires)||!project.pdf34)throw Error('standard PDF open mismatch')
   result.vectorProject=structuredClone(project)
+  try{
+   const {project:board}=await Seat35.assemble(structuredClone(project),'balanced')
+   const restored=validate(JSON.parse(JSON.stringify(board)))
+   const plan=Benches.plan(restored)
+   Seat35.audit(restored,project)
+   result.assembly51={project:restored,contacts:Object.fromEntries(plan.used),issues:plan.issues}
+  }catch(e){result.assemblyBlock=e.message}
  }
  try{const {q}=Assembly18.build(structuredClone(a.parts));result.candidate=q.parts.length}catch(e){result.block=e.message}
  if(result.candidate||a.frame34){
@@ -151,7 +158,7 @@ const inspect=async({data,full})=>{
   }
   if(r.vectorProject){
    const q=r.vectorProject
-   r.vectorInfo={parts:q.parts.length-q.pdf34.markers,nets:q.pdf34.netCount,contacts:q.pdf34.terminals,physical:q.breadboard}
+   r.vectorInfo={parts:q.parts.length-q.pdf34.markers,nets:q.pdf34.netCount,contacts:q.pdf34.terminals,physical:false}
    fs.writeFileSync(path.join(root,'vector-'+input.sha256+'.json'),JSON.stringify(q))
    delete r.vectorProject
   }
@@ -159,15 +166,26 @@ const inspect=async({data,full})=>{
   const required=input.devices.split(' / ').map(s=>s.match(/^P[0-9]+ (.+) ([0-9]+)$/)).filter(t=>t&&Number(t[2])>=8)
   const missing=required.filter(t=>!r.parts?.some(p=>p.model.toUpperCase()===t[1].toUpperCase()&&p.nets.filter(Boolean).length>=Number(t[2]))).map(t=>t[1])
   if(r.candidate&&missing.length)assert.ok(r.guarded&&r.detectedMissing?.length,input.file+' missing chip guard')
-  const reason=r.error||r.block||(!r.candidate?'no automatic board':missing.length?'missing chips: '+[...new Set(missing)].join(', '):'')
-  // A new surviving board requires an independent reference before counting it.
-  assert.ok(reason,'Compare newly surviving candidate to original and add reference: '+input.file)
+  let reason=r.error||r.block||(!r.candidate?'no automatic board':missing.length?'missing chips: '+[...new Set(missing)].join(', '):'')
+  r.verified51=false
+  if(r.assembly51){
+   const folder=path.join(root,'proof51',input.sha256)
+   fs.mkdirSync(folder,{recursive:true})
+   const assembly=path.join(folder,'assembly.json')
+   fs.writeFileSync(assembly,JSON.stringify(r.assembly51))
+   delete r.assembly51
+   if(input.sha256==='e90b0a893ee464169b59638bdfa7d102db5c5360d8589d8f8d62b3a953f9c1aa'&&fs.existsSync(path.join(root,'fixtures51'))){
+    require('node:child_process').execFileSync('python',[path.join(__dirname,'proof51.py'),path.join(root,input.group==='复测'?'set32':'fresh32',input.file),path.join(root,'nano-cad.zip'),path.join(root,'vector-'+input.sha256+'.json'),assembly,path.join(root,'fixtures51')],{stdio:'inherit'})
+    r.verified51=true
+    reason=''
+   }else reason='assembled; independent fixture or reference missing'
+  }else reason=r.assemblyBlock||reason||'independent comparison pending'
   rows.push({name:input.file,sha:input.sha256,...r,reason})
   fs.writeFileSync(path.join(root,'results33.json'),JSON.stringify(rows,null,2))
  }
  assert.equal(rows.length,39)
  console.log('P28',rows.filter(t=>t.vectorInfo).map(t=>[t.name,t.vectorInfo]))
- console.log('P01',rows.filter(r=>!r.reason).length,'/',rows.length)
+ console.log('P01',rows.filter(r=>r.verified51===true).length,'/',rows.length)
  assert.equal(rows.filter(r=>r.error).length,0,'scan errors, examine results33.json')
  console.log('PDF',rows.length,'partial',rows.filter(r=>r.parts?.length).length,'candidates',rows.filter(r=>r.candidate).length,'errors',rows.filter(r=>r.error).length)
  }finally{await browser.close()}

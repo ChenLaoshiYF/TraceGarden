@@ -10,7 +10,9 @@ commit=git('rev-parse','--verify',(sys.argv[1] if len(sys.argv)>1 else 'HEAD')+'
 assert re.fullmatch('[0-9a-f]{40}',commit)
 names=['Windows-x64-Setup.msi','Android.apk','OpenHarmony-unsigned.hap','macOS.dmg','Tutorials.zip','MCU.zip']
 def verify(name):
-    prefix='packages/TraceGarden-'+('0.40.1' if name=='Android.apk' else '0.40.0')+'-'
+    paths=[p for p in git('ls-tree','-r','--name-only',commit,'--','packages').splitlines() if p.endswith('-'+name)]
+    assert paths,name
+    prefix=max(paths,key=lambda p:tuple(map(int,re.search(r'TraceGarden-([0-9.]+)-',p)[1].split('.'))))[:-len(name)]
     p=repo/(prefix+name)
     assert git('rev-parse',commit+':'+prefix+name)==git('hash-object',str(p))
     expected=hashlib.sha256(p.read_bytes()).hexdigest()

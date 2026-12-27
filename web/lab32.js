@@ -85,20 +85,20 @@ const Lab32=(()=>{
     const r=Power33.equivalent(input)
     if(r.skip)throw Error(r.skip)
     await saveFile('uno-static-loads.tgarden',new Blob([JSON.stringify(r.q)],{type:'application/json'}))
-    $('#usb32 pre').textContent='静态夹具 · 5V 支路 1 kΩ，3.3V 支路 3.3 kΩ，其他输入 10 MΩ。舵机 500 Ω / 脉冲 100 kΩ，传感器 10 kΩ。未执行固件。外设替代 '+r.loads.join('、')+'。仍未建模 '+r.missing.join('、')
+    $('#usb32 pre').textContent='静态夹具 · 5V 支路 1 kΩ，3.3V 支路 3.3 kΩ，其他输入 10 MΩ。舵机 500 Ω / 脉冲 100 kΩ，传感器与光敏电阻 10 kΩ，静止电机 100 Ω，按键释放与压电漏电 10 MΩ。未执行固件。外设替代 '+r.loads.join('、')+'。仍未建模 '+r.missing.join('、')
    }catch(e){$('#usb32 pre').textContent=e.message}
   }
   $('#probe35').onclick=()=>Probe35.panel(project)
   $('#sketch34').onclick=()=>Sketch34.panel(project)
   $('#port32').onchange=$('#level32').onchange=run;run()
  }
- async function sample(q,args={}){
+ async function sample(q,args={},stop=()=>false){
   const {devices,ticks,hz,probes,reference,substeps}={...q.lab32,...args}
-  if(!Array.isArray(devices)||!devices.length||devices.length>16||!devices.every(d=>['clock','relay'].includes(d.mode))||!Number.isInteger(ticks)||ticks<8||ticks>4096||!Number.isFinite(hz))throw Error('请指定固件模式、频率与 8–4096 周期')
+  if(!Array.isArray(devices)||!devices.length||devices.length>16||!devices.every(d=>['clock','relay'].includes(d.mode))||!Number.isInteger(ticks)||ticks<8||ticks>32768||!Number.isFinite(hz))throw Error('请指定固件模式、频率与 8–32768 周期')
   const keys=new Set(q.parts.flatMap(p=>p.pins.map((_,i)=>p.id+':'+i)))
   if(!Array.isArray(probes)||probes.length<1||probes.length>12||![...probes,reference].every(k=>keys.has(k)))throw Error('采样端点不在电路中')
   const leds=q.parts.filter(p=>p.type==='led').slice(0,8)
-  const out=await Parallel.run(q,devices,ticks,r=>[...probes.map(a=>r.diff(a,reference)),...leds.map(p=>r.result.readings[p.id]?.current??null)],()=>false,hz,substeps)
+  const out=await Parallel.run(q,devices,ticks,r=>[...probes.map(a=>r.diff(a,reference)),...leds.map(p=>r.result.readings[p.id]?.current??null)],stop,hz,substeps)
   const stats=Engine.waveform(out.samples,hz)
   const channels=[...probes,...leds.map(p=>p.id)].map((name,i)=>({name,unit:i<probes.length?'V':'A',...stats[i]}))
   return {...out,channels,hz,ticks,reference}
@@ -106,9 +106,25 @@ const Lab32=(()=>{
  let last='',seq=0
  function hide(){seq++;last='';delete document.body.dataset.scope38;document.body.style.removeProperty('--traceBottom38');$('#scope32')?.remove();stage.style.removeProperty('--traceHeight');fit();draw()}
  function sync(){if(last&&(last!==JSON.stringify(project)||view!=='bb'))hide()}
- async function scope(substeps){
+ async function scope(substeps,recordLength){
   const source=JSON.stringify(project),id=++seq
-  const data=await sample(JSON.parse(source),Number.isInteger(substeps)?{substeps}:{})
+  const request=Number.isInteger(substeps)?{substeps}:{}
+  if(Number.isInteger(recordLength))request.ticks=recordLength
+  const paneBefore=$('#scope32')
+  let stopped=false,data
+  const action=paneBefore?.querySelector('#again32'),buttonText=action?.textContent,run=action?.onclick
+  if(action){
+   action.textContent='停止采样';action.onclick=()=>{stopped=true}
+  }
+  try{
+   data=await sample(JSON.parse(source),request,()=>stopped||seq!==id)
+  }catch(e){
+   if(stopped||seq!==id)return
+   throw e
+  }finally{
+   if(action&&paneBefore.isConnected&&seq===id){action.textContent=buttonText;action.onclick=run}
+  }
+  if(stopped||seq!==id)return
   if(source!==JSON.stringify(project)||id!==seq)throw Error('工程已变化，请重新采样')
   if(view!=='bb')changeView('bb')
   last=source
@@ -125,10 +141,10 @@ const Lab32=(()=>{
     accuracy.add(new Option(k+' 子步',k,false,k===data.substeps))
    }
    accuracy.id='steps37'
-   accuracy.onchange=()=>scope(+accuracy.value).catch(failure)
+   accuracy.onchange=()=>scope(+accuracy.value,ticks).catch(failure)
    $('#again32').before(accuracy)
   }
-  $('#again32').onclick=()=>scope(data.substeps).catch(failure);$('#hide32').onclick=hide
+  $('#again32').onclick=()=>scope(data.substeps,ticks).catch(failure);$('#hide32').onclick=hide
   const c=pane.querySelector('canvas')
   const paint=Scope38.mount(pane,data)
   const observer=new ResizeObserver(()=>{if(!pane.isConnected){observer.disconnect();return}

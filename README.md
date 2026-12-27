@@ -1,8 +1,10 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**Windows 0.40.3**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**Windows 0.40.4**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.40.3-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.40.0 通用 DMG](packages/TraceGarden-0.40.0-macOS.dmg?raw=true)　·　[下载 Android 0.40.1 APK](packages/TraceGarden-0.40.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.40.4-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.40.0 通用 DMG](packages/TraceGarden-0.40.0-macOS.dmg?raw=true)　·　[下载 Android 0.40.4 APK](packages/TraceGarden-0.40.4-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+
+[0.40.4 使用说明](docs/51.md) · 机械安装孔自动推挤、原板禁布检查、器件工作点、频谱和移动端计算后端，Windows MCP 支持预演与撤销。
 
 打开 Arduino Nano V3.3 原始矢量原理图 PDF，选择「Nano 自动接线 · 双面包板」。若已有整块 Nano，选「Nano 整板插接」可直接使用 30 针，无需拆成独立元件。MCP 调用 `tg_pdf` 时传入 `file` 和 `placement: "balanced"`，省略页码，返回工程和孔位核对结果，不会覆盖当前工程。
 
@@ -26,7 +28,7 @@ Uno 试算面板支持另存静态端口等效副本。独立激励或标称电�
 
 [矢量 PDF 导入、双板试排与端口扫描](docs/34.md) · [标称供电与原图复核](docs/33.md) · [六板六型号联调工程](examples/duplex32.tgarden) · [换孔、实时 MCP 与识图检查](docs/32.md)
 
-[工作台、混合仿真和 PDF 识别验证](docs/31.md) · [三架构 MCU 与 LED 联调工程](examples/led31.tgarden) · [OpenHarmony 0.40.0 未签名包](packages/TraceGarden-0.40.0-OpenHarmony-unsigned.hap?raw=true)
+[工作台、混合仿真和 PDF 识别验证](docs/31.md) · [三架构 MCU 与 LED 联调工程](examples/led31.tgarden) · [OpenHarmony 0.40.4 未签名包](packages/TraceGarden-0.40.4-OpenHarmony-unsigned.hap?raw=true)
 
 [跨页供电表、ADC 与直角布线](docs/30.md) · [电压转换器识图及 MCU/运放联合仿真](docs/29.md) · [隔离比较器与跨线复核](docs/28.md) · [DAC 模拟端与反馈复核](docs/27.md) · [跨页阻值预填和独立盲测](docs/26.md)
 
