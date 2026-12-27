@@ -211,6 +211,15 @@ const Live32=(()=>{
    }
    case 'tg_pdf':{
     const file=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))])
+    if(a.reviewPages===true){
+     if(a.asModule||a.placement!==undefined||a.vectorPage!==undefined)throw Error('逐页复核请单独调用')
+     const report=await Sheets32.review(file)
+     const out={kind:report.kind,index:report.index,links:report.links,suggested:report.suggested,truncated:report.truncated,partial:true}
+     if(report.kind==='board'&&!report.truncated){
+      try{out.draft=Sheets32.projectFrom(report,report.suggested)}catch(e){out.reason=e.message}
+     }
+     return out
+    }
     if(a.asModule&&a.placement!==undefined)throw Error('请选择整板或转接试排方式')
     if(a.asModule===true&&a.vectorPage===undefined)return {project:await Module36.auto(file)}
     if(a.placement!==undefined&&a.vectorPage===undefined){const module=await Module36.auto(file);return await Seat35.assemble(module.parts[0].assembly36,a.placement)}

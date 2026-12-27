@@ -121,5 +121,73 @@ const Power33=(()=>{
   }
   return t
  }
- return {solve,known,terminals,poweredCopy}
+ function equivalent(input){
+  const q=structuredClone(input)
+  if(q.breadboard||q.eda||!q.parts.some(t=>['battery','current'].includes(t.type)))return {skip:'请先指定独立电源并切回原理图'}
+  if([...q.parts,...q.wires].some(t=>t.id.startsWith('UNO43')))return {skip:'模型编号冲突'}
+  const boards=q.parts.filter(Power33.known)
+  if(boards.length!==1)return {skip:'非单 Uno'}
+  const u=boards[0],groups=Power33.terminals(u)
+  const before=Lab32.dc(validate(q),false)
+  const pins=new Map(),links=[],branches=[]
+  const g=groups[0][0]
+  // Explicit port equivalent. No output drivers, USB, regulator or CPU execution.
+  const add=(id,value,label)=>{
+   const r={...template('resistor',label,null,value),id}
+   for(const key of ['sch','bb','pcb'])r[key]=pos((u[key]?.x||0)+220*(branches.length%6),(u[key]?.y||0)+120*Math.floor(branches.length/6))
+   branches.push(r)
+   return id
+  }
+  const main=add('UNO43_MAIN',1000,'5 V 测试负载 1 kΩ')
+  pins.set(g,main+':1');pins.set(groups[1][0],main+':0')
+  function tie(a,b){links.push({id:'UNO43W'+links.length,bb:[],sch:[],pcb:[],a,b,color:'#303640'})}
+  for(const [i,name]of u.pins.entries()){
+   const k=u.id+':'+i
+   if(pins.has(k))continue
+   if(!q.wires.some(w=>w.a===k||w.b===k))continue
+   const same=[...pins].find(([key])=>before.pinNet[key]===before.pinNet[k])
+   if(same){pins.set(k,same[1]);continue}
+   const j=groups.findIndex(a=>a.includes(k))
+   const id=add('UNO43P'+i,j===2?3300:10000000,name+' · 等效测试端口')
+   pins.set(k,id+':0')
+   tie(id+':1',main+':1')
+  }
+  q.parts=q.parts.filter(t=>t!==u).concat(branches)
+  for(const w of q.wires)for(const side of ['a','b'])w[side]=pins.get(w[side])||w[side]
+  q.wires.push(...links)
+  q.name='Uno 端口假设 · '+q.name.slice(0,50)
+  // Optional static peripheral test loads. Keep exact connector order.
+  const loads=[]
+  for(const t of [...q.parts]){
+   if(t.type!=='custom')continue
+   const servo=t.moduleId==='3234DBDC80leg'&&t.pins.join('/')==='gnd/vcc/pulse'
+   const sensor=['1000ABDD10011','2012BCEC1FBThermistorModuleID'].includes(t.moduleId)&&t.pins.join('/')==='pin 0/pin 1'
+   if(!servo&&!sensor)continue
+   const r=add('UNO43L'+loads.length,servo?500:10000,t.id+(servo?' · 静态负载':' · 传感器工作点'))
+   loads.push(t.id)
+   const port=servo?add('UNO43S'+loads.length,100000,t.id+' · 脉冲输入'):null
+   const repl=servo?[r+':1',r+':0',port+':0']:[r+':0',r+':1']
+   repl.forEach((v,i)=>pins.set(t.id+':'+i,v))
+   for(const w of q.wires)for(const side of ['a','b'])if(w[side].startsWith(t.id+':'))w[side]=pins.get(w[side])
+   q.parts=q.parts.filter(x=>x!==t)
+   q.parts.push(...branches.slice(servo?-2:-1))
+   if(servo){tie(port+':1',r+':1');q.wires.push(links.at(-1))}
+  }
+  const after=Lab32.dc(validate(q),false)
+  if(!after.ok)return {skip:'求解失败'}
+  const map=new Map()
+  for(const [k,v] of Object.entries(before.pinNet)){
+   if(k.startsWith(u.id+':')&&!pins.has(k))continue
+   const n=after.pinNet[pins.get(k)||k]
+   if(!n||map.has(v)&&map.get(v)!==n)return {skip:'断网'}
+   map.set(v,n)
+  }
+  if(new Set(map.values()).size!==map.size)return {skip:'并网'}
+  for(const r of branches){
+   const t=after.readings[r.id]
+   if(!t||!Number.isFinite(t.current)||Math.abs(t.current-t.voltage/r.value)>1e-8)return {skip:'支路电流异常'}
+  }
+  return {q,loads,missing:after.unmodeled,ports:[...pins],current:after.readings[main].current}
+ }
+ return {solve,known,terminals,poweredCopy,equivalent}
 })()

@@ -62,7 +62,7 @@ const Lab32=(()=>{
   const board=project.parts.find(uno)
   if(!board)throw Error('未找到 Uno')
   const ports=board.pins.map(s=>s.match(/^D\d+/)?.[0]).filter(Boolean)
-  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需回流地及有效供电轨或复位无源支路）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="source42">另存标称激励副本</button> <button id="probe35">扫描端口与外设</button> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
+  modal('Uno · USB 电源与负载试算','<div class="instrument" id="usb32">'+(project.sourceInfo?.format==='Fritzing'&&Power33.known(board)?'<label><input id="nominal33" type="checkbox" '+(project.nominal33===false?'':'checked')+'> 常规直流分析采用 Uno 标称供电假设（需回流地及有效供电轨或复位无源支路）</label>':'')+'<p>独立假设 · 不写入电路，不执行程序。5 V / 3.3 V 为理想电源。</p><label>'+esc(board.id)+'　<select id="port32">'+ports.map(s=>'<option>'+s+'</option>').join('')+'</select></label> <select id="level32"><option value="">高阻</option><option value="0">低电平 · 33 Ω</option><option value="1">高电平 · 33 Ω</option></select> <button id="source42">另存标称激励副本</button> <button id="model45">另存端口等效副本</button> <button id="probe35">扫描端口与外设</button> <button id="sketch34">从代码页试算一周期</button><pre style="max-height:46vh;overflow:auto"></pre></div>')
   const run=()=>{
    const m=$('#level32').value
    try{
@@ -77,6 +77,15 @@ const Lab32=(()=>{
     const t=Power33.poweredCopy(project)
     await saveFile('external-dc.tgarden',new Blob([JSON.stringify(t)],{type:'application/json'}))
     $('#usb32 pre').textContent='已导出含显式电源的副本。GPIO 保持高阻，不包含所选试验电平。'
+   }catch(e){$('#usb32 pre').textContent=e.message}
+  }
+  $('#model45').onclick=async()=>{
+   try{
+    const input=project.parts.some(t=>['battery','current'].includes(t.type))?project:Power33.poweredCopy(project)
+    const r=Power33.equivalent(input)
+    if(r.skip)throw Error(r.skip)
+    await saveFile('uno-static-loads.tgarden',new Blob([JSON.stringify(r.q)],{type:'application/json'}))
+    $('#usb32 pre').textContent='静态夹具 · 5V 支路 1 kΩ，3.3V 支路 3.3 kΩ，其他输入 10 MΩ。舵机 500 Ω / 脉冲 100 kΩ，传感器 10 kΩ。未执行固件。外设替代 '+r.loads.join('、')+'。仍未建模 '+r.missing.join('、')
    }catch(e){$('#usb32 pre').textContent=e.message}
   }
   $('#probe35').onclick=()=>Probe35.panel(project)

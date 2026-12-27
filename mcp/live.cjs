@@ -40,7 +40,7 @@ const routingFields={
 }
 tool('drc','读取 PCB 检查。previewRoute=true 预演自动换层，返回线长、过孔、未布清单与候选路径。路径的 via38 标记表示在该点切换铜层。',{previewRoute:{type:'boolean'},...routingFields})
 tool('lesson','分压实验。用工程求解器对比空载和带载的电压、电流与功率。单位 V 和 Ω。可选返回可编辑工程，当前工作区不变。',{vin:num,upper:num,lower:num,load:num,target:num,project:{type:'boolean'}})
-tool('pdf','本地 PDF 芯片和网络检查。指定 vectorPage 返回该页可编辑候选工程，不改变当前工程',{file:str,vectorPage:{type:'integer',minimum:1},placement:{enum:['few','short','balanced'],description:'省略 vectorPage 时自动识别 Nano 原图并逐孔校验双板接线。选择通用转接试排，分别偏向少跳线、短走线或均衡。与 asModule 互斥。'},asModule:{type:'boolean',description:'单页自动识别 Nano 整板、排针和内部原理图，多页另指定 vectorPage。tg_bom 返回 modules 内部网络及可用孔位。'}},['file'])
+tool('pdf','本地 PDF 芯片和网络检查。指定 vectorPage 返回该页可编辑候选工程，不改变当前工程',{file:str,reviewPages:{type:'boolean',description:'独立逐页复核。板图返回部分草图 draft，应用资料分图统计，禁止直接装配。'},vectorPage:{type:'integer',minimum:1},placement:{enum:['few','short','balanced'],description:'省略 vectorPage 时自动识别 Nano 原图并逐孔校验双板接线。选择通用转接试排，分别偏向少跳线、短走线或均衡。与 asModule 互斥。'},asModule:{type:'boolean',description:'单页自动识别 Nano 整板、排针和内部原理图，多页另指定 vectorPage。tg_bom 返回 modules 内部网络及可用孔位。'}},['file'])
 tool('replug','把导线一端移到另一个空孔，跨铜条时重接电气网络。孔号用 tg_bom 核对。',{rev,id:str,end:{enum:['a','b']},hole:str},['rev','id','end','hole'],true)
 tool('new','新建空白工程，旧工程可撤销恢复',{rev,name:str,breadboard:{type:'boolean'}},['rev','name'],true)
 tool('route','Rust 双层布线。只在检查通过且有改善时写入，返回 applied、before、after 和剩余飞线，保留撤销历史。',{rev,...routingFields},['rev'],true)

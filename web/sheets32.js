@@ -214,16 +214,68 @@ const Sheets32=(()=>{
   if(!q.parts.length)throw Error('未找到脚号可核对的器件')
   return validate(q)
  }
+ // Resolve ports by (page, conductor), never by text alone.
+ function candidates(report){
+  if(report.truncated||report.kind!=='board'||report.pages.some(p=>p.limited))return []
+  const keys=new Map(),aliases=new Map()
+  for(const page of report.pages){
+   for(const l of page.labels){
+    const k=page.page+'/'+l.net
+    if(!aliases.has(k))aliases.set(k,new Set())
+    aliases.get(k).add(l.name)
+   }
+  }
+  for(const {d}of units33(report.pages)){
+   if(d.excluded33||d.conflicts.length)continue
+   for(const pin of d.pins){
+    if(pin.track===undefined||!pin.signal)continue
+    const k=(pin.sourcePage??d.page)+'/'+pin.track
+    if(aliases.get(k)?.size===1&&aliases.get(k).has(pin.signal))keys.set(k,pin.signal)
+   }
+  }
+  return report.links.filter(g=>!g.ambiguous&&g.ports.length>1&&
+   !/^(?:V|GND|AGND|DGND|A\d+$|D\d+$|P[A-K]\d+$|RESET|BOOT)/i.test(g.name)&&
+   g.ports.every(t=>keys.get(t.page+'/'+t.net)===g.name)).map(g=>g.name)
+ }
+ async function review(file){
+  const pages=[],index=[]
+  let count=1,kind='board'
+  for(let i=1;i<=Math.min(16,count);i++){
+   const d=await PrintScan.extract(file,i),v=d.vector
+   count=d.pages
+   if(i===1){
+    if(/orderables/i.test(d.text)&&/description|package|pin/i.test(d.text))kind='catalog'
+    else if(/texasinstruments|applicationbrief|applicationreport|www\.ti\.com/i.test(d.text))kind='note'
+   }
+   const aux=Module36.auxiliary(d)
+   const p=aux||kind==='catalog'?{page:i,devices:[],labels:[],recovered:0}:scan(v,i)
+   pages.push(p)
+   const figures=[]
+   if(!aux&&kind==='note'){
+    const panels=PrintScan.panels(v)
+    for(const {name,a} of panels.length?panels:[{name:'整页',a:Vector18.analyze(v)}]){
+     const nets=new Map()
+     for(const part of a.parts)for(const n of part.nets||[])if(n&&!/^\?/.test(n))nets.set(n,(nets.get(n)||0)+1)
+     if(a.parts.length)figures.push({name,refs:a.parts.map(t=>t.ref),groups:[...nets.values()].filter(n=>n>1).length})
+    }
+   }
+   index.push({page:i,aux,figures,bitmap:!!d.hasBitmap,paths:v.paths.length,devices:p.devices.length,pins:p.devices.reduce((n,t)=>n+t.pins.length,0)})
+  }
+  const report={pages,count,index,kind,truncated:count>pages.length,links:links(pages)}
+  report.suggested=candidates(report)
+  return report
+ }
  async function open(file,back){
-  const report=await read(file)
+  const report=await review(file)
   const devices=units33(report.pages).map(t=>t.d)
   modal('图纸检查　/　芯片、脚序与跨页信号','<section class="instrument" id="sheets32"><p>扫描 '+report.pages.length+' / '+report.count+' 页　·　轮廓恢复 '+report.pages.reduce((s,p)=>s+p.recovered,0)+' 个标注　·　'+devices.length+' 处型号。下列结果为部分电路，缺脚及未知封装需核对。</p>'+
+   '<p>'+({board:'板图候选',catalog:'订货目录，不生成接线',note:'应用资料，图例按页隔离'})[report.kind]+'</p>'+report.index.map(r=>'<div>P'+r.page+'　'+(r.aux?'空页或授权页':r.devices+' 个器件 / '+r.pins+' 脚 '+r.figures.map(f=>esc(f.name)+' · '+f.refs.length+' 候选 / '+f.groups+' 网络').join('　'))+'</div>').join('')+
    devices.map(d=>'<details><summary>P'+d.page+'　'+esc(d.ref)+(d.subunits?'　'+d.subunits.join(' + '):'')+'　'+esc(d.model)+(d.excluded33?'　图面标注 '+esc(d.excluded33)+'，不装配':'')+'　'+d.source+'　·　'+d.pins.length+' 个图示脚'+(d.expected?' / 封装 '+d.expected:'')+'　·　冲突 '+d.conflicts.length+'</summary><pre>'+esc(d.pins.map(p=>(p.sourcePage?'P'+p.sourcePage+'  ':'')+p.pad.padStart(4)+'    '+p.label.padEnd(24)+'   '+(p.physical||'未映射')+'   '+(p.signal||'')).join('\n'))+'</pre></details>').join('')+
    '<h3>跨页信号</h3><p>仅勾选原图中已确认共网的信号。多义端口保留隔离。地与电源不按名称跨页短接。</p>'+
-   report.links.map((g,i)=>'<label><input type="checkbox" value="'+i+'" '+(g.ambiguous?'disabled':'')+'> '+esc(g.name)+'　'+g.ports.map(p=>'P'+p.page).join(' / ')+'</label>').join('')+
+   report.links.map((g,i)=>'<label><input type="checkbox" value="'+i+'" '+(g.ambiguous||report.kind!=='board'?'disabled':'')+'> '+esc(g.name)+(report.suggested.includes(g.name)?'（两端有引脚）':'')+'　'+g.ports.map(p=>'P'+p.page).join(' / ')+'</label>').join('')+
    '<p><button id="return32">返回原图</button> <button id="import32" class="primary">导入芯片与已核对网络</button></p></section>')
   $('#return32').onclick=()=>back().catch(failure)
   $('#import32').onclick=()=>{try{const selected=[...document.querySelectorAll('#sheets32 input:checked')].map(x=>report.links[+x.value].name);const q=projectFrom(report,selected);replace(q);$('#modal').close();changeView('sch');show('已导入部分网络，请核对缺失器件、引脚和未布线端子')}catch(e){show(e.message)}}
  }
- return {scan,packagePins,links,read,open,projectFrom,units33}
+ return {review,candidates,scan,packagePins,links,read,open,projectFrom,units33}
 })()

@@ -1,12 +1,16 @@
 # <img src="web/mark.svg" width="42" height="42" align="absmiddle" alt=""> TraceGarden · 迹光 EDA
 
-**Windows 0.40.2**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
+**Windows 0.40.3**　离线电路设计工作台　｜　Rust / WebAssembly　｜　中文界面
 
-[下载 Windows x64 安装包](packages/TraceGarden-0.40.2-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.40.0 通用 DMG](packages/TraceGarden-0.40.0-macOS.dmg?raw=true)　·　[下载 Android 0.40.1 APK](packages/TraceGarden-0.40.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
+[下载 Windows x64 安装包](packages/TraceGarden-0.40.3-Windows-x64-Setup.msi?raw=true)　·　[下载 macOS 0.40.0 通用 DMG](packages/TraceGarden-0.40.0-macOS.dmg?raw=true)　·　[下载 Android 0.40.1 APK](packages/TraceGarden-0.40.1-Android.apk?raw=true)　·　[共地与分块识别](docs/21.md)　·　[嵌图与跨页复核](docs/20.md)　·　[逐图复核与盲测](docs/19.md)　·　[多引脚识图](docs/18.md)　·　[印刷图导入与验收范围](docs/17.md)　·　[格式支持](docs/formats.md)
 
 打开 Arduino Nano V3.3 原始矢量原理图 PDF，选择「Nano 自动接线 · 双面包板」。若已有整块 Nano，选「Nano 整板插接」可直接使用 30 针，无需拆成独立元件。MCP 调用 `tg_pdf` 时传入 `file` 和 `placement: "balanced"`，省略页码，返回工程和孔位核对结果，不会覆盖当前工程。
 
 双板视图使用转接座。样本中 85 根跳线不含外置转接引线。贴片件不能直接插入面包板，裸焊盘 IC3.33 在转接板上接 3 脚。当前核对范围为静态连通性，未验证实物、时钟和 USB 信号质量。可用 `node tests/assembly43.cjs <PDF路径>` 验证取消、接线、错孔拦截和撤销。
+
+多页 PDF 可在图纸检查中查看逐页引脚数、图例和端口歧义。MCP 使用 `tg_pdf` 加 `reviewPages: true` 单独调用。返回的 `draft` 仅供复核，`partial` 始终为真。应用资料按图例隔离，订货目录不能生成接线。
+
+Uno 试算面板支持另存静态端口等效副本。独立激励或标称电源假设、端口电阻和外设工作点可从副本查看。该功能不执行固件，不预测舵机机械运动或传感器动态响应。
 
 [0.40 控制器和固件工作台](docs/40.md) · [56 个四线按键实验](examples/controllers/README.md) · [官网与更新](https://chenlaoshiyf.github.io/TraceGarden/#download)
 
