@@ -47,7 +47,11 @@ async function importFile(file){
  if(/\.pdf$/i.test(file.name))return PrintScan.open(file)
  if(/\.(png|jpg|jpeg|webp)$/i.test(file.name))return scanImage(file);
  if(/\.ino$/i.test(file.name)){
-  const code=await file.text();commit(()=>{project.code=code;$('#editor').value=code});changeView('code');return
+  const code=await file.text()
+  if(view!=='code')Code40.reset()
+  Code40.checkSketch(code)
+  commit(()=>{Code40.set(code);$('#editor').value=code})
+  changeView('code');return
  }
  if(/\.fzpz?$/i.test(file.name)){
   const p=await Fritzing.part(file);registerPart(p);show('已导入引脚定义 · 图形和封装为近似表示');return
@@ -152,7 +156,7 @@ async function exportFile(kind,returnBlob=false){
   case 'outline_dxf':name+='-outline.dxf';blob=new Blob([Fixture.drawing(project.board)],{type:'application/dxf'});break
   case 'svg':name+='-'+activeView()+'.svg';blob=new Blob([exportArt()],{type:'image/svg+xml'});break;
   case 'png':name+='-'+activeView()+'.png';blob=await pngBlob();break;
-  case 'ino':name+='.ino';blob=new Blob([project.code],{type:'text/plain'});break;
+  case 'ino':name+=(Code40.part()?'-'+Code40.part().id:'')+'.ino';blob=new Blob([Code40.get()],{type:'text/plain'});break;
   case 'cir':name+='.cir';blob=new Blob([spice()],{type:'text/plain'});break;
   case 'fzz':
    if(project.board.profile36&&(project.board.profile36.length>1||Math.abs(Profile36.metrics(project.board.profile36).area-project.board.w*project.board.h*.254*.254)>1e-5))throw Error('FZZ 输出不支持异形板框，建议使用原生工程或 KiCad PCB')

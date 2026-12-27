@@ -46,7 +46,7 @@ function undo(redo=false){
 }
 function replace(q,id=''){
  validate(q);
- commit(()=>{project=q;layerVisible.fill(true);netLayer=0;selected=id;running=false;view='bb';tool='select';cancelWire();fit();$('#editor').value=q.code})
+ commit(()=>{project=q;Code40.reset();ButtonBench40.reset();layerVisible.fill(true);netLayer=0;selected=id;running=false;view='bb';tool='select';cancelWire();fit();$('#editor').value=q.code})
 }
 function changeView(v){
  view=v;tool='select';cancelWire();drag=null;analyze();fit();refresh()
@@ -62,12 +62,13 @@ function newID(prefix){
  while(project.parts.some(p=>p.id===prefix+i)||project.wires.some(w=>w.id===prefix+i))i++;
  return prefix+i
 }
-function addPart(d,target){
+function addPart(d,target,extend40=false){
  if(!d)return;
  if(view==='code')changeView('bb');
  const id=newID(d.mcu14?'U':d.scope?'XSC':d.generator?'XFG':meta[d.type][1]);
  const b=project.board,i=project.parts.length;
  const p=structuredClone(d);
+ const next40=extend40?KitShelf40.newDeck():project
  p.id=id;
  for(const v of views){
   const center=v==='pcb'?{x:b.x+b.w/2,y:b.y+b.h/2}:{x:400,y:240};
@@ -78,29 +79,36 @@ function addPart(d,target){
    let cand={x:pt.x+Math.cos(a)*span*r,y:pt.y+Math.sin(a)*span*r};
    if(!project.parts.some(q=>Math.abs(q[v].x-cand.x)<1.8*span&&Math.abs(q[v].y-cand.y)<span*1.2)){pt=cand;break}
   }
-  if(v==='bb'&&p.dip14&&project.breadboard&&!target){
-   const slot=Benches.mount(p,pt)
-   if(!slot)throw Error('面包板中缝没有足够的连续空位，请拼接一块板或腾出孔位。')
+  if(v==='bb'&&p.dip14&&project.breadboard&&(!target||view!=='bb'||Controllers.rail(p))){
+   const aim=extend40?next40.benches14.at(-1):null
+   const slot=Benches.mount(p,aim?{x:aim.x+400,y:aim.y+236}:pt,target&&view==='bb'?48:Infinity,next40)
+   if(!slot){
+    if(!extend40&&Controllers.rail(p)&&!project.eda){KitShelf40.prompt(d);return false}
+    throw Error('面包板中缝没有足够的连续空位，请拼接一块板或腾出孔位。')
+   }
    p.bb={...slot,r:0};continue
   }
-  if(v==='bb'&&p.header14&&project.breadboard&&!target){
+  if(v==='bb'&&p.header14&&project.breadboard&&(!target||view!=='bb')){
    const frames=Benches.atlas(project).frames
-   p.bb=pos(Math.max(...frames.map(f=>f.x+f.w))+p.pins.length*4+40,190+project.parts.filter(d=>d.header14).length*230);continue
+   p.bb=KitShelf40.station(p,frames);continue
   }
   const snapPt=view===v?snap(pt,p):{x:Math.round(pt.x/5)*5,y:Math.round(pt.y/5)*5};
   p[v]={...snapPt,r:0}
  }
  document.body.classList.remove('parts');
- commit(()=>{project.parts.push(p);if(project.breadboard)Physical37.reconcile(JSON.parse(historyPast.at(-1)),project);selected=id;tool='select';cancelWire()})
+ commit(()=>{if(extend40)project.benches14=next40.benches14;project.parts.push(p);if(project.breadboard)Physical37.reconcile(JSON.parse(historyPast.at(-1)),project);selected=id;tool='select';cancelWire();if((extend40||p.header14)&&!target&&view==='bb')fit()})
 }
 function removeSelected(){
+ if(routeStart){cancelWire();tool='select';refresh();show('已取消接线');return}
  if(!selected)return;
+ const removed=wire()?.id
  if(project.wires.some(w=>w.routeLock&&(w.id===selected||[w.a,w.b].some(k=>k.startsWith(selected+':')))))throw Error('请先解除走线锁定。')
  if(wire()?.pair10||Traces.fixed(selected))throw Error('请先解除差分锁定。')
  commit(()=>{
   Physical37.remove(project,selected,view==='bb')
-  selected='';cancelWire()
+  selected='';focusNet='';cancelWire()
  })
+ if(removed)show('已删除 '+removed+' · Ctrl+Z 撤销')
 }
 function turn(){
  const p=component();if(p&&view!=='code')commit(()=>{p[view].r=(p[view].r+90)%360;if(view==='bb')Physical37.reconcile(JSON.parse(historyPast.at(-1)),project)})
@@ -113,18 +121,22 @@ function library(){
  let rows=[...myParts,...standard];
  if(cat==='分组'&&currentBin)rows=currentBin.parts;
  else if(cat!=='常用'||text)rows.push(...Controllers.library,...PARTS.filter(d=>(cat==='收藏'||text||d.group!=='obsolete')&&d.pins.length&&d.pins.length<=1200));
+ const series=KitShelf40.series()
+ if(series)rows=Controllers.library.filter(d=>d.mcu14===series)
+ $('#catalog').classList.toggle('kitShelf40',!!series)
  if(cat==='收藏'&&currentBin)rows.push(...currentBin.parts.filter(p=>!byModule.has(p.moduleId)));
  if(cat==='收藏')rows=rows.filter(d=>favorites.includes(libKey(d)));
  if(!Substitute.permitOld())rows=rows.filter(p=>!Substitute.obsolete(p))
  if(family7&&cat==='全部')rows=rows.filter(p=>Catalog.group(p)[0]===family7)
  if(text)rows=rows.filter(Catalog.match(text));
  listed=rows.slice(0,pageSize).map(d=>d.type?d:fromRecord(d));
- $('#catalog').innerHTML=Catalog.sidebar(family7,text)+`<div class="group"><span>${text?'检索结果':cat==='分组'?esc(currentBin.name.slice(0,18)):cat==='常用'?'基础元件':cat==='全部'?'可添加元件':'我的收藏'}</span><span>${rows.length}</span></div><div class="tiles">`+listed.map((p,i)=>{
+ $('#catalog').innerHTML=KitShelf40.heading()+Catalog.sidebar(family7,text)+`<div class="group"><span> ${series?cat+' · 开发板':text?'检索结果':cat==='分组'?esc(currentBin.name.slice(0,18)):cat==='常用'?'基础元件':cat==='全部'?'可添加元件':'我的收藏'}</span><span>${rows.length}</span></div><div class="tiles">`+listed.map((p,i)=>{
   const on=favorites.includes(libKey(p));
-  return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
+  return `<div class="tile" role="button" tabindex="0" draggable="true" data-add="${i}" title="${esc(p.name+' · '+p.pins.length+' 引脚'+(Controllers.kit(p)?.notes?' · '+Controllers.kit(p).notes:p.moduleId?' · 近似图形':''))}">${preview(p)}<span>${esc(p.name)}</span><small class="pinCount">${p.pins.length}P${series?(p.dip14?' · 跨缝':' · 外接'):''}</small><button class="star ${on?'active':''}" data-star="${i}" title="切换收藏">${icon('star',14,on)}</button></div>`
  }).join('')+'</div>'+(rows.length>pageSize?'<button class="wide" data-do="more">加载更多</button>':'')+
  (!listed.length?`<div class="muted" style="padding:18px 0">${esc(cat+(cat==='全部'&&family7?' · '+family7:'')+(text?' · “'+text+'”':''))} 中没有匹配元件。${Substitute.permitOld()?'':'当前隐藏停用型号。'}<button class="wide" data-do="clear15">清除条件并显示全部分类</button></div>`:'')+
- (text||cat==='全部'?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件仅在开启后可检索，新设置不改变已有工程。</p>':'')
+ (series?'<p id="kitNote40">跨缝板可直接插入面包板，外接板放在板边。拖动可指定位置。单击当前系列返回常用。</p>':'')+
+ (!series&&(text||cat==='全部')?' <p class="muted" style="margin-top:15px">Fritzing 元件库 · CC BY-SA 3.0<br>引脚与元数据，图形和封装为近似表示。旧版件仅在开启后可检索，新设置不改变已有工程。</p>':'')
 }
 function button(action,pic,title,active=false,disable=false){
  const toggle=['select','hand','wire','note','boxSelect','inkSettings','mesh'].includes(action)
@@ -142,6 +154,11 @@ function details(){
   const m=meta[p.type],d=byModule.get(p.moduleId);
   html=`<div id="insight15">${Studio.inspect(p)}</div>`;
   html+=field('位号','id',p.id,'maxlength="32"')+field(p.type==='note'?'文字':partTitle(p)!==p.name?'原库名称':'名称','name',p.name,'maxlength="200"');
+  if(Controllers.test(p)){
+   html+='<div class="partDev40"><button data-do="code40">代码 / 烧录</button><button data-do="pinout40">引脚表</button></div>'
+   if(p.mcu14&&Object.hasOwn(BUTTON40,p.moduleId))html+='<button data-do="practice40" class="wide">同型号按键实验</button>'
+   if(Controllers.kit(p))html+='<p class="pinHelp40">'+esc(Controllers.kit(p).notes)+'</p>'
+  }
   if(Controllers.test(p))html+='<button class="wide primary" data-do="drive14">GPIO 负载试算 / 定位</button>'
   if(p.type==='switch')html+=row('状态',`<button data-do="toggleSwitch">${p.value?'闭合 · ON':'断开 · OFF'}</button>`);
   else if(['npn','pnp','vcvs'].includes(p.type))html+=field(m[5],'value',p.value)
@@ -184,9 +201,9 @@ function details(){
   if(running&&analysis.readings[p.id]){
    const z=analysis.readings[p.id];html+='<div class="block"><h3>直流工作点</h3>'+row('电压',`<b>${unit(z.voltage,'V')}</b>`)+row('电流',`<b>${unit(z.current,'A')}</b>`)+row('功率',`<b>${unit(z.power,'W')}</b>`)+'</div>'
   }
-  if(p.pins.length)html+=`<div class="block"><h3>引脚与网络</h3><div class="pinlist">${p.pins.map((name,i)=>{
+  if(p.pins.length)html+=`<div class="block"><h3>引脚与网络</h3>${p.mcu14?'<div id="pinSearch40"><input id="pinQuery40" type="search" aria-label="筛选引脚或网络" placeholder="引脚 / 排座 / 网络"><button id="pinHits40" title="居中显示第一个匹配引脚 · Enter">定位</button></div>':''}<div class="pinlist" ${p.mcu14?'id="headerList40"':''}>${p.pins.map((name,i)=>{
     const key=p.id+':'+i,net=analysis.pinNet[key],alias=analysis.nets.find(t=>t.id===net)?.alias;
-    return `<button data-focus="${key}"><span><em>${i+1}</em>${esc(name)}</span><small>${esc(alias||net||'—')}</small></button>`
+    return `<button data-focus="${key}"><span><em>${esc(p.mcu14?Controllers.port(p,i):String(i+1))}</em>${esc(name)}</span><small>${esc(alias||net||'—')}</small></button>`
    }).join('')}</div></div>`;
   html+='<div class="block"><h3>'+vNames[v]+'布局</h3>'+(v==='pcb'
     ?field('X · mm','x',((p.pcb.x-project.board.x)*.254).toFixed(4))+field('Y · mm','y',((project.board.y+project.board.h-p.pcb.y)*.254).toFixed(4))
@@ -200,7 +217,7 @@ function details(){
   html=`<div class="parttitle">导线 ${w.id}<small>${w.a} → ${w.b} · ${analysis.pinNet[w.a]}</small></div><h3>面包板线色</h3>${palette(w)}<div class="block">`+row('PCB 层',layer38)+straight38+'</div><p class="muted">'+(v==='pcb'&&fixed38?(multi38?'金色小孔连接顶层与底层。可在图层栏单独检查每一面。':'走线已锁定。'):'双击导线添加折点，拖动圆点改变走向。')+'</p>'
   if(v==='bb'&&project.breadboard){
    const a=Benches.plan(project).ends.get(w.id)
-   html+=row('实际插孔','<b>'+[a.a,a.b].map(h=>h?h.name||'外接':'未落孔').join(' → ')+'</b>')
+   html+=row('实际插孔','<b>'+[a.a,a.b].map(h=>h?h.loose39?'悬空':h.name||'外接':'未落孔').join(' → ')+'</b>')
    for(const k of ['a','b']){
     const fixed=w.seat14?.[k],name=fixed||a[k]?.name
     if(name)html+=row('固定 '+name,`<input aria-label="固定 ${esc(name)}" type="checkbox" data-field="seat15${k}" ${fixed||!w.autoSeat37?.[k]?'checked':''}>`)
@@ -230,7 +247,7 @@ function details(){
    html+=row(railLabels9[i]+' 中断',`<input type="checkbox" data-field="rail${y}" ${split?'checked':''}>`)
    if(split)html+='<p class="muted">'+railInfo9(project,y,analysis).text+'</p>'
   }
-  if(view==='code')html+='<p class="muted">代码随工程保存，可导入与导出 .ino。此版本不编译或烧录固件。</p>';
+  if(view==='code')html+='<p class="muted">代码随工程保存，可导入与导出 .ino。Windows 可通过 PlatformIO 编译和烧录。Ctrl+F 查找，Ctrl+G 跳行，Ctrl+/ 切换注释，Ctrl+Shift+B 打开编译面板。</p>';
   html+='<div class="block"><h3>网络</h3><div class="pinlist">'+analysis.nets.slice(0,160).map(n=>`<button data-focus="${n.pins[0]}"><span>${n.id} · ${n.pins.length} 脚</span><small>${running?unit(n.voltage,'V'):'查看'}</small></button>`).join('')+'</div></div><button class="wide" data-do="bom">查看物料清单</button>'
  }
  if(running)html='<div class="line"><button data-do="measure">直流读数</button><button data-do="sweep">'+icon('bolt',14)+' 参数扫描</button></div>'+html;
@@ -254,7 +271,7 @@ function details(){
   }
   if(analysis.unmodeled.length)html='<div class="partialModel">部分模型 · '+analysis.unmodeled.length+' 个元件按开路处理</div>'+html
  }
- $('#details').innerHTML=html;
+ $('#details').innerHTML=html;HeaderSearch40.attach(p)
  const num=problems.filter(t=>t.level!=='info').length;
  $('#checker').innerHTML=`<button data-do="check" class="${num?'warn':''}">${icon('check')}${num?'检查 · '+num+' 项待处理':'检查 · 未发现异常'}${icon('right',15)}</button>`
 }
@@ -276,7 +293,7 @@ function refresh(){
  const kind=view==='pcb'&&!physicalCount&&pads?pads+' 焊盘':physicalCount+' 元件'
  $('#stats').textContent=kind+'   ·   '+project.wires.length+' 导线   ·   '+analysis.nets.length+' 网络'
  $('#hint').textContent=routeStart?'点导线分支 · 空格换向 · 退格撤点 · Esc 取消':running?(analysis.scenario?'Uno 标称供电假设 · ':'直流工作点 · ')+(analysis.ok?(analysis.unmodeled.length?'部分模型':'已求解'):'查看检查结果'):tool==='ink'?'批注 · Esc 退出 · Ctrl+Z 撤笔':tool==='box'?'框选元件中心 · 双指指定对角':tool==='note'?'点画布放置注释':tool==='hand'?'拖动画布平移':view==='pcb'?(populated15?'装配示意 · 近似外形':'双层板 · 顶层红 / 底层蓝'):'拖插头换孔 · 拖线身改形 · 滚轮缩放';
- details();Workspace.render();Studio.details();draw()
+ Code40.sync();details();Workspace.render();Studio.details();WireActions40.sync();ButtonBench40.showLab();draw()
 }
 function action(key,ico,name,desc=''){
  return `<button class="action" data-do="${key}">${icon(ico)}${name}<small>${desc}</small></button>`
@@ -294,7 +311,7 @@ function menu(){
   group('装配',[['assembly','list','溯源码与装配朗读'],['scan13','pcb','扫码查位号'],['step13','box','STEP 外壳'],['orient13','image','拍照核对方向'],['repair13','image','返修对照']])+
   group('制造',[...(innerWidth>1050?[['shape36','pcb','板形与铣槽','轮廓 / DXF / SVG']]:[]),['mechanical','pcb','板框与安装孔','治具 / 拼板'],['datum','pcb','封装原点与开孔'],['room11','box','外形与装配约束'],['strip','grid','条形洞洞板'],['films','pcb','制板文件比对'],['bom','list','物料清单']])+
   group('分析',[['instruments','bolt','示波器 / 信号源'],['signals','bolt','信号分析'],['desk','grid','工程分析'],['sweep','bolt','参数扫描']])+
-  group('示例与帮助',[...(innerWidth>1050?[['lesson36','bolt','交互实验 · 分压与负载']]:[]),['example10','wire','双线布线练习'],['demo1','bb','双色指示灯'],['demo2','sch','电阻分压器'],['demo3','bolt','单灯回路'],['examples','folder','Fritzing 示例',EXAMPLES.length+' 份'],['help','help','使用指南与版本']])
+  group('示例与帮助',[['settings40','gear40','设置','Ctrl ,'],['about40','help','关于与更新'],...(innerWidth>1050?[['lesson36','bolt','交互实验 · 分压与负载']]:[]),['example10','wire','双线布线练习'],['demo1','bb','双色指示灯'],['demo2','sch','电阻分压器'],['demo3','bolt','单灯回路'],['examples','folder','Fritzing 示例',EXAMPLES.length+' 份'],['help','help','使用指南与版本']])
  m.style.left=Math.max(4,Math.min(a.left,innerWidth-m.offsetWidth-6))+'px'
  m.style.top=(a.bottom+6)+'px'
  m.scrollTop=0

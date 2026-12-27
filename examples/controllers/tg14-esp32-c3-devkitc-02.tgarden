@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "name": "ESP32-C3-DevKitC-02 · 输入开关负载",
+  "parts": [
+    {
+      "type": "custom",
+      "name": "ESP32-C3-DevKitC-02",
+      "pins": [
+        "GND",
+        "3V3",
+        "3V3",
+        "RST",
+        "GND",
+        "IO4",
+        "IO5",
+        "IO6",
+        "IO7",
+        "GND",
+        "IO8",
+        "IO9",
+        "5V",
+        "5V",
+        "GND",
+        "GND",
+        "GND",
+        "IO19",
+        "IO18",
+        "GND",
+        "TX/IO21",
+        "RX/IO20",
+        "GND",
+        "IO10",
+        "GND",
+        "IO3",
+        "IO2",
+        "IO1",
+        "IO0",
+        "GND"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "mcu14": "Espressif",
+      "package14": "J1 / J3",
+      "logic14": 3.3,
+      "moduleId": "tg14-esp32-c3-devkitc-02",
+      "connectorIds": [
+        "connector0",
+        "connector1",
+        "connector2",
+        "connector3",
+        "connector4",
+        "connector5",
+        "connector6",
+        "connector7",
+        "connector8",
+        "connector9",
+        "connector10",
+        "connector11",
+        "connector12",
+        "connector13",
+        "connector14",
+        "connector15",
+        "connector16",
+        "connector17",
+        "connector18",
+        "connector19",
+        "connector20",
+        "connector21",
+        "connector22",
+        "connector23",
+        "connector24",
+        "connector25",
+        "connector26",
+        "connector27",
+        "connector28",
+        "connector29"
+      ],
+      "buses": [
+        [
+          "connector0",
+          "connector4",
+          "connector9",
+          "connector14",
+          "connector15",
+          "connector16",
+          "connector19",
+          "connector22",
+          "connector24",
+          "connector29"
+        ],
+        [
+          "connector1",
+          "connector2"
+        ],
+        [
+          "connector12",
+          "connector13"
+        ]
+      ],
+      "header14": 9,
+      "id": "U1",
+      "bb": {
+        "x": 395,
+        "y": 226,
+        "r": 0
+      },
+      "sch": {
+        "x": 202,
+        "y": 300,
+        "r": 0
+      },
+      "pcb": {
+        "x": 285,
+        "y": 218,
+        "r": 0
+      }
+    },
+    {
+      "type": "resistor",
+      "name": "电阻",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "value": 10000,
+      "color": "#e84844",
+      "id": "R1",
+      "bb": {
+        "x": 776,
+        "y": 122,
+        "r": 0
+      },
+      "sch": {
+        "x": 465,
+        "y": 165,
+        "r": 90
+      },
+      "pcb": {
+        "x": 485,
+        "y": 150,
+        "r": 0
+      }
+    },
+    {
+      "type": "resistor",
+      "name": "电阻",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "value": 1000,
+      "color": "#e84844",
+      "id": "R2",
+      "bb": {
+        "x": 872,
+        "y": 154,
+        "r": 0
+      },
+      "sch": {
+        "x": 465,
+        "y": 315,
+        "r": 90
+      },
+      "pcb": {
+        "x": 565,
+        "y": 150,
+        "r": 0
+      }
+    },
+    {
+      "type": "switch",
+      "name": "滑动开关",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "SW1",
+      "bb": {
+        "x": 952,
+        "y": 106,
+        "r": 0
+      },
+      "sch": {
+        "x": 465,
+        "y": 449,
+        "r": 90
+      },
+      "pcb": {
+        "x": 565,
+        "y": 306,
+        "r": 0
+      }
+    },
+    {
+      "type": "battery",
+      "name": "直流电源",
+      "pins": [
+        "+ 正极",
+        "− 负极"
+      ],
+      "value": 3.3,
+      "color": "#e84844",
+      "id": "BT1",
+      "bb": {
+        "x": 838,
+        "y": 411,
+        "r": 0
+      },
+      "sch": {
+        "x": 664,
+        "y": 305,
+        "r": 90
+      },
+      "pcb": {
+        "x": 485,
+        "y": 306,
+        "r": 0
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "a": "BT1:0",
+      "b": "R1:0",
+      "color": "#e84844",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 766,
+          "y": 343
+        },
+        {
+          "x": 728,
+          "y": 343
+        }
+      ],
+      "sch": [
+        {
+          "x": 664,
+          "y": 87
+        },
+        {
+          "x": 465,
+          "y": 87
+        }
+      ],
+      "pcb": []
+    },
+    {
+      "id": "w2",
+      "a": "SW1:1",
+      "b": "BT1:1",
+      "color": "#354353",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 984,
+          "y": 348
+        },
+        {
+          "x": 910,
+          "y": 348
+        }
+      ],
+      "sch": [
+        {
+          "x": 465,
+          "y": 538
+        },
+        {
+          "x": 664,
+          "y": 538
+        }
+      ],
+      "pcb": []
+    },
+    {
+      "id": "w3",
+      "a": "U1:5",
+      "b": "R1:1",
+      "color": "#1daf81",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 363,
+          "y": 353
+        },
+        {
+          "x": 673,
+          "y": 353
+        },
+        {
+          "x": 673,
+          "y": 47
+        },
+        {
+          "x": 824,
+          "y": 47
+        }
+      ],
+      "sch": [
+        {
+          "x": 81,
+          "y": 260
+        },
+        {
+          "x": 81,
+          "y": 63
+        },
+        {
+          "x": 387,
+          "y": 63
+        },
+        {
+          "x": 387,
+          "y": 239
+        },
+        {
+          "x": 465,
+          "y": 239
+        }
+      ],
+      "pcb": []
+    },
+    {
+      "id": "w4",
+      "a": "U1:0",
+      "b": "SW1:1",
+      "color": "#354353",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 283,
+          "y": 391
+        },
+        {
+          "x": 645,
+          "y": 391
+        },
+        {
+          "x": 645,
+          "y": 24
+        },
+        {
+          "x": 984,
+          "y": 24
+        }
+      ],
+      "sch": [
+        {
+          "x": 53,
+          "y": 160
+        },
+        {
+          "x": 53,
+          "y": 538
+        },
+        {
+          "x": 465,
+          "y": 538
+        }
+      ],
+      "pcb": []
+    }
+  ],
+  "board": {
+    "x": 90,
+    "y": 60,
+    "w": 620,
+    "h": 380
+  },
+  "breadboard": true,
+  "code": "// 仅用于外部电路试算，不运行固件。",
+  "exercise40": "button",
+  "benches14": [
+    {
+      "kind": "mini",
+      "x": 560,
+      "y": -58,
+      "cuts": []
+    }
+  ]
+}

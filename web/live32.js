@@ -21,6 +21,11 @@ const Live32=(()=>{
    }else if(e.op==='add'&&Object.hasOwn(meta,e.kind)&&!['custom','note'].includes(e.kind)){
     const pt=pos(e.x,e.y)
     q.parts.push({...template(e.kind),id:e.id,bb:{...pt},sch:{...pt},pcb:{...pt},...(e.value===undefined?{}:{value:e.value})})
+   }else if(e.op==='mcu'&&!p&&!w)Controllers.place(q,e)
+   else if(e.op==='sketch'&&typeof e.source==='string'&&!e.source.includes('\0')&&e.source.length<=524288){
+    if(e.id===undefined)q.code=e.source
+    else if(Controllers.test(p))p.sketch40=e.source
+    else throw Error('无对应的 MCU，工程主程序请省略 id。')
    }else if(e.op==='move'&&p&&['bb','sch','pcb'].includes(e.view)){
     if(p.anchor14&&e.view==='bb')throw Error('请用 tg_replug 移动线头。')
     if(e.view==='pcb'&&Layout.frozen(q).has(p.id))throw Error('关联锁定走线')
@@ -37,7 +42,7 @@ const Live32=(()=>{
    }else throw Error('操作或编号无效 '+e.op)
   }
   validate(q)
-  if(edits.some(e=>e.op==='move'&&e.view==='bb'||['add','wire','remove','moveLead'].includes(e.op)))Physical37.reconcile(project,q)
+  if(edits.some(e=>e.op==='move'&&e.view==='bb'||['mcu','add','wire','remove','moveLead'].includes(e.op)))Physical37.reconcile(project,q)
   else Benches.guard(project,q)
   validate(q)
   return q
@@ -51,7 +56,7 @@ const Live32=(()=>{
    const pins=planned?Object.fromEntries(planned.used):{}
    const nets=a.nets.map(n=>n.pins.slice().sort().join('|'))
    const physical=d.parts.filter(p=>!['note','junction','ground'].includes(p.type)).length
-   return {physical,wires:d.wires.length,contacts,pins,nets,open:d.parts.filter(p=>p.temporary37).map(p=>p.id),
+   return {physical,wires:d.wires.length,contacts,pins,nets,sketches:{main:d.code?.length||0,devices:d.parts.filter(p=>p.sketch40!==undefined).map(p=>[p.id,p.sketch40.length])},open:d.parts.filter(p=>p.temporary37).map(p=>p.id),
     dc:{solved:a.ok,unmodeled:a.unmodeled},issues:planned?.issues||[],pcb:Engine.check(raw,pinPositions(d,'pcb'),a)}
   }
   const before=describe(original),after=describe(q)
@@ -82,6 +87,18 @@ const Live32=(()=>{
   if(['tg_board','tg_replug','tg_new','tg_route','tg_export','tg_edit','tg_preview','tg_history','tg_open','tg_example','tg_view'].includes(name)&&(drag||routeStart||Leads37.active||$('#modal').open&&!(name==='tg_view'&&a.view==='close'&&$('#rack'))))throw Error('请先结束未完成的操作')
   switch(name){
    case 'tg_state':break
+   case 'tg_mcu':{
+    if(a.id===undefined)return {...s,models:Controllers.lookup(a.query,a.detail===true)}
+    const u=project.parts.find(p=>p.id===a.id&&Controllers.test(p))
+    if(!u)throw Error('未找到对应控制器。')
+    const report=Benches.plan(project),coords=pinPositions(project,'bb')
+    return {...s,device:{id:u.id,moduleId:u.moduleId,name:u.name,boards:Code40.ids(u),notes:Controllers.kit(u)?.notes||'',
+     sketchLength:u.sketch40?.length||0,pins:u.pins.map((signal,i)=>{
+      const key=u.id+':'+i
+      return {key,signal,port:Controllers.port(u,i),net:analysis.pinNet[key],hole:report.socketFor(key)?.name||null,
+       bb:coords[key],restriction:Controllers.restriction(u,i)}
+     })}}
+   }
    case 'tg_new':{
     const q=blank(String(a.name));q.breadboard=a.breadboard!==false;replace(q);break
    }
@@ -93,6 +110,15 @@ const Live32=(()=>{
    }
    case 'tg_bom':return {...s,rows:bomRows(),...(project.parts.some(p=>p.assembly36)?{modules:Module36.list(project)}:{}),...(project.breakout35?{socketMap:Seat35.summary(project)}:{}),connections:project.breadboard?Benches.ledger(project):[]}
    case 'tg_export':{
+    if(a.format==='pio'){
+     const t=Code40.byId.get(a.board),u=a.id?project.parts.find(p=>p.id===a.id&&Controllers.test(p)):null
+     if(!t||a.id&&(!u||!Code40.ids(u).includes(t.id)))throw Error('请指定匹配的板卡配置。')
+     const source=u?u.sketch40:project.code
+     if(!source?.trim())throw Error('尚无该器件的程序。')
+     const blob=Code40.projectZip(t,source)
+     if(blob.size>8000000)throw Error('导出工程过大。')
+     return {...s,data:encodeBytes(await blob.arrayBuffer())}
+    }
     if(!['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb','outline_svg','outline_dxf'].includes(a.format))throw Error('不支持的导出格式')
     const blob=await exportFile(a.format,true)
     if(blob.size>8000000)throw Error('导出超过 8 MB，请在编辑器中另存')

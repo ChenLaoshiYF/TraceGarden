@@ -9,6 +9,7 @@ const icons={
  loopWire:'M3 6h12a5 5 0 0 1 0 10H4m4-4-4 4 4 4M2 4h4v4H2z',
  ruler15:'M2 6h20v12H2zM6 6v5m4-5v3m4-3v5m4-5v3',
  parts15:'M5 5h14v14H5zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3M9 9h6v6H9z',
+ gear40:'M9.8 2.5h4.4l.6 2.6 2.1 1.2 2.5-.8 2.2 3.8-1.9 1.8v2.1l1.9 1.8-2.2 3.8-2.5-.8-2.1 1.2-.6 2.3H9.8l-.6-2.3L7.1 18l-2.5.8L2.4 15l1.9-1.8v-2.1L2.4 9.3l2.2-3.8 2.5.8 2.1-1.2zM15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 1 1 6.8 0',
  tune15:'M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10M7 3h4v4H7zM13 10h4v4h-4zM7 17h4v4H7z',
  lab15:'M8 2h8M10 2v7L4 19q-1 2 2 2h12q3 0 2-2L14 9V2M8 14h8M12 17h.1',
  sun10:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
@@ -315,7 +316,10 @@ function preview(p,hero=false){
  if(Meter.test(p))box='-80 -119 160 238'
  if(p.generator||p.scope)box='-88 -52 176 104'
  if(p.pins.length>12){let w=8*p.pins.length+34;box=developmentBoard(p)?`${-w/2} -87 ${w} 174`:`${-w/2} -45 ${w} 90`}
- if(p.mcu14){const w=Controllers.isNano(p)?292:p.pins.length*8+28,h=(p.dip14||p.header14)*16+27;box=[-w/2,-h/2,w,h].join(' ')}
+ if(p.mcu14){
+  const [l,r,t,b]=Controllers.bounds(p),extra=Controllers.kit(p)?.kind==='esp'?48:14
+  box=[l-extra,t-8,r-l+extra+18,b-t+16].join(' ')
+ }
  if(unoLayout39(p))box='-245 -177 491 355'
  return `<svg viewBox="${box}"><g filter="url(#lift)" transform="rotate(${hero&&p.type==='led'?-12:0})">${bodyArt(p)}</g></svg>`
 }
@@ -323,8 +327,8 @@ function symbolArt(p){
  if(p.mcu14){
   const h=p.pins.length*5+2
   return rect(-58,-h,116,h*2,2,'#f9fcfd','stroke="#233d51" stroke-width="2"')+localPins(p,'sch').map(({x,y},i)=>{
-   const n=p.pins[i],num=p.package14==='J1 / J3'&&x>0?p.pins.length-i:i+1
-   return path('M'+x+' '+y+'H'+Math.sign(x)*58,'#223b4a',1.6)+label(x*.91,y-3,num,7,'#4d6674')+
+   const n=p.pins[i],num=Controllers.port(p,i)
+   return path('M'+x+' '+y+'H'+Math.sign(x)*58,'#223b4a',1.6)+label(x*.956,y-3,num,num.length>3?5.8:7,'#4d6674')+
     label(x<0?-30:30,y+3,n,Math.min(10,80/n.length),/^(GND|D?VSS|D?VCC|VDD|3V3|5V)$/.test(n)?'#ae4333':'#233d51')
   }).join('')
  }

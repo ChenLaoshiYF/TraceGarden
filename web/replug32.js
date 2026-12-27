@@ -8,9 +8,10 @@ const Replug32=(()=>{
    const ends=plugs14.ends.get(w.id)
    for(const end of ['a','b']){
     const h=ends?.[end]
-    if(!h?.name)continue
+    if(!h?.name&&!h?.loose39)continue
+    if(h.loose39)out+=dot(h.x,h.y,6.5,'#f0b349','stroke="#422813" stroke-width="1.4"')+dot(h.x,h.y,3,'url(#steel)')
     const picked=drag?.kind==='plug32'&&drag.id===w.id&&end===drag.end
-    out+='<circle class="plug32" data-plug32="'+end+'" data-wire="'+w.id+'" cx="'+h.x+'" cy="'+h.y+'" r="6.6" fill="transparent" stroke="'+(picked?'#f3b64b':selected===w.id?'#189fbb':'transparent')+'" stroke-width="1.6"><title>'+esc(h.name)+' · 拖动插头换孔，拖线身改形状</title></circle>'
+    out+='<circle class="plug32" data-plug32="'+end+'" data-wire="'+w.id+'" cx="'+h.x+'" cy="'+h.y+'" r="6.6" fill="transparent" stroke="'+(picked?'#f3b64b':selected===w.id?'#189fbb':'transparent')+'" stroke-width="1.6"><title>'+esc(h.name||'悬空线头')+' · 拖动插头换孔，拖线身改形状</title></circle>'
    }
   }
   return out
@@ -34,7 +35,7 @@ const Replug32=(()=>{
   const w=project.wires.find(w=>w.id===id)
   if(!project.breadboard||!w||!['a','b'].includes(end)||w.routeLock||w.pair10||project.eda)throw Error('当前导线无法换孔')
   const layout=Benches.plan(project),h=layout.a.names.get(hole),ends=layout.ends.get(id)
-  if(!h||!ends[end]?.name)throw Error('请指定面包板插头及有效孔号')
+  if(!h||!ends[end]?.name&&!ends[end]?.loose39)throw Error('请指定面包板插头及有效孔号')
   const {why}=target(h,{id,end},layout)
   if(why)throw Error(why)
   const old=w[end],other=opposite(end),before=JSON.parse(JSON.stringify(project))
@@ -54,7 +55,7 @@ const Replug32=(()=>{
    if(w.autoSeat37)delete w.autoSeat37[end]
    w.seat14={...w.seat14,[end]:h.name}
    if(ends[other]?.name)w.seat14[other]=ends[other].name
-   w.bb=[];w.physical37=true
+   w.physical37=true
    Physical37.reconcile(before,project,{except:z=>z.id===id})
    if(Benches.plan(project).ends.get(id)?.[end]?.name!==hole)throw Error('插孔冲突，已恢复')
    selected=id;focusNet=''
@@ -85,7 +86,7 @@ const Replug32=(()=>{
     (h&&!why?plugs14.a.groups.get(h.group).map(p=>dot(p.x,p.y,3,tone,'fill-opacity=".6"')).join(''):'')
   $('#lift32')?.remove();canvas.appendChild(g)
   const hint=$('#liftHint32')||document.createElement('div')
-  hint.id='liftHint32';hint.textContent=s.from.name+' → '+(h?.name||'')+' '+(why||'松开接入')
+  hint.id='liftHint32';hint.textContent=(s.from.name||'悬空')+' → '+(h?.name||'')+' '+(why||'松开接入')
   const rect=stage.getBoundingClientRect(),screen=canvas.getScreenCTM()
   if(screen){
    const pt=new DOMPoint(to.x,to.y).matrixTransform(screen)
@@ -103,5 +104,38 @@ const Replug32=(()=>{
   }else if(!cancel)show('按住插头拖到新孔 · 拖线身调整形状')
   refresh()
  }
- return {handles,start,move,finish,moveTo}
+ function unplug(id,end){
+  const w=project.wires.find(w=>w.id===id)
+  if(!project.breadboard||view!=='bb'||!w||!['a','b'].includes(end)||w.routeLock||w.pair10||project.eda)throw Error('当前导线不能拔下')
+  const layout=Benches.plan(project),pair=layout.ends.get(id),from=pair?.[end]
+  if(!from?.name)throw Error('请选择已插入面包板的一端')
+  const old=w[end],other=opposite(end),before=structuredClone(project)
+  const target=end==='a'?w.bb[0]:w.bb.at(-1),toward=target||pair[other]
+  const others=[...layout.ends.values()].flatMap(t=>[t.a,t.b]).filter(Boolean)
+  const candidates=[]
+  for(const a of [-8,8,-24,24,-40,40])for(const b of [-8,8,-24,24,-40,40]){
+   const x=from.x+a,y=from.y+b,d=Math.hypot(a,b)
+   if(d<20||d>49)continue
+   const clearance=Math.min(32,...others.map(pt=>Math.hypot(pt.x-x,pt.y-y)),...Object.values(pins).map(pt=>Math.hypot(pt.x-x,pt.y-y)))
+   const forward=Math.hypot(x-toward.x,y-toward.y)
+   candidates.push({x,y,priority:clearance*4-d-forward*.28})
+  }
+  const {x,y}=candidates.sort((a,b)=>b.priority-a.priority)[0]
+  commit(()=>{
+   const part=newID('JX')
+   project.parts.push({...template('junction'),anchor14:true,freeEnd39:true,id:part,bb:pos(x,y),sch:pos(x,y),pcb:pos(x,y)})
+   w[end]=part+':0'
+   w.seat14={...w.seat14};delete w.seat14[end]
+   if(pair[other]?.name)w.seat14[other]=pair[other].name
+   if(!Object.keys(w.seat14).length)delete w.seat14
+   if(w.autoSeat37)delete w.autoSeat37[end]
+   w.unrouted=true;w.pcb=[];w.sch=[];w.physical37=true
+   if(!project.wires.some(z=>z.a===old||z.b===old)&&!project.parts.some(p=>p.reference21===old))
+    project.parts=project.parts.filter(p=>p.id!==old.split(':')[0]||!p.anchor14)
+   Physical37.reconcile(before,project,{except:z=>z.id===id})
+   selected=id;focusNet='';tool='select';cancelWire()
+  })
+  show('已拔下 '+from.name+' · 拖动黄色线头重新插入，Ctrl+Z 撤销')
+ }
+ return {handles,start,move,finish,moveTo,unplug}
 })()

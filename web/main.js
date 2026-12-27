@@ -1,7 +1,7 @@
 'use strict';
 let noteAt=null,spaceDown=false,editorTimer,editStart=false;
 function setup(){
- Workspace.init();Studio.modes()
+ Workspace.init();Studio.modes();Settings40.init()
  for(const i of document.querySelectorAll('i[data-icon]'))i.outerHTML=icon(i.dataset.icon);
  favorites=stored('stars',[]);myParts=stored('parts',[]);
  const draft=stored('draft',null);
@@ -21,6 +21,13 @@ async function act(k){
  if(k.startsWith('glyph-'))return addPart(template(k.slice(6)));
  if(Leads37.active)Leads37.cancel()
  const actions={
+  settings40:()=>Settings40.open(),about40:()=>Settings40.open('about'),
+  firmware40:()=>Firmware40.open(),serial40:()=>Firmware40.open('serial'),heartbeat40:Code40.loadExample,
+  findCode40:()=>CodeAid40.open(),lineCode40:()=>CodeAid40.open(true),
+  practice40:()=>Controllers.practice(p),code40:()=>Code40.select(p?.id||''),pinout40:()=>Controllers.catalogue(p?.moduleId),
+  stm40:()=>KitShelf40.open('STM32'),esp40:()=>KitShelf40.open('ESP32'),
+  unplugA40:()=>Replug32.unplug(selected,'a'),unplugB40:()=>Replug32.unplug(selected,'b'),
+  deselect40:()=>{selected='';focusNet='';refresh();canvas.focus({preventScroll:true})},
   leadA37:()=>Leads37.arm(0),leadB37:()=>Leads37.arm(1),
   style10:Workspace.toggleTheme,toggleInspector:Workspace.toggleInspector,commands10:Workspace.find,example10:Traces.example,
   clear15:()=>{cat='全部';family7='';$('#query').value='';library()},
@@ -38,7 +45,7 @@ async function act(k){
    };
    $('#programs').onchange=loadSource;loadSource()
   },
-  useProgram:()=>commit(()=>{project.code=$('#sourcePreview').value;$('#editor').value=project.code}),
+  useProgram:()=>commit(()=>{Code40.set($('#sourcePreview').value);$('#editor').value=Code40.get()}),
   bins:()=>modal('Fritzing 元件箱 · '+BINS.length,'<p>选择一个元件箱，在「分组」中查看可用定义。未匹配的动态元件和辅助对象会跳过。</p><div id="demos">'+BINS.map(([name],i)=>'<button class="action" data-bin="'+i+'">'+icon('box',15)+esc(name.replace(/\.fzb$/i,''))+'</button>').join('')+'</div>'),
   sweep:()=>Sweep.open(project,selected),
   partition:()=>{
@@ -87,7 +94,7 @@ async function act(k){
   },rotate:turn,trash:removeSelected,remove16:removeSelected,
   undo:()=>undo(),redo:()=>undo(true),fit:()=>{fit();draw()},inZoom:()=>zoom(1.25),outZoom:()=>zoom(.8),actual:()=>zoom(1/scale),
   trace32:Lab32.scope,usb32:Lab32.power,reg35:Reg35.panel,duplex32:async()=>{replace(validate(structuredClone(DUPLEX32)));await Lab32.scope()},
-  mesh:()=>{showGrid=!showGrid;refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,
+  mesh:()=>{showGrid=!showGrid;storeLocal('grid40',showGrid);refresh()},check:showChecks,measure:readouts,help,menu,export:exportsDialog,examples,
   route:()=>Route38.run(),routeKeep38:()=>Route38.run({keep:true}),routeNoVia38:()=>Route38.run({drill:false}),routePack38:()=>Route38.run({arrange:true}),
   run:()=>{
    if(!Engine.available)throw Error('当前环境未启用 WebAssembly。');
@@ -141,7 +148,7 @@ document.addEventListener('click',e=>{
  const d=t.dataset;
  try{
   if(d.do)runAction(d.do);
-  else if(d.view){document.body.classList.remove('parts','inspect');changeView(d.view)}
+  else if(d.view){document.body.classList.remove('parts','inspect');if(d.view==='code'&&view!=='code'&&Controllers.test(component()))Code40.select(component().id);else changeView(d.view)}
   else if(d.cat){family7='';cat=d.cat;pageSize=36;$('#query').value='';library();$('#catalog').scrollTop=0}
   else if(d.star!==undefined){
    const k=libKey(listed[d.star]);favorites=favorites.includes(k)?favorites.filter(a=>a!==k):[...favorites,k];storeLocal('stars',favorites);library()
@@ -157,8 +164,11 @@ $('#query').oninput=()=>{pageSize=36;library();$('#catalog').scrollTop=0};
 $('#details').onchange=e=>{if(e.target.dataset.field)try{changeField(e.target.dataset.field,e.target)}catch(err){failure(err)}};
 $('#pick').onchange=e=>{importFile(e.target.files[0]).catch(failure);e.target.value=''};
 $('#editor').oninput=e=>{
+ try{Code40.checkSketch(e.target.value)}catch(error){
+  e.target.value=Code40.get();failure(error);return
+ }
  if(!editStart){snapState();editStart=true}
- project.code=e.target.value;saveDraft();clearTimeout(editorTimer);editorTimer=setTimeout(()=>editStart=false,500)
+ Code40.set(e.target.value);$('#codeState40').textContent='';saveDraft();clearTimeout(editorTimer);editorTimer=setTimeout(()=>editStart=false,500)
 };
 // ArkWeb may swallow the custom DataTransfer payload before drop. Keep
 // mouse and pen placement inside this document, preserving touch scrolling.
@@ -275,6 +285,9 @@ canvas.addEventListener('pointerdown',e=>{
   }
   if(tool==='ink'){Review.begin(at);return}
   if(tool==='box'){Modules.begin(at);return}
+  if(d.wire&&e.altKey&&!routeStart&&Settings40.get('altDelete')&&['select','wire'].includes(tool)){
+   WireActions40.remove(d.wire);return
+  }
   if(Leads37.down(e,d,at))return
   if(Replug32.start(d,at,e))return
   if(Wiring.down(e,d,at))return
@@ -384,6 +397,7 @@ function menu16(x,y,id){
   add('properties','属性')
   if(p){
    if(p.type==='switch')add('toggleSwitch',p.value?'断开开关':'闭合开关')
+   if(Controllers.test(p)){add('code40','编辑代码 / 烧录');add('pinout40','查看引脚表')}
    if(p.scope||p.generator)add('instruments','仪器设置')
    if(view==='bb'&&project.breadboard&&Leads37.able(p)){
     add('leadA37','移动第 1 脚','Shift + 拖脚',locked)
@@ -393,6 +407,10 @@ function menu16(x,y,id){
    if(!p.anchor14)add('copy','复制元件','Ctrl+D')
   }else{
    if(view==='pcb'&&!w.pair10)add('holdNet',w.routeLock?'解除网络锁定':'锁定网络')
+   if(view==='bb'&&project.breadboard&&!project.eda){
+    const pair=plugs14.ends.get(w.id)
+    for(const end of ['a','b'])if(pair?.[end]?.name)add('unplug'+end.toUpperCase()+'40','拔下 '+end.toUpperCase()+' · '+esc(pair[end].name),'',locked)
+   }
    add('straight','拉直导线','',locked||!w[view].length)
   }
   add('trash',locked?'请先解除走线锁定':p?'删除元件'+(links.length?view==='bb'&&project.breadboard?' · 已插线头留孔':'及 '+links.length+' 根连线':''):'删除导线','Del',locked)
@@ -419,9 +437,9 @@ canvas.oncontextmenu=e=>{
  if(Leads37.active){e.preventDefault();Leads37.cancel();if(drag)stopDrag(true);return}
  e.preventDefault()
  if(drag){stopDrag(true);return}
- if(routeStart||tool!=='select'){cancelWire();tool='select';refresh();return}
+ if(routeStart||!['select','wire'].includes(tool)){cancelWire();tool='select';refresh();return}
  const d=e.target.closest('[data-pin],[data-wire],[data-bend],[data-part]')?.dataset
- const id=d?.pin?.split(':')[0]||d?.part||(d?.wire?Wiring.nearestWire(d.wire,clientPt(e)):d?.bend!==undefined?selected:'')
+ const id=d?.pin?.split(':')[0]||d?.part||(d?.wire?(d.plug32?d.wire:Wiring.nearestWire(d.wire,clientPt(e))):d?.bend!==undefined?selected:'')
  menu16(e.clientX,e.clientY,id)
 }
 document.addEventListener('pointerdown',e=>{if(!context16.contains(e.target))dismiss16()},true)
@@ -444,13 +462,15 @@ document.addEventListener('keydown',e=>{
  }
  if(!['Enter',' '].includes(e.key))dismiss16()
 },true)
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017),clientPt(e))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0017*Settings40.get('wheel')/100*(Settings40.get('invert')?-1:1)),clientPt(e))},{passive:false});
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if($('#modal').open){if(k==='enter'&&e.target.id==='entry')runAction('acceptText');return}
  if(drag?.kind==='plug32'||drag?.kind==='lead37'){if(k==='escape')stopDrag(true);e.preventDefault();return}
  if(k==='escape'&&Route38.cancel()){e.preventDefault();return}
  if(Leads37.active&&k==='escape'){Leads37.cancel();e.preventDefault();return}
+ if(ctrl&&k===','){e.preventDefault();runAction('settings40');return}
+ if(ctrl&&e.shiftKey&&k==='b'){e.preventDefault();runAction('firmware40');return}
  if(ctrl&&k==='s'){e.preventDefault();runAction('save');return}
  if(view==='code'&&e.target.id==='editor'&&(k==='f8'||k==='escape'&&document.body.classList.contains('full15'))){e.preventDefault();Studio.toggle('focus15');return}
  if(e.target.matches('input,textarea,select')){if(k==='enter'&&e.target.tagName==='INPUT')e.target.blur();return}
@@ -458,6 +478,7 @@ document.addEventListener('keydown',e=>{
  if(k==='f8'){e.preventDefault();Studio.toggle('focus15');return}
  if(k==='escape'&&document.body.classList.contains('full15')&&!routeStart&&!drag){Studio.toggle('focus15');return}
  if(k==='escape'){cancelWire();tool='select';if(drag)stopDrag(true);$('#popup').hidden=true;document.body.classList.remove('inspect','parts');refresh();return}
+ if(routeStart&&k==='delete'){e.preventDefault();cancelWire();tool='select';refresh();return}
  if(routeStart&&(k==='backspace'||ctrl&&k==='z')){e.preventDefault();Wiring.back();return}
  if(routeStart&&k===' '){e.preventDefault();Wiring.flipSide();return}
  if(ctrl){

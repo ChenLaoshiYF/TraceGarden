@@ -38,7 +38,11 @@ function bounds(v){
  if(v==='pcb'){const a=project.board;add(a.x,a.y);add(a.x+a.w,a.y+a.h)}
  for(const p of project.parts){
   const {x,y}=p[v],a=v==='bb'?(p.type==='battery'?120:58):v==='pcb'?28:62;
-  if(v==='bb'&&unoLayout39(p)){
+  if(v==='bb'&&p.mcu14){
+   const [lo,hi,top,bottom]=Controllers.bounds(p)
+   const side=Math.abs(p.bb.r%180)===90,w=Math.max(-lo+(p.mcu14==='Espressif'?37:6),hi+6),h=Math.max(-top,bottom)+5
+   add(x,y,side?h:w,side?w:h)
+  }else if(v==='bb'&&unoLayout39(p)){
    const side=Math.abs(p.bb.r%180)===90
    add(x,y,side?192:241,side?241:192)
   }else if(v==='bb'&&Meter.test(p))add(x,y,164,164)
@@ -56,6 +60,18 @@ function bounds(v){
 }
 function fit(){
  const {l,t,w,h}=bounds(activeView());
+ const bench=$('#buttonBench40')
+ if(project.exercise40 && bench && !bench.hidden){
+  // Leave the active trial and the zoom controls out of the fitted drawing,
+  // even on a phone turned sideways or with an open oscilloscope.
+  const box=stage.getBoundingClientRect(),top=bench.getBoundingClientRect().bottom-box.top+7
+  const bottom=Math.min($('#lower').getBoundingClientRect().top-box.top,stage.clientHeight-($('#scope32')?.offsetHeight||0))-7
+  if(bottom>top){
+   scale=Math.max(.001,Math.min(2.5,(stage.clientWidth-30)/w,(bottom-top)/h))
+   cx=l+w/2;cy=t+h/2+(stage.clientHeight-top-bottom)/(2*scale);hasFit=true
+   return
+  }
+ }
  scale=Math.max(.001,Math.min(2.5,(stage.clientWidth-30)/w,Math.max(110,stage.clientHeight-142-($('#scope32')?.offsetHeight||0))/h));
  cx=l+w/2;cy=t+h/2+((($('#scope32')?.offsetHeight||0)/2)-9)/scale;hasFit=true
 }
@@ -155,14 +171,14 @@ function paintWire(w,v,clean){
    }
    if(!clean&&!project.eda&&!layerVisible[layer])continue
    const shape=curve(span,0),color=populated15?(layer?'#124337':'#33826a'):(layer?'#4595ff':'#eb5357')
-   if(!clean&&!w.derived)hit+=path(shape,'transparent',11,'class="wirehit" data-wire="'+w.id+'"')
+   if(!clean&&!w.derived)hit+=path(shape,'transparent',WireActions40.hitWidth(11),'class="wirehit" data-wire="'+w.id+'"')
    if(hot)copper+=path(shape,'#5cddc4',5.2,'opacity=".55"')
    copper+=path(shape,color,1.4,'data-side38="'+layer+'"')
   }
   return hit+'<g pointer-events="none" opacity="'+(dim?.26:1)+'">'+copper+holes+'</g>'
  }
  const c=fly?(isPCB?'#ffefd4':'#13a17c'):isPCB?(populated15?(w.layer?'#124337':'#33826a'):(w.layer?'#4595ff':'#eb5357')):isBB?w.color:'#168578';
- let result=!clean&&!w.derived?path(d,'transparent',15,`class="wirehit" data-wire="${w.id}"`):'';
+ let result=!clean&&!w.derived?path(d,'transparent',WireActions40.hitWidth(15),`class="wirehit" data-wire="${w.id}"`):'';
  result+=dim?'<g pointer-events="none" opacity=".26" class="faded15">':'<g pointer-events="none">';
  if(hot)result+=path(d,'#5cddc4',isBB?14:7,'opacity=".55"');
  if(isBB&&!fly)result+=path(d,'#18140d20',10,'transform="translate(1 4.7)"')+path(d,'#110e0845',7,'transform="translate(.8 3.1)"')+path(d,'#090807',6.65);
@@ -224,7 +240,7 @@ function paintPart(p,v,clean){
  else if(isPCB&&!isNote)s+=footprint(p);
  else s+=symbolArt(p);
  if(!isNote&&p.type!=='junction'){
-  if(isBB&&p.dip14){
+  if(isBB&&p.dip14&&!Controllers.rail(p)){
    s+=label(0,p.dip14===6?19:13,p.id.slice(0,12),8,'#bfced5')
    }else if(isBB&&(p.span17||p.compact17)&&!hi){
    if(!hideReferences15){
@@ -248,7 +264,7 @@ function paintPart(p,v,clean){
   if(isPCB)s+=dot(xx,yy,3.8,'#191b1d')+dot(xx,yy,3.4,'url(#gold)')+dot(xx,yy,1.57,'#091315');
   else if(p.type==='junction')s+=dot(xx,yy,4,'#146b65')
   else if(isBB&&Meter.test(p))s+=dot(xx,yy,3.8,'#060b0e','stroke="#bc9864"')+Meter.lead(id,i,xx,yy,r)
-  else if(isBB&&p.mcu14&&p.dip14&&!Controllers.isNano(p)){
+  else if(isBB&&p.mcu14&&p.dip14&&!Controllers.rail(p)){
    // Metal contacts remain integral to the package. Keep the hit radius below.
    const lead=a[i],offset=lead.y>0?-9:9
    s+='<g pointer-events="none" data-leg39="'+i+'" transform="translate('+xx+' '+yy+') rotate('+r+')">'+
@@ -258,7 +274,7 @@ function paintPart(p,v,clean){
    // The socket and its metallic rim are already drawn on the board.
   }else if(isBB)s+=dot(xx,yy,3.1,'#343737')+dot(xx,yy,2.36,'url(#steel)')+dot(xx,yy,.97,'#575553')
   else s+=dot(xx,yy,isBB?4:3.4,isBB?'#576468':'#faffff',`stroke="${isBB?'#dfe4df':'#1d837e'}" stroke-width="1.6"`)+ (isBB?dot(xx,yy,1.75,'#eff1ee'):'');
-  if(!clean)s+=`<circle cx="${xx}" cy="${yy}" r="${isPCB?4.6:isBB?8:7}" class="hit ${hot?'hot':''}" data-pin="${id}"><title>${p.id} · ${esc(p.pins[i])} · ${analysis.pinNet[id]||''}</title></circle>`
+  if(!clean)s+=`<circle cx="${xx}" cy="${yy}" r="${isPCB?4.6:isBB?8:7}" class="hit ${hot?'hot':''}" data-pin="${id}"><title>${p.id} · ${p.mcu14?Controllers.port(p,i)+' · ':''}${esc(p.pins[i])}${p.mcu14&&Controllers.restriction(p,i)?' · '+Controllers.restriction(p,i):''} · ${analysis.pinNet[id]||''}</title></circle>`
  }
  if(isPCB&&populated15&&!isNote)s+='<g transform="translate('+x+' '+y+') rotate('+r+')">'+mounted15(p,runningLED)+'</g>'
  return s
@@ -342,7 +358,7 @@ function renderScene(v,clean=false,omitBench=false){
  const tags34=v==='sch'&&project.pdf34?Eagle34.tags(project,pins,clean):null
  labelPlan=v==='sch'&&tags34===null?planLabels(project.parts,lines,pins):new Map()
  // A board goes under its leads and plug-in parts irrespective of XML order.
- const hosts=v==='bb'?project.parts.filter(p=>p.header14||p.mcu14&&Controllers.isNano(p)||!p.mcu14&&p.type==='custom'&&developmentBoard(p)&&!p.adapter18):[]
+ const hosts=v==='bb'?project.parts.filter(p=>p.header14||p.mcu14&&Controllers.rail(p)||!p.mcu14&&p.type==='custom'&&developmentBoard(p)&&!p.adapter18):[]
  const raised=new Set(hosts)
  for(const p of hosts)html+=paintPart(p,v,clean)
  return html+(tags34??(lines.map(w=>paintWire(w,v,clean)).join('')+(v==='sch'?branches15(lines):'')))+project.parts.map(p=>{

@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 if (!$Editor) { $Editor=Join-Path $root '../TraceGarden.html' }
-if (!$Output) { $Output=Join-Path $root '../TraceGarden-0.39.1-Windows-x64-Setup.msi' }
+if (!$Output) { $Output=Join-Path $root '../TraceGarden-0.40.0-Windows-x64-Setup.msi' }
 if (!$Work) { $Work=Join-Path $root 'build/windows' }
 $Editor=(Resolve-Path -LiteralPath $Editor).Path
 $Output=[IO.Path]::GetFullPath($Output)
@@ -44,14 +44,32 @@ Copy-Item -LiteralPath "$root/mcp/live.cjs" -Destination "$pkg/live.cjs" -Force
 $csc=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $exe=Join-Path $pkg 'TraceGarden.exe'
 $icon=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'TraceGarden.ico')).Path
+# Link in a temporary directory so MinGW never needs a non-ASCII output path.
+$kitDir=Join-Path $root 'native/firmware'
+$stage=Join-Path ([IO.Path]::GetTempPath()) ('tg-fw-'+[Guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($stage)|Out-Null
+try {
+    Push-Location -LiteralPath $stage
+    try {
+        & rustc --edition 2021 -C strip=symbols -C opt-level=s -o TraceGarden.Build.exe (Join-Path $kitDir 'worker.rs')
+        if ($LASTEXITCODE -ne 0) {throw 'Rust build worker compilation failed'}
+        Copy-Item -LiteralPath 'TraceGarden.Build.exe' -Destination $pkg -Force
+    } finally { Pop-Location }
+} finally {
+    $generated=Join-Path $stage 'TraceGarden.Build.exe'
+    if(Test-Path -LiteralPath $generated){Remove-Item -LiteralPath $generated -Force}
+    if((Get-ChildItem -LiteralPath $stage -Force|Measure-Object).Count -eq 0){[IO.Directory]::Delete($stage)}
+}
 $compilerArgs=@(
     '/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001','/warn:4',
     "/out:$exe", "/win32icon:$icon", "/win32manifest:$PSScriptRoot\App.manifest",
     "/r:$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF\System.Speech.dll",
-    '/r:System.Drawing.dll' ,'/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll',
+    '/r:System.Management.dll','/r:System.Drawing.dll' ,'/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll',
     "/r:$pkg\Microsoft.Web.WebView2.Core.dll","/r:$pkg\Microsoft.Web.WebView2.WinForms.dll",
     "/resource:$Editor,Editor.html","/resource:$PSScriptRoot\bridge.js,Native.js",
     "/resource:$PSScriptRoot\Smoke.js,Smoke.js",
+    "/resource:$PSScriptRoot\FirmwareCheck40.js,FirmwareCheck40.js",
+    "/resource:$kitDir\targets.tsv,Targets.tsv","$PSScriptRoot\Firmware40.cs",
     "$PSScriptRoot\Automation.cs","$PSScriptRoot\App.cs","$PSScriptRoot\NativeFiles.cs","$PSScriptRoot\Cast.cs"
 )
 & $csc @compilerArgs

@@ -19,13 +19,52 @@ async function call(name,args={},err=false){
 }
 ;(async()=>{
  const info=await send('initialize',{protocolVersion:'2025-06-18'})
- assert.equal(info.serverInfo.version,'0.39.1')
+ assert.equal(info.serverInfo.version,'0.40.0')
  const tools=(await send('tools/list')).tools
- assert.equal(tools.length,25)
+ assert.equal(tools.length,26)
  assert.ok(tools.find(t=>t.name==='tg_preview')?.annotations.readOnlyHint)
  assert.ok((await call('windows')).windows.includes(pid))
  const original=await call('project')
- const fresh=await call('open',{rev:original.rev,file:path.resolve(__dirname,'../examples/duplex32.tgarden')})
+ const db=await call('mcu',{query:'f411re',detail:true})
+ assert.equal(db.models.length,1)
+ const board=db.models[0]
+ assert.equal(board.count,108)
+ const pin=board.connectors.find(c=>c.port==='CN10.11')
+ assert.equal(pin.name,'PA5')
+ const empty=await call('new',{rev:original.rev,name:'MCP · 控制器试装'})
+ const serial='void setup(){Serial.begin(115200);}\nvoid loop(){}\n'
+ const edits=[{op:'mcu',id:'U1',moduleId:board.moduleId,x:920,y:260},
+  {op:'mcu',id:'U2',moduleId:'tg14-stm32f103c8t6-blue-pill',x:400,y:236},
+  {op:'sketch',id:'U1',source:serial}]
+ const previewMCU=await call('preview',{rev:empty.rev,edits})
+ assert.deepEqual(previewMCU.after.sketches.devices,[['U1',serial.length]])
+ assert.equal((await call('state')).rev,empty.rev)
+ const programmed=await call('edit',{rev:empty.rev,edits})
+ const u1=(await call('mcu',{id:'U1'})).device
+ const u2=(await call('mcu',{id:'U2'})).device
+ assert.equal(u1.sketchLength,serial.length)
+ assert.equal(u1.pins[pin.i].net,u1.pins.find(t=>t.port==='CN5.6').net)
+ assert.equal(u2.pins.filter(t=>t.hole).length,40)
+ assert.equal(u2.sketchLength,0)
+ await call('edit',{rev:empty.rev,edits:[{op:'sketch',id:'U2',source:serial}]},true)
+ await call('edit',{rev:programmed.rev,edits:[{op:'sketch',id:'U1',source:'// reject'},{op:'sketch',id:'Y3',source:serial}]},true)
+ assert.equal((await call('state')).rev,programmed.rev)
+ const archive={format:'pio',rev:programmed.rev,id:'U1',board:'nucleo_f411re',name:'nucleo-'+pid+'-'+Date.now()}
+ await call('export',{...archive,board:'uno'},true)
+ await call('export',{...archive,id:'U2',board:'bluepill_f103c8'},true)
+ const file=(await call('export',archive)).file
+ assert.ok(file.endsWith('-source.zip'))
+ const bytes=fs.readFileSync(file)
+ assert.equal(bytes.readUInt32LE(0),0x04034b50)
+ assert.ok(bytes.includes(Buffer.from('src/main.ino'))&&bytes.includes(Buffer.from(serial)))
+ await call('export',archive,true)
+ assert.deepEqual(fs.readFileSync(file),bytes)
+ const undo1=await call('history',{rev:programmed.rev,action:'undo'})
+ assert.equal(undo1.parts,0)
+ await call('history',{rev:undo1.rev,action:'undo'})
+ assert.deepEqual((await call('project')).project,original.project)
+ console.log('PASS MCU · live stdio · 108 pinout · 40 seats · preview · sketch · 4 rejections · ZIP · undo')
+ const fresh=await call('open',{rev:(await call('state')).rev,file:path.resolve(__dirname,'../examples/duplex32.tgarden')})
  assert.equal(fresh.boards,6)
  const preview=await call('preview',{rev:fresh.rev,edits:[{id:'U6',op:'move',view:'bb',x:1448,y:708}]})
  assert.equal(preview.rev,fresh.rev)

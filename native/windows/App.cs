@@ -12,14 +12,14 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyProduct("TraceGarden EDA")]
 [assembly: AssemblyTitle("TraceGarden EDA")]
-[assembly: AssemblyVersion("0.39.1.0")]
-[assembly: AssemblyFileVersion("0.39.1.0")]
+[assembly: AssemblyVersion("0.40.0.0")]
+[assembly: AssemblyFileVersion("0.40.0.0")]
 
 namespace TraceGarden {
     static class Program {
         [STAThread]
         public static int Main(string[] args) {
-            bool verify = args.Length==1 && args[0]=="--self-test";
+            bool verify = args.Length==1 && (args[0]=="--self-test"||args[0]=="--check-compiler");
             string testFolder=null;
             if (verify) {
                 testFolder = Path.Combine(Path.GetTempPath(),"TraceGarden-Test-"+Guid.NewGuid().ToString("N"));
@@ -50,14 +50,21 @@ namespace TraceGarden {
         readonly WebView2 view=new WebView2();
         readonly string testFolder;
         readonly NativeFiles files;
+        readonly Firmware40 kit;
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         readonly Timer watchdog = new Timer {Interval=45000};
+        readonly bool compilerTest=Array.IndexOf(Environment.GetCommandLineArgs(),"--check-compiler")>0;
         bool ready,receiving;
         public int Result {get;private set;}
 
         public Editor(string testFolder,string startup) {
             this.testFolder=testFolder;
             files=new NativeFiles(this,testFolder,startup);
+            json.MaxJsonLength=16*1024*1024;
+            kit=new Firmware40(this,testFolder!=null,delegate(object packet){
+                if(!IsDisposed && ready && view.CoreWebView2!=null && view.CoreWebView2.Source==Origin)
+                    view.CoreWebView2.PostWebMessageAsJson(json.Serialize(packet));
+            });
             Text="TraceGarden EDA";
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
@@ -83,9 +90,11 @@ namespace TraceGarden {
                     ActionItem("信号分析","signals"),ActionItem("交叉探查","linked"),ActionItem("工程分析","desk"),ActionItem("参数扫描","sweep"),ActionItem("物料清单","bom")),
                 Group("装配(&M)",ActionItem("外壳与安装孔","mechanical"),ActionItem("STEP 外壳","step13"),
                     ActionItem("装配朗读与溯源","assembly"),ActionItem("扫码查位号","scan13"),ActionItem("拍照核对方向","orient13"),ActionItem("返修对照","repair13")),
-                Group("帮助(&H)",ActionItem("操作指南","help"),
+                Group("开发(&D)",ActionItem("单片机与开发板","mcu14"),ViewItem("编辑代码","code"),
+                    ActionItem("编译与烧录…","firmware40"), ActionItem("串口监视器…","serial40")),
+                Group("帮助(&H)",ActionItem("设置…  Ctrl+,","settings40"),ActionItem("操作指南","help"),
                     new MenuItem("关于 TraceGarden",delegate {
-                        MessageBox.Show(this,"TraceGarden EDA "+Application.ProductVersion+"  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n本地工程编辑与分析。投屏仅在手动开启时运行。制板前请核实封装、钻孔与工艺。","TraceGarden");
+                        MessageBox.Show(this,"TraceGarden EDA "+Application.ProductVersion+"  /  Windows x64\r\nRust · WebAssembly · WebView2\r\n\r\n开发者  小陈同学 · 小余同学\r\n本地工程编辑与分析。投屏仅在手动开启时运行。制板前请核实封装、钻孔与工艺。","TraceGarden");
                     }))
             });
             if (testFolder==null) WindowState=FormWindowState.Maximized;
@@ -93,11 +102,15 @@ namespace TraceGarden {
                 ShowInTaskbar=false;
                 Opacity=0;
                 Result=1;
+                if(compilerTest)watchdog.Interval=300000;
                 watchdog.Tick+=delegate {Fail("自检超时。");};
                 watchdog.Start();
             }
             Shown+=async delegate {await Start();};
-            FormClosed+=delegate {watchdog.Stop();files.EndVoice();files.StopCast();files.Clear();};
+            FormClosing+=delegate(object sender,FormClosingEventArgs e){
+                if(kit.Uploading){e.Cancel=true;MessageBox.Show(this,"正在写入固件，请勿断开设备。","迹光");}
+            };
+            FormClosed+=delegate {kit.Dispose();watchdog.Stop();files.EndVoice();files.StopCast();files.Clear();};
         }
 
         MenuItem Group(string name,params MenuItem[] children) {return new MenuItem(name,children);}
@@ -188,9 +201,16 @@ namespace TraceGarden {
         }
 
         void Receive(object sender,CoreWebView2WebMessageReceivedEventArgs e) {
-            if (!ready || e.Source!=Origin || view.CoreWebView2.Source!=Origin || receiving) return;
+            if (!ready || e.Source!=Origin || view.CoreWebView2.Source!=Origin) return;
             string msg;
             try {msg=e.TryGetWebMessageAsString();} catch {return;}
+            if(msg.StartsWith("kit40:",StringComparison.Ordinal)){
+                BeginInvoke((Action)delegate{
+                    if(ready&&!IsDisposed&&view.CoreWebView2.Source==Origin)kit.Receive(msg.Substring(6));
+                });
+                return;
+            }
+            if(receiving)return;
             if(msg=="stopVoice"){files.EndVoice();return;}
             receiving=true;
             // Avoid entering a nested modal loop inside a WebView2 callback.
@@ -219,14 +239,18 @@ namespace TraceGarden {
             try {
                 var core=view.CoreWebView2;
                 Program.TraceTest("WebView2 "+core.Environment.BrowserVersionString);
-                var result=await core.ExecuteScriptAsync(TextResource("Smoke.js"));
+                var result=await core.ExecuteScriptAsync(TextResource(compilerTest?"FirmwareCheck40.js":"Smoke.js"));
                 if (result!="true") throw new Exception("Editor or native bridge unavailable. Result "+result);
-                for(int i=0;i<120 && !IsDisposed;++i) {
+                for(int i=0;i<(compilerTest?2100:120) && !IsDisposed;++i) {
                     await Task.Delay(120);
                     string status=await core.ExecuteScriptAsync("window.tgSmokeResult || ''");
                     if(status=="\"\"") continue;
                     Program.TraceTest(status);
                     if(status!="\"PASS\"") throw new Exception("Editor smoke check failed.");
+                    if(compilerTest){
+                        Program.TraceTest(await core.ExecuteScriptAsync("window.tgReport"));
+                        Result=0;Close();return;
+                    }
                     if (!File.Exists(Path.Combine(testFolder,"check.png"))) throw new Exception("Native file write missing.");
                     var prefix=Path.Combine(Path.GetTempPath(),"TraceGarden-Test-"+Process.GetCurrentProcess().Id);
                     foreach (var ext in new[]{".tgarden",".zip",".json",".dxf"})

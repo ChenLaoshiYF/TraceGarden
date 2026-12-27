@@ -142,7 +142,11 @@ const Eagle34=(()=>{
      const pts=r.curves.map(c=>c[0]),left=Math.min(...pts.map(a=>a[0]))
      if(p.x-left<2||p.x-left>8||!pts.some(([x,y])=>near(x,p.x)&&near(y,p.y)))continue
      const stub=lines.find(l=>near(l.r,left)&&near(l.t,p.y)&&near(l.b,p.y)&&l.l<left-2)
-     if(stub&&names.get(at(stub.l,p.y))&&p.label.includes('/'+names.get(at(stub.l,p.y))))p.track=at(stub.l,p.y)
+     if(stub&&names.get(at(stub.l,p.y))&&p.label.includes('/'+names.get(at(stub.l,p.y)))){
+      // The bubble denotes inversion. The physical connection is the
+      // outside end of the red lead, never the chip outline.
+      p.track=at(stub.l,p.y);p.x=stub.l;p.y=stub.t;p.inverting=true
+     }
     }
    }
    const mid=pins.reduce((s,p)=>s+p.x,0)/pins.length

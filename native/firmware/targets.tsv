@@ -1,0 +1,41 @@
+bluepill_f103c8	platformio/ststm32@20.1.0	stlink	stm32f103c8t6	Blue Pill · STM32F103C8T6
+blackpill_f401cc	platformio/ststm32@20.1.0	stlink	stm32f401ccu6	Black Pill · STM32F401CCU6
+blackpill_f411ce	platformio/ststm32@20.1.0	stlink	stm32f411ceu6	Black Pill · STM32F411CEU6
+blackpill_f401ce	platformio/ststm32@20.1.0	stlink	stm32f401ceu6	Black Pill · STM32F401CEU6
+nucleo_f031k6	platformio/ststm32@20.1.0	stlink	stm32f031k6t6	NUCLEO-F031K6
+nucleo_f042k6	platformio/ststm32@20.1.0	stlink	stm32f042k6t6	NUCLEO-F042K6
+nucleo_f303k8	platformio/ststm32@20.1.0	stlink	stm32f303k8t6	NUCLEO-F303K8
+nucleo_g031k8	platformio/ststm32@20.1.0	stlink	stm32g031k8	NUCLEO-G031K8
+nucleo_g431kb	platformio/ststm32@20.1.0	stlink	stm32g431kbt6	NUCLEO-G431KB
+nucleo_l031k6	platformio/ststm32@20.1.0	stlink	stm32l031k6t6	NUCLEO-L031K6
+nucleo_l412kb	platformio/ststm32@20.1.0	stlink	stm32l412kbu6	NUCLEO-L412KB
+nucleo_l432kc	platformio/ststm32@20.1.0	stlink	stm32l432kcu6	NUCLEO-L432KC
+nucleo_f103rb	platformio/ststm32@20.1.0	stlink	stm32f103rbt6	NUCLEO-F103RB
+nucleo_f303re	platformio/ststm32@20.1.0	stlink	stm32f303ret6	NUCLEO-F303RE
+nucleo_f401re	platformio/ststm32@20.1.0	stlink	stm32f401ret6	NUCLEO-F401RE
+nucleo_f411re	platformio/ststm32@20.1.0	stlink	stm32f411ret6	NUCLEO-F411RE
+nucleo_f446re	platformio/ststm32@20.1.0	stlink	stm32f446ret6	NUCLEO-F446RE
+nucleo_g071rb	platformio/ststm32@20.1.0	stlink	stm32g071rbt6	NUCLEO-G071RB
+nucleo_g431rb	platformio/ststm32@20.1.0	stlink	stm32g431rbt6	NUCLEO-G431RB
+nucleo_g474re	platformio/ststm32@20.1.0	stlink	stm32g474ret6	NUCLEO-G474RE
+nucleo_l476rg	platformio/ststm32@20.1.0	stlink	stm32l476rgt6	NUCLEO-L476RG
+nucleo_h743zi	platformio/ststm32@20.1.0	stlink	stm32h743zit6	NUCLEO-H743ZI
+nucleo_h723zg	platformio/ststm32@20.1.0	stlink	stm32h723zgt6	NUCLEO-H723ZG
+weact_mini_h743vitx	platformio/ststm32@20.1.0	stlink	stm32h743vit6	WeAct Studio MiniSTM32H743VITX
+weact_mini_h750vbtx	platformio/ststm32@20.1.0	stlink	stm32h750vbt6	WeAct Studio MiniSTM32H750VBTX
+esp32dev	platformio/espressif32@9.0.0	esptool	esp32	ESP32-DevKitC V4 · WROOM-32 · 4MB
+esp32doit-devkit-v1	platformio/espressif32@9.0.0	esptool	esp32	DOIT ESP32 DevKit V1 · 30P · 4MB
+esp32-c3-devkitc-02	platformio/espressif32@9.0.0	esptool	esp32c3	ESP32-C3-DevKitC-02 · 4MB
+esp32-c3-devkitm-1	platformio/espressif32@9.0.0	esptool	esp32c3	ESP32-C3-DevKitM-1 · 4MB
+esp32-s2-saola-1	platformio/espressif32@9.0.0	esptool	esp32s2	ESP32-S2-Saola-1 · 4MB
+esp32-s3-devkitc-1	platformio/espressif32@9.0.0	esptool	esp32s3	ESP32-S3-DevKitC-1 · N8 · 8MB
+esp32-s3-devkitm-1	platformio/espressif32@9.0.0	esptool	esp32s3	ESP32-S3-DevKitM-1 · 8MB
+esp32-c5-devkitc-1	platformio/espressif32@9.0.0	esptool	esp32c5	ESP32-C5-DevKitC-1 · 4MB
+esp32-c6-devkitc-1	platformio/espressif32@9.0.0	esptool	esp32c6	ESP32-C6-DevKitC-1 · 8MB
+esp32-c6-devkitm-1	platformio/espressif32@9.0.0	esptool	esp32c6	ESP32-C6-DevKitM-1 · 4MB
+esp32-h2-devkitm-1	platformio/espressif32@9.0.0	esptool	esp32h2	ESP32-H2-DevKitM-1 · 4MB
+esp32-pico-devkitm-2	platformio/espressif32@9.0.0	esptool	esp32	ESP32-PICO-DevKitM-2 · 8MB
+uno	platformio/atmelavr@5.3.0	arduino	atmega328p	Arduino Uno R3
+nanoatmega328new	platformio/atmelavr@5.3.0	arduino	atmega328p	Arduino Nano · 新引导程序
+nanoatmega328	platformio/atmelavr@5.3.0	arduino	atmega328p	Arduino Nano · 旧引导程序
+megaatmega2560	platformio/atmelavr@5.3.0	wiring	atmega2560	Arduino Mega 2560

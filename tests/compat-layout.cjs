@@ -2,7 +2,7 @@ const test=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
 const context=vm.createContext({PARTS:[]});
 context.window=context;
-for(const name of ['meter','art','model','controllers','benches','layout']) {
+for(const name of ['meter','art','model','nucleo40','controllers','board-art40','benches','layout']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/'+name+'.js'),'utf8'),context);
 }
 const {arrange}=context.Layout;

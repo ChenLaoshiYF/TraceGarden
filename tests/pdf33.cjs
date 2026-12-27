@@ -48,7 +48,7 @@ const inspect=async({data,full})=>{
  const browser=await require('playwright').chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
  try{
  const page=await browser.newPage({viewport:{width:1550,height:960}})
- await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html')).href)
+ await page.goto(require('node:url').pathToFileURL(path.resolve(process.argv[3]||path.join(__dirname,'../harmony/entry/src/main/resources/rawfile/index.html'))).href)
  const rows=[]
  for(const key of ['ABX00018','ABX00029','A000005','ABX00004']){
   const input=inputs.find(t=>t.file.startsWith(key+'-'))
@@ -66,6 +66,9 @@ const inspect=async({data,full})=>{
    assert.equal(base[3],'3*2');assert.equal(thermal[4],true)
    assert.ok(Number.isInteger(base[5])&&base[5]===thermal[5])
    assert.equal(d.pins.filter(t=>!t[4]).length,32)
+   const ft=summary.find(t=>t.model==='FT232RL')
+   assert.deepEqual(ft.pins.filter(p=>p[1].endsWith('#')).map(p=>[p[0],p[1]]),
+    [['2','DTR#'],['3','RTS#'],['6','RI#'],['9','DSR#'],['10','DCD#'],['11','CTS#'],['19','RESET#']])
   }else if(key==='ABX00004'){
    const [radio]=summary.filter(t=>t.model==='ATSAMW25H18-MR510PB')
    assert.equal(radio.ref,'U3');assert.equal(radio.pins.length,59)

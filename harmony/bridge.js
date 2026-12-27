@@ -63,5 +63,8 @@
       if (status !== 'ok') fail(status)
     })
   }
-  Object.defineProperty(window, 'traceFiles', { value: Object.freeze({ open, save }) })
+  async function website(key) {
+    if (await native.website(key) !== 'ok') throw Error('未找到系统浏览器')
+  }
+  Object.defineProperty(window, 'traceFiles', { value: Object.freeze({ open, save, website }) })
 })();

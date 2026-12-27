@@ -172,6 +172,7 @@ function validate(q){
   if(!Object.hasOwn(meta,p.type)||typeof p.type!=='string'||typeof p.name!=='string'||p.name.length>512||!Number.isFinite(p.value))fail('元件类型或参数');
   if(!Array.isArray(p.pins)||p.pins.length>1200||!p.pins.every(t=>typeof t==='string'&&t.length<1024))fail('引脚列表');
   Controllers.validatePart(p)
+  if(p.sketch40!==undefined&&(!Controllers.test(p)||typeof p.sketch40!=='string'||p.sketch40.length>524288||p.sketch40.includes('\0')))fail('器件代码')
   if(p.assembly36!==undefined)Module36.inspect(p)
   if(p.docks39!==undefined&&(!Array.isArray(p.docks39)||p.docks39.length>p.pins.length||p.docks39.some(d=>!Array.isArray(d)||d.length!==2||!Number.isInteger(d[0])||d[0]<0||d[0]>=p.pins.length||typeof d[1]!=='string'||!/^\w[\w-]{0,99}:\d{1,4}$/.test(d[1]))))fail('排母对接')
   if(p.aux39!==undefined&&!FzSeat39.validAux(p))fail('板外端子位置无效')

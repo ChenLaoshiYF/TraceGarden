@@ -12,7 +12,7 @@ async function run() {
     await require('./release-kernel.cjs')(page)
   await page.route('**/*', route => route.abort());
     await page.evaluate(parts => { window.PARTS = parts; }, require('../data/parts.json'));
-    for (const script of ['meter','art','model','leadfit','controllers','benches','compat']) {
+    for (const script of ['meter','art','model','leadfit','nucleo40','controllers','board-art40','benches','compat']) {
       await page.addScriptTag({path:path.join(root,'web',script+'.js')});
     }
     const checked = await page.evaluate(async () => {

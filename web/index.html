@@ -14,7 +14,7 @@
  <div id="menu10"></div>
  <button id="file" data-do="menu"><span id="title"></span><i data-icon="down"></i></button>
 
- <div id="headtools"><button id="finder15" data-do="commands10" title="查找命令"><i data-icon="search"></i>查找命令<kbd>Ctrl K</kbd></button><button title="打开工程 Ctrl O" data-do="open"><i data-icon="folder"></i></button><button title="本地 AI 与设计工具" data-do="lab"><i data-icon="lab15"></i><span>本地 AI</span></button><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="run" data-do="run"></button></div>
+ <div id="headtools"><button id="finder15" data-do="commands10" title="查找命令"><i data-icon="search"></i>查找命令<kbd>Ctrl K</kbd></button><button title="打开工程 Ctrl O" data-do="open"><i data-icon="folder"></i></button><button title="本地 AI 与设计工具" data-do="lab"><i data-icon="lab15"></i><span>本地 AI</span></button><button title="保存工程 Ctrl+S" data-do="save"><i data-icon="save"></i></button><button data-do="export"><i data-icon="out"></i><span>导出</span></button><button id="gear40" data-do="settings40" title="设置 Ctrl+," aria-label="设置"><i data-icon="gear40"></i></button><button id="run" data-do="run"></button></div>
 </header>
 <div id="ribbon">
  <nav id="views"></nav>
@@ -41,8 +41,18 @@
  <section id="stage">
  <svg xmlns="http://www.w3.org/2000/svg" id="canvas" tabindex="0" aria-label="电路设计画布"></svg>
  <div id="measureX15" class="rule15" hidden></div><div id="measureY15" class="rule15" hidden></div><div id="tools" role="toolbar" aria-label="编辑与布线" class="strip"></div>
+ <div id="buttonBench40" role="group" aria-label="按键与上拉试算" hidden>
+  <button id="toggleLoad40" title="切换 SW1 开关 · 选择 R1 观察压降"></button>
+  <output id="inputState40" aria-live="polite"></output>
+  <button id="reveal40">高亮</button>
+  <button id="hideLoad40" title="收起试算条" aria-label="收起试算条">×</button>
+ </div>
+ <div id="wireActions40" role="group" aria-label="导线快捷操作" hidden></div>
  <div id="lower"><div class="strip" id="zoombar"></div><button id="quickRoute" data-do="route" hidden>自动布线</button><div id="hint"></div></div>
- <div id="codepane" hidden><div class="panelhead"><b>sketch.ino</b><button data-do="programs">示例代码</button><button data-do="ino">导出 .ino</button></div><div id="source15"><pre id="numbers15" aria-hidden="true"></pre><pre id="syntax15" aria-hidden="true"></pre><textarea wrap="off" id="editor" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div><div id="status15"><span id="position15"></span><span>UTF-8　 Arduino C++</span></div></div>
+ <div id="codepane" hidden><div class="panelhead"><select id="scope40" aria-label="代码归属"><option>工程 · sketch.ino</option></select><button data-do="programs">示例</button><button data-do="heartbeat40" title="将当前编辑器替换为串口心跳示例，可撤销">串口心跳</button><button data-do="ino">导出 .ino</button></div>
+ <div id="codeActions40"><button id="boardCode40" data-do="firmware40" title="选择编译目标板"></button><span id="codeState40"></span><button data-do="serial40" title="串口监视器">串口</button><button data-do="firmware40" class="primary" title="编译与烧录 Ctrl+Shift+B">编译与烧录</button></div>
+ <div id="findBar40" hidden><input type="text" id="findText40" maxlength="200" aria-label="查找代码"><span id="findHint40" role="status"></span><button id="findBack40">上一个</button><button id="findNext40">下一个</button><button id="findClose40">关闭</button></div>
+ <div id="source15"><pre id="numbers15" aria-hidden="true"></pre><pre id="syntax15" aria-hidden="true"></pre><textarea wrap="off" id="editor" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div><div id="status15"><span id="position15"></span><span>UTF-8　 Arduino C++</span></div></div>
  </section>
  <aside id="library">
  <div class="panelhead"><h2>元件库</h2><button id="density15"></button><button data-do="mcu14" title="单片机与开发板"><i data-icon="parts15"></i></button><button data-do="bins" title="Fritzing 元件箱"><i data-icon="box"></i></button><button data-do="newpart" title="新建自定义元件"><i data-icon="plus"></i></button></div>

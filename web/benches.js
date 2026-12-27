@@ -166,9 +166,10 @@ const Benches=(()=>{
    const hw=Math.max(7,width-5),hh=Math.max(7,height-5)
    return [Math.round((p.bb?.r||0)/90),-hw,hw,-hh,hh]
   }
-  const nano=Controllers.isNano(p),led=p.type==='led'
-  const w=nano?136:p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):led?18:28
-  const h=nano?56:p.smallCap19||p.span17?6.999:p.adapter18?24.999:p.dip14?p.dip14*8-6.001:p.type==='custom'?24.999:13.999
+  if(Controllers.rail(p))return [Math.round((p.bb?.r||0)/90),...Controllers.bounds(p)]
+  const led=p.type==='led'
+  const w=p.smallCap19?12:p.adapter18?p.adapter18.count*4:p.span17?p.span17*8:p.type==='custom'?Math.max(18,Math.ceil(p.pins.length/2)*8):led?18:28
+  const h=p.smallCap19||p.span17?6.999:p.adapter18?24.999:p.dip14?p.dip14*8-6.001:p.type==='custom'?24.999:13.999
   return [Math.round((p.bb?.r||0)/90)+(p.flex37?LeadFit.angle(p)/90:0),-w,w,led?-52:-h,led?-.001:h]
  }
  function spatial(a,task,count,data){
@@ -192,15 +193,20 @@ const Benches=(()=>{
     }
    }
   }
-  for(const p of q.parts.filter(Controllers.isNano)){
+  for(const p of q.parts.filter(Controllers.rail)){
    if(!q.breadboard)continue
    const holes=p.pins.map((_,i)=>socketFor(p.id+':'+i))
-   if(holes.some(h=>!h)||new Set(holes.map(h=>h.index)).size!==1||p.bb.r%180||!['C','D'].includes(holes[p.bb.r%360?0:15]?.row)){
-    issues.push({level:'error',id:p.id,message:p.id+' · Nano 两排针需跨同一块板的中缝。'})
+   const [lo,hi,top,bottom]=Controllers.bounds(p),side=p.bb.r%360?-1:1
+   // Physical row labels reverse on the J-up boards. Check the two actual strips
+   // against the central channel. The 0.6 inch modules land 8 units off centre.
+   const board=holes[0]&&config(q)[holes[0].index]
+   if(!board||holes.some(h=>!h||h.index!==holes[0].index)||p.bb.r%180||Math.abs(p.bb.y-board.y-236)!==8){
+    issues.push({level:'error',id:p.id,message:p.id+' · '+(Controllers.isNano(p)?'Nano':p.name)+' 两排针需跨同一块板的中缝。'})
    }
    for(const [name,id] of used){
     const h=a.names.get(name)
-    if(!id.startsWith(p.id+':')&&Math.abs(h.x-p.bb.x)<=136&&Math.abs(h.y-p.bb.y)<=56)
+    const dx=(h.x-p.bb.x)*side,dy=(h.y-p.bb.y)*side
+    if(!id.startsWith(p.id+':')&&dx>=lo&&dx<=hi&&dy>=top&&dy<=bottom)
      issues.push({level:'error',id:p.id,message:p.id+' · 模块下方有器件占用 '+name})
    }
   }
@@ -284,20 +290,22 @@ const Benches=(()=>{
   return [clean(pair.a),...via,clean(pair.b)]
  }
  // A DIP straddles the centre channel. Both rows must fit the same board.
- function mount(p,at,limit=Infinity){
-  const a=atlas(project),layout=drag?.seated37?.layout||plan(project),n=p.pins.length/2
+ function mount(p,at,limit=Infinity,q=project){
+  const a=atlas(q),layout=(typeof project!=='undefined'&&q===project&&drag?.seated37?.layout)||plan(q),n=p.pins.length/2
   let best,score=limit
   if((p.bb?.r||0)%180)return null
-  for(const b of config(project)){
+  const rail=Controllers.rail(p),bounds=rail&&Controllers.bounds(p),side=p.bb?.r%360?-1:1
+  for(const b of config(q)){
    const count=sizes[b.kind][1]
    for(let i=0;i+n<=count;i++)for(const offset of (p.dip14===6?[-8,8]:[0])){
     const x=b.x+168+(i+(n-1)/2)*16,y=b.y+236+offset
     const cost=Math.hypot(x-at.x,y-at.y)
     if(cost>=score)continue
     let free=true
-    if(Controllers.isNano(p))for(const [name,id] of layout.used){
+    if(rail)for(const [name,id] of layout.used){
      const h=a.names.get(name)
-     if(!id.startsWith(p.id+':')&&Math.abs(h.x-x)<=136&&Math.abs(h.y-y)<=56){free=false;break}
+     const dx=(h.x-x)*side,dy=(h.y-y)*side
+     if(!id.startsWith(p.id+':')&&dx>=bounds[0]&&dx<=bounds[1]&&dy>=bounds[2]&&dy<=bounds[3]){free=false;break}
     }
     for(let j=0;j<n&&free;j++)for(const side of [-1,1]){
      const h=contact(a,{x:b.x+168+(i+j)*16,y:y+side*p.dip14*8})

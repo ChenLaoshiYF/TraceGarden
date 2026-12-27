@@ -30,6 +30,7 @@ function allowed(name: string, suffixes: string[]): boolean {
 // The web side can supply only file bytes and a suggested name. Only
 // DocumentViewPicker can provide a URI, and the URI never crosses the bridge.
 export class TracePicker {
+  private host?: common.UIAbilityContext;
   private chooser?: picker.DocumentViewPicker;
   private base64: util.Base64Helper = new util.Base64Helper();
   private busy: boolean = false;
@@ -38,7 +39,26 @@ export class TracePicker {
   private cursor: number = 0;
 
   attach(context: common.UIAbilityContext): void {
+    this.host = context;
     this.chooser = new picker.DocumentViewPicker(context);
+  }
+
+  async website(key: string): Promise<string> {
+    if (!this.host) return 'browser';
+    let url: string = '';
+    switch (key) {
+      case 'site': url = 'https://chenlaoshiyf.github.io/TraceGarden/'; break;
+      case 'update': url = 'https://chenlaoshiyf.github.io/TraceGarden/#download'; break;
+      case 'repo': url = 'https://github.com/ChenLaoshiYF/TraceGarden'; break;
+      case 'platformio': url = 'https://docs.platformio.org/en/latest/core/installation/index.html'; break;
+      default: return 'format';
+    }
+    try {
+      await this.host.openLink(url, { appLinkingOnly: false });
+      return 'ok';
+    } catch (_) {
+      return 'browser';
+    }
   }
 
   clear(): void {

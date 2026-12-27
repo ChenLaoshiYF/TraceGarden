@@ -14,13 +14,14 @@ except ImportError:
     raise SystemExit("Use x64 CPython 3.11 or 3.12 on Windows (msilib required)")
 
 NAME = "TraceGarden EDA"
-VERSION = "0.39.1"
+VERSION = "0.40.0"
 FAMILY = uuid.UUID("034182ee-6f5a-47e7-bf10-2a79c14af61b")
 UPGRADE = "{" + str(FAMILY).upper() + "}"
 def guid(tag):
     return "{" + str(uuid.uuid5(FAMILY, tag)).upper() + "}"
 
 PAYLOAD = {
+    "Firmware": ("TGWORK~1.EXE","TraceGarden.Build.exe"),
     "LiveMcp": ("LIVE.CJS","live.cjs"),
     "Editor": ("TRACEG~1.EXE","TraceGarden.exe"),
     "Core": ("WEBVIE~1.DLL","Microsoft.Web.WebView2.Core.dll"),

@@ -23,12 +23,12 @@
     return (crc ^ -1) >>> 0;
   }
   // Stored UTF-8 ZIP entries. Shared by the exchange and fabrication exporters.
-  function zip(entries) {
+  function zip(entries, sketch=false) {
     const files = [], directory = [];
     let offset = 0, dirSize = 0;
     for (const [name, contents] of Object.entries(entries)) {
       const filename = utf8.encode(name);
-      check(name && !/[\\/:]|\.\.|[\u0000-\u001f]/.test(name) && filename.length <= 255, '无效的 ZIP 文件名。');
+      check((sketch===true && name==='src/main.ino') || name && !/[\\/:]|\.\.|[\u0000-\u001f]/.test(name) && filename.length <= 255, '无效的 ZIP 文件名。');
       const data = contents instanceof Uint8Array ? contents : utf8.encode(String(contents));
       const header = new Uint8Array(30 + filename.length), dv = new DataView(header.buffer);
       dv.setUint32(0,0x04034b50,true);

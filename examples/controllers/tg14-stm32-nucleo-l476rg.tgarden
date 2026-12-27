@@ -1,0 +1,631 @@
+{
+  "version": 1,
+  "name": "STM32 NUCLEO-L476RG · 输入开关负载",
+  "parts": [
+    {
+      "type": "custom",
+      "name": "STM32 NUCLEO-L476RG",
+      "pins": [
+        "NC",
+        "IOREF",
+        "NRST",
+        "3V3",
+        "5V",
+        "GND",
+        "GND",
+        "VIN",
+        "PA0/A0",
+        "PA1/A1",
+        "PA4/A2",
+        "PB0/A3",
+        "PC1/A4",
+        "PC0/A5",
+        "PA3/D0",
+        "PA2/D1",
+        "PA10/D2",
+        "PB3/D3",
+        "PB5/D4",
+        "PB4/D5",
+        "PB10/D6",
+        "PA8/D7",
+        "PA9/D8",
+        "PC7/D9",
+        "PB6/D10",
+        "PA7/D11",
+        "PA6/D12",
+        "PA5/D13",
+        "GND",
+        "AVDD/AREF",
+        "PB9/D14",
+        "PB8/D15",
+        "PC10",
+        "PC11",
+        "PC12",
+        "PD2",
+        "VDD",
+        "E5V",
+        "BOOT0",
+        "GND",
+        "NC",
+        "NC",
+        "NC",
+        "IOREF",
+        "PA13",
+        "NRST",
+        "PA14",
+        "3V3",
+        "PA15",
+        "5V",
+        "GND",
+        "GND",
+        "PB7",
+        "GND",
+        "PC13",
+        "VIN",
+        "PC14",
+        "NC",
+        "PC15",
+        "PA0",
+        "PH0",
+        "PA1",
+        "PH1",
+        "PA4",
+        "VBAT",
+        "PB0",
+        "PC2",
+        "PC1",
+        "PC3",
+        "PC0",
+        "PC9",
+        "PC8",
+        "PB8",
+        "PC6",
+        "PB9",
+        "PC5",
+        "AVDD",
+        "U5V",
+        "GND",
+        "NC",
+        "PA5",
+        "PA12",
+        "PA6",
+        "PA11",
+        "PA7",
+        "PB12",
+        "PB6",
+        "PB11",
+        "PC7",
+        "GND",
+        "PA9",
+        "PB2",
+        "PA8",
+        "PB1",
+        "PB10",
+        "PB15",
+        "PB4",
+        "PB14",
+        "PB5",
+        "PB13",
+        "PB3",
+        "AGND",
+        "PA10",
+        "PC4",
+        "PA2",
+        "NC",
+        "PA3",
+        "NC"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "mcu14": "STM32",
+      "package14": "Nucleo-64 · MB1136",
+      "logic14": 3.3,
+      "moduleId": "tg14-stm32-nucleo-l476rg",
+      "connectorIds": [
+        "connector0",
+        "connector1",
+        "connector2",
+        "connector3",
+        "connector4",
+        "connector5",
+        "connector6",
+        "connector7",
+        "connector8",
+        "connector9",
+        "connector10",
+        "connector11",
+        "connector12",
+        "connector13",
+        "connector14",
+        "connector15",
+        "connector16",
+        "connector17",
+        "connector18",
+        "connector19",
+        "connector20",
+        "connector21",
+        "connector22",
+        "connector23",
+        "connector24",
+        "connector25",
+        "connector26",
+        "connector27",
+        "connector28",
+        "connector29",
+        "connector30",
+        "connector31",
+        "connector32",
+        "connector33",
+        "connector34",
+        "connector35",
+        "connector36",
+        "connector37",
+        "connector38",
+        "connector39",
+        "connector40",
+        "connector41",
+        "connector42",
+        "connector43",
+        "connector44",
+        "connector45",
+        "connector46",
+        "connector47",
+        "connector48",
+        "connector49",
+        "connector50",
+        "connector51",
+        "connector52",
+        "connector53",
+        "connector54",
+        "connector55",
+        "connector56",
+        "connector57",
+        "connector58",
+        "connector59",
+        "connector60",
+        "connector61",
+        "connector62",
+        "connector63",
+        "connector64",
+        "connector65",
+        "connector66",
+        "connector67",
+        "connector68",
+        "connector69",
+        "connector70",
+        "connector71",
+        "connector72",
+        "connector73",
+        "connector74",
+        "connector75",
+        "connector76",
+        "connector77",
+        "connector78",
+        "connector79",
+        "connector80",
+        "connector81",
+        "connector82",
+        "connector83",
+        "connector84",
+        "connector85",
+        "connector86",
+        "connector87",
+        "connector88",
+        "connector89",
+        "connector90",
+        "connector91",
+        "connector92",
+        "connector93",
+        "connector94",
+        "connector95",
+        "connector96",
+        "connector97",
+        "connector98",
+        "connector99",
+        "connector100",
+        "connector101",
+        "connector102",
+        "connector103",
+        "connector104",
+        "connector105",
+        "connector106",
+        "connector107"
+      ],
+      "buses": [
+        [
+          "connector1",
+          "connector3",
+          "connector29",
+          "connector36",
+          "connector43",
+          "connector47",
+          "connector76"
+        ],
+        [
+          "connector2",
+          "connector45"
+        ],
+        [
+          "connector4",
+          "connector49"
+        ],
+        [
+          "connector5",
+          "connector6",
+          "connector28",
+          "connector39",
+          "connector50",
+          "connector51",
+          "connector53",
+          "connector78",
+          "connector89",
+          "connector101"
+        ],
+        [
+          "connector7",
+          "connector55"
+        ],
+        [
+          "connector8",
+          "connector59"
+        ],
+        [
+          "connector9",
+          "connector61"
+        ],
+        [
+          "connector10",
+          "connector63"
+        ],
+        [
+          "connector11",
+          "connector65"
+        ],
+        [
+          "connector12",
+          "connector67"
+        ],
+        [
+          "connector13",
+          "connector69"
+        ],
+        [
+          "connector14",
+          "connector106"
+        ],
+        [
+          "connector15",
+          "connector104"
+        ],
+        [
+          "connector16",
+          "connector102"
+        ],
+        [
+          "connector17",
+          "connector100"
+        ],
+        [
+          "connector18",
+          "connector98"
+        ],
+        [
+          "connector19",
+          "connector96"
+        ],
+        [
+          "connector20",
+          "connector94"
+        ],
+        [
+          "connector21",
+          "connector92"
+        ],
+        [
+          "connector22",
+          "connector90"
+        ],
+        [
+          "connector23",
+          "connector88"
+        ],
+        [
+          "connector24",
+          "connector86"
+        ],
+        [
+          "connector25",
+          "connector84"
+        ],
+        [
+          "connector26",
+          "connector82"
+        ],
+        [
+          "connector27",
+          "connector80"
+        ],
+        [
+          "connector30",
+          "connector74"
+        ],
+        [
+          "connector31",
+          "connector72"
+        ]
+      ],
+      "header14": 25,
+      "id": "U1",
+      "bb": {
+        "x": 395,
+        "y": 226,
+        "r": 0
+      },
+      "sch": {
+        "x": 202,
+        "y": 300,
+        "r": 0
+      },
+      "pcb": {
+        "x": 285,
+        "y": 218,
+        "r": 0
+      }
+    },
+    {
+      "type": "resistor",
+      "name": "电阻",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "value": 10000,
+      "color": "#e84844",
+      "id": "R1",
+      "bb": {
+        "x": 776,
+        "y": 122,
+        "r": 0
+      },
+      "sch": {
+        "x": 465,
+        "y": 165,
+        "r": 90
+      },
+      "pcb": {
+        "x": 485,
+        "y": 150,
+        "r": 0
+      }
+    },
+    {
+      "type": "resistor",
+      "name": "电阻",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "value": 1000,
+      "color": "#e84844",
+      "id": "R2",
+      "bb": {
+        "x": 872,
+        "y": 154,
+        "r": 0
+      },
+      "sch": {
+        "x": 465,
+        "y": 315,
+        "r": 90
+      },
+      "pcb": {
+        "x": 565,
+        "y": 150,
+        "r": 0
+      }
+    },
+    {
+      "type": "switch",
+      "name": "滑动开关",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "value": 0,
+      "color": "#e84844",
+      "id": "SW1",
+      "bb": {
+        "x": 952,
+        "y": 106,
+        "r": 0
+      },
+      "sch": {
+        "x": 465,
+        "y": 449,
+        "r": 90
+      },
+      "pcb": {
+        "x": 565,
+        "y": 306,
+        "r": 0
+      }
+    },
+    {
+      "type": "battery",
+      "name": "直流电源",
+      "pins": [
+        "+ 正极",
+        "− 负极"
+      ],
+      "value": 3.3,
+      "color": "#e84844",
+      "id": "BT1",
+      "bb": {
+        "x": 838,
+        "y": 411,
+        "r": 0
+      },
+      "sch": {
+        "x": 664,
+        "y": 305,
+        "r": 90
+      },
+      "pcb": {
+        "x": 485,
+        "y": 306,
+        "r": 0
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "a": "BT1:0",
+      "b": "R1:0",
+      "color": "#e84844",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 766,
+          "y": 343
+        },
+        {
+          "x": 728,
+          "y": 343
+        }
+      ],
+      "sch": [
+        {
+          "x": 664,
+          "y": 87
+        },
+        {
+          "x": 465,
+          "y": 87
+        }
+      ],
+      "pcb": []
+    },
+    {
+      "id": "w2",
+      "a": "SW1:1",
+      "b": "BT1:1",
+      "color": "#354353",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 984,
+          "y": 348
+        },
+        {
+          "x": 910,
+          "y": 348
+        }
+      ],
+      "sch": [
+        {
+          "x": 465,
+          "y": 538
+        },
+        {
+          "x": 664,
+          "y": 538
+        }
+      ],
+      "pcb": []
+    },
+    {
+      "id": "w3",
+      "a": "U1:86",
+      "b": "R1:1",
+      "color": "#1daf81",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 673,
+          "y": 293.84251968503935
+        },
+        {
+          "x": 673,
+          "y": 47
+        },
+        {
+          "x": 824,
+          "y": 47
+        }
+      ],
+      "sch": [
+        {
+          "x": 387,
+          "y": 190
+        },
+        {
+          "x": 387,
+          "y": 239
+        },
+        {
+          "x": 465,
+          "y": 239
+        }
+      ],
+      "pcb": []
+    },
+    {
+      "id": "w4",
+      "a": "U1:78",
+      "b": "SW1:1",
+      "color": "#354353",
+      "layer": 0,
+      "unrouted": true,
+      "bb": [
+        {
+          "x": 645,
+          "y": 229.84251968503938
+        },
+        {
+          "x": 645,
+          "y": 24
+        },
+        {
+          "x": 984,
+          "y": 24
+        }
+      ],
+      "sch": [
+        {
+          "x": 331,
+          "y": 350
+        },
+        {
+          "x": 331,
+          "y": 538
+        },
+        {
+          "x": 465,
+          "y": 538
+        }
+      ],
+      "pcb": []
+    }
+  ],
+  "board": {
+    "x": 90,
+    "y": 60,
+    "w": 620,
+    "h": 380
+  },
+  "breadboard": true,
+  "code": "// 仅用于外部电路试算，不运行固件。",
+  "exercise40": "button",
+  "benches14": [
+    {
+      "kind": "mini",
+      "x": 560,
+      "y": -58,
+      "cuts": []
+    }
+  ]
+}

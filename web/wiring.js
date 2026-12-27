@@ -159,6 +159,17 @@ const Wiring=(()=>{
   refresh()
  }
  function down(e,d,at){
+  // A visible cable wins over an empty breadboard socket behind it.
+  if(!routeStart&&(d.wire||d.bend!==undefined)&&!e.shiftKey){
+   const slot=d.wire&&socket(at,true)
+   if(slot&&dist(slot.target,at)<=4.6){
+    // At low zoom, the selection halo can reach an adjacent hole. An exact
+    // socket click wins there, while the painted trace itself still wins on top.
+    const w=project.wires.find(w=>w.id===d.wire)
+    if(w&&projectOn(pathOf(w),slot.target).d>9){start(slot.pin,e,slot.hole);return true}
+   }
+   return false
+  }
   const touch=(!e.pointerType||e.pointerType==='touch')
   const hit=socket(at,!!routeStart||tool==='wire'||!d.part&&!d.wire&&tool==='select'&&!Object.hasOwn(d,'bend'))||(d.pin?{pin:d.pin,target:pins[d.pin]}:magnet(at,touch,!!routeStart))
   if(routeStart){
@@ -194,7 +205,19 @@ const Wiring=(()=>{
   else {cancelWire();tool='select';refresh()}
  }
  function nearestWire(key,at){
-  if(view!=='pcb'||project.eda)return key
+  if(project.eda)return key
+  if(view!=='pcb'){
+   if(view==='sch'&&project.pdf34)return key
+   let best=Infinity
+   const original=key
+   for(const w of project.wires){
+    const pts=pathOf(w)
+    if(!pts.length||pts.some(t=>!t))continue
+    const d=projectOn(pts,at).d
+    if(d<best-.00001||w.id===original&&d<=best+.00001){best=d;key=w.id}
+   }
+   return key
+  }
   const target=project.wires.find(w=>w.id===key)
   if(!target)return key
   let best=projectOn([pins[target.a],...target.pcb,pins[target.b]],at).d
@@ -222,5 +245,7 @@ const Wiring=(()=>{
   modes[view]=e.target.value;storeLocal('routing',modes);canvas.focus({preventScroll:true});pending()
  }})
  return {anchor,down,move,up,reset,preview,flipSide,back,routeLabel,nearestWire,segment,shift,legs,
+  getMode:k=>Object.hasOwn(labels,modes[k])?modes[k]:'orth',
+  setMode:(k,v)=>{if(views.includes(k)&&Object.hasOwn(labels,v)){modes[k]=v;storeLocal('routing',modes)}},
   toggle:()=>{repeat=!repeat;refresh();show(repeat?'连续接线已开启 · Esc 结束':'单次接线')}}
 })()

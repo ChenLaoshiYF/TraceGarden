@@ -5,8 +5,31 @@
       !window.chrome?.webview) return;
   const native = chrome.webview;
   const block = 192 * 1024;
+  const jobs=new Map();
+  let counter=0;
+  window.traceBench = Object.freeze({
+    request(op, params={}, onProgress) {
+      return new Promise((resolve,reject)=>{
+        const id=++counter;
+        const msg=JSON.stringify({...params,op,id});
+        if(msg.length>3400000){reject(new Error("单个草图过大，请拆分后使用独立工程。"));return;}
+        jobs.set(id,{resolve,reject,onProgress});
+        try{native.postMessage("kit40:"+msg);}
+        catch(error){jobs.delete(id);reject(error);}
+      });
+    }
+  });
   let active = false, wait = null;
   native.addEventListener("message", event => {
+    const d=event.data;
+    if(d?.kit40){
+      const job=jobs.get(d.kit40);
+      if(!job)return;
+      if(d.progress!==undefined){job.onProgress?.(d.progress);return;}
+      jobs.delete(d.kit40);
+      if(d.error)job.reject(new Error(d.error));else job.resolve(d.result);
+      return;
+    }
     if (!wait) return;
     const fn = wait;
     wait = null;

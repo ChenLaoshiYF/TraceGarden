@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),net=require('node:net')
 const pipe='\\\\.\\pipe\\',str={type:'string'},num={type:'number'},pid={type:'integer',minimum:1},rev={...str,description:'Revision returned by tg_state. Required for edits.'}
 const point={...str,description:'part ID:zero-based pin index, e.g. R1:0'}
-const fields={op:{enum:['set','move','moveLead','wire','remove','add','rename']},id:str,pin:{type:'integer',minimum:0,maximum:1},hole:str,a:point,b:point,kind:str,value:num,x:num,y:num,view:{enum:['bb','sch','pcb']},name:str}
+const fields={op:{enum:['set','move','moveLead','wire','remove','add','rename','mcu','sketch']},moduleId:{type:'string'},source:{type:'string',maxLength:524288},id:str,pin:{type:'integer',minimum:0,maximum:1},hole:str,a:point,b:point,kind:str,value:num,x:num,y:num,view:{enum:['bb','sch','pcb']},name:str}
 const list=(items,maxItems=64)=>({type:'array',items,maxItems,minItems:1})
 const defs=[]
 function tool(name,description,props={},required=[],write=false){
@@ -13,11 +13,12 @@ function tool(name,description,props={},required=[],write=false){
 tool('windows','列出本机可连接的 TraceGarden 窗口进程号')
 tool('start','启动已安装的 Windows 编辑器，若已运行则返回窗口列表',{},[],true)
 tool('state','读取当前工程、视图、修订号和电路摘要。多窗口请传 pid')
+tool('mcu','按 query 查询控制器 moduleId、配置和封装，detail=true 含端子。指定 id 查看实装引脚、网络、插孔与 GPIO 限制。',{query:{type:'string',maxLength:80},id:str,detail:{type:'boolean'}})
 tool('project','读取当前可编辑工程 JSON，包括所有引脚、坐标、布线')
 tool('open','打开本地绝对路径 .tgarden 工程，保留撤销历史',{rev,file:str},['rev','file'],true)
 tool('import','预检 KiCad、EAGLE、EasyEDA、Fritzing、SPICE、Gerber、Multisim 工程或 DXF、SVG 板框。默认不修改。写入工程再传 apply=true、预检的 sha256 与当前 rev。板框请用 tg_board 应用 rings。FZ/FZZ 可传 physical=true 打开实体装配副本，不继承 PCB 走线。若有调整，核对清单后再传 acceptChanges=true。',{file:str,rev,sha256:str,apply:{type:'boolean'},physical:{type:'boolean'},acceptChanges:{type:'boolean'}},['file'],true)
 tool('example','打开内置六板六型号 MCU 实验，保留撤销历史',{rev},['rev'],true)
-tool('edit','一次提交 1–64 项编辑。set 改值、move 移动元件、moveLead 仅移动电阻或二极管一脚（pin 0/1，hole 如 B1.C10），add 添加、wire 接线、remove 删除、rename 改名。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
+tool('edit','一次提交 1–64 项编辑。set 改值、move 移动元件、moveLead 仅移动电阻或二极管一脚（pin 0/1，hole 如 B1.C10），add 添加、wire 接线、remove 删除、rename 改名。mcu 指定 id/moduleId/x/y 放置标准板，sketch 用 source 写入 id 对应 MCU 的草图，省略 id 写入主程序。未编译，不接设备。失败整体回滚。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'],true)
 tool('preview','只读预演 tg_edit。返回元件引脚落孔、插头是否移动、接触分离、网络变化、直流状态和 PCB 问题。不会写入当前工程。',{rev,edits:list({type:'object',properties:fields,required:['op'],additionalProperties:false})},['rev','edits'])
 tool('history','撤销或重做一次操作',{rev,action:{enum:['undo','redo']}},['rev','action'],true)
 tool('view','切换视图并适应画布，或打开仪表、关闭仪表、显示多板实时采样面板',{view:{enum:['bb','sch','pcb','code','rack','close','scope']}},['view'],true)
@@ -44,7 +45,7 @@ tool('replug','把导线一端移到另一个空孔，跨铜条时重接电气�
 tool('new','新建空白工程，旧工程可撤销恢复',{rev,name:str,breadboard:{type:'boolean'}},['rev','name'],true)
 tool('route','Rust 双层布线。只在检查通过且有改善时写入，返回 applied、before、after 和剩余飞线，保留撤销历史。',{rev,...routingFields},['rev'],true)
 tool('bom','读取物料清单和逐线落孔表，带内部原理图的模块另返回 modules 端口、可用孔和内部接点')
-tool('export','输出工程文件到指定的本机导出目录，不覆盖文件。fab 仅为预览，执行与界面一致的制板检查。',{rev,name:str,format:{enum:['csv','cir','net','fzz','fab','kicad_sch','kicad_pcb','outline_svg','outline_dxf']}},['rev','name','format'],true)
+tool('export','输出工程文件到指定的本机导出目录，不覆盖文件。fab 仅为预览，执行与界面一致的制板检查。pio 指定 board 导出 PlatformIO 源码 ZIP，提供 id 选择器件，不连接硬件。',{rev,name:str,board:str,id:str,format:{enum:['pio','csv','cir','net','fzz','fab','kicad_sch','kicad_pcb','outline_svg','outline_dxf']}},['rev','name','format'],true)
 tool('save','另存工程到配置的本机导出目录，禁止覆盖已有文件',{name:str,rev},['name','rev'],true)
 const windows=()=>fs.readdirSync(pipe).filter(x=>/^TraceGarden32-\d+$/.test(x)).map(x=>Number(x.split('-')[1]))
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -107,7 +108,7 @@ async function call(name,a={}){
   if(!/^[\p{L}\p{N}_-][\p{L}\p{N}_ -]{0,79}$/u.test(a.name)||/^(con|prn|aux|nul|com\d|lpt\d)\s*$/i.test(a.name))throw Error('请使用普通文件名，不带扩展名')
   const dir=process.env.TRACEGARDEN_EXPORT_DIR||path.join(require('node:os').homedir(),'Documents','TraceGarden')
   fs.mkdirSync(dir,{recursive:true})
-  const ext=name==='tg_save'?'.tgarden':({csv:'.csv',cir:'.cir',net:'.json',fzz:'.fzz',fab:'-PREVIEW.zip',outline_svg:'-outline.svg',outline_dxf:'-outline.dxf',kicad_sch:'.kicad_sch',kicad_pcb:'.kicad_pcb'})[a.format]
+  const ext=name==='tg_save'?'.tgarden':({pio:'-source.zip',csv:'.csv',cir:'.cir',net:'.json',fzz:'.fzz',fab:'-PREVIEW.zip',outline_svg:'-outline.svg',outline_dxf:'-outline.dxf',kicad_sch:'.kicad_sch',kicad_pcb:'.kicad_pcb'})[a.format]
   if(!ext)throw Error('格式无效')
   const file=path.join(dir,a.name+ext)
   fs.writeFileSync(file,name==='tg_save'?JSON.stringify(result.project,null,2):Buffer.from(result.data,'base64'),{flag:'wx'})
@@ -120,7 +121,7 @@ async function answer(line){
  try{msg=JSON.parse(line)}catch{return {jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}}
  if(!msg||!Object.hasOwn(msg,'id'))return
  const reply={jsonrpc:'2.0',id:msg.id}
- if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.39.1'}}
+ if(msg.method==='initialize')reply.result={protocolVersion:['2025-11-25','2025-06-18','2025-03-26','2024-11-05'].includes(msg.params?.protocolVersion)?msg.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden-live',version:'0.40.0'}}
  else if(msg.method==='ping')reply.result={}
  else if(msg.method==='tools/list')reply.result={tools:defs}
  else if(msg.method==='tools/call'){

@@ -98,5 +98,6 @@
       await rpc('save');
     });
   }
-  Object.defineProperty(window,'traceFiles',{value:Object.freeze(android?{open,save,speak:async text=>{if(!text){if(port)port.postMessage(JSON.stringify({op:'stopSpeech',id:0}));return}return transaction(()=>rpc('speak',{text}))}}:{open,save})});
+  const website=key=>transaction(()=>rpc('website',{key}));
+  Object.defineProperty(window,'traceFiles',{value:Object.freeze(android?{open,save,website,speak:async text=>{if(!text){if(port)port.postMessage(JSON.stringify({op:'stopSpeech',id:0}));return}return transaction(()=>rpc('speak',{text}))}}:{open,save,website})});
 })();

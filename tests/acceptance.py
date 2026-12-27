@@ -30,6 +30,7 @@ def main():
         check(sys.executable, "tests/continuity.py")
         check(sys.executable, "tests/wasm38.py")
         check(sys.executable, "tests/release.py")
+        check(sys.executable, "tests/firmware40.py")
         check("cargo", "test", "--manifest-path", "core/Cargo.toml", "--locked", "--offline",
               "--target-dir", tmp / "rust")
         # Use the released WASM rather than a possibly different local compiler build.
@@ -42,8 +43,9 @@ def main():
         check("node", "--test", "tests/fab.mjs", "tests/compat-layout.cjs",
               "native/android/tests/bridge.mjs", "harmony/tests/bridge.test.mjs",
               env=dict(os.environ, TRACE_CHECK_BUNDLE="1"))
+        check("node", "tests/glyph40.cjs")
         check("node", "tests/compat-bin.cjs", "data/bins")
-        names = ("routing locks instruments multisim substitute workspace studio mouse16 ark-drag bench14 fzboards39 fzimport39 physical37 contacts37 leads37 mixed37 routes38 visibility38 scope38 mcp38 rack ground21 parallel mixed24 mixed25 timer25 assignments26 dac27 iso28 rails29 analog29 supply30 controls31 nonlinear31 precision31 split33 excitation33 probe35 reg35 branches33 sketch34 audit33 workbench32 replug32 mcu-boards leadfit17 vector18 paper14 revisions merge assembly photos step cast fixture room film strip integrity datum copper copper-boards spice-blocks modules review vision zones quality "
+        names = ("mouse40 unplug40 pinmap40 headers39 headers40 firmware40 preferences40 code40 button40 routing locks instruments multisim substitute workspace studio mouse16 ark-drag bench14 fzboards39 fzimport39 physical37 contacts37 leads37 mixed37 routes38 visibility38 scope38 mcp38 rack ground21 parallel mixed24 mixed25 timer25 assignments26 dac27 iso28 rails29 analog29 supply30 controls31 nonlinear31 precision31 split33 excitation33 probe35 reg35 branches33 sketch34 audit33 workbench32 replug32 mcu-boards leadfit17 vector18 paper14 revisions merge assembly photos step cast fixture room film strip integrity datum copper copper-boards spice-blocks modules review vision zones quality "
                  "work36 advanced signals migration editor integration sweep formats compat "
                  "board mcp workbench engineering desk").split()
         for name in names:

@@ -64,7 +64,7 @@ const Catalog=(()=>{
    $('#old8').checked=Substitute.permitOld()
    $('#old8').onchange=e=>{if(!storeLocal('showLegacyParts',e.target.checked))show('无法保存库设置');library()}
   }
-  if(text||cat==='收藏'||cat==='分组')return ''
+  if(text||cat==='收藏'||cat==='分组'||cat==='ESP32'||cat==='STM32')return ''
   if(family){
    const types={'电阻与电位器':['resistor','pot'],'电容与电感':['capacitor','inductor'],'电源与激励':['battery','current'],'发光与显示':['led']}[family]||[]
    return types.map(type=>'<div class="presetTitle">'+labels[type]+' · 点击放置</div>'+buttons(type)).join('')
@@ -73,7 +73,7 @@ const Catalog=(()=>{
  }
  function match(text){
   const simple=libraryMatch(text)
-  return p=>simple(p)||(!text.includes(':')&&group(p).slice(0,2).join(' ').includes(text))
+  return p=>simple(p)||KitShelf40.match(p,text)||(!text.includes(':')&&group(p).slice(0,2).join(' ').includes(text))
  }
  function enter(p){
   if(p.scope||p.generator)return '<button class="wide primary" data-do="instruments">示波器 · 信号源设置</button><p class="muted">'+(p.scope?'以 COM 为两通道公共参考，探头不加载回路。':'时域按函数源激励，直流分析采用偏置。')+'</p>'

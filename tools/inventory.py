@@ -23,12 +23,13 @@ def inspect(root, inventory):
 
 def manifest(root):
     files = [root / name for name in ('NOTICE.md','LICENSE.CC-BY-SA','LICENSE.GPL3','mcp/server.cjs','mcp/live.cjs','mcp/figure34.cjs','examples/duplex32.tgarden','examples/layer-swap38.tgarden',
-                                      'tools/render-parts.py','tools/train-paper.py','tools/train-locator.py','tools/train-joint.py','tools/build.py','tools/wasm_compat.py','tools/build-openharmony.py','tools/icons.cjs','tools/inventory.py','desktop/TraceGarden.ico','core/Cargo.toml','core/Cargo.lock')]
+                                      'tools/bundle-mcu.py','tools/render-parts.py','tools/train-paper.py','tools/train-locator.py','tools/train-joint.py','tools/build.py','tools/wasm_compat.py','tools/build-openharmony.py','tools/icons.cjs','tools/inventory.py','desktop/TraceGarden.ico','core/Cargo.toml','core/Cargo.lock')]
     for folder in ('web','core/src','core/examples','data','harmony','native','packages'):
         files.extend(p for p in (root / folder).rglob('*') if p.is_file() and
                      not {'__pycache__', '.hvigor', 'oh_modules', 'node_modules', '.idea'}.intersection(p.parts) and
                      not (folder == 'harmony' and ('build' in p.parts or p.name == 'local.properties')) and
                      p.suffix not in ('.pyc','.keystore','.jks','.p12','.pem','.pfx'))
+    files.extend(f for f in (root/'examples/controllers').iterdir() if f.suffix in ('.md','.tgarden','.json'))
     files.extend((root/'examples/tutorial36').glob('*.tgarden'))
     return {p.relative_to(root).as_posix():digest(root, p) for p in sorted(files)}
 

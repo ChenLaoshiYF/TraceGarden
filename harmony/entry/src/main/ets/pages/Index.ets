@@ -71,7 +71,7 @@ struct Index {
         .javaScriptProxy({
           object: this.files,
           name: 'TracePicker',
-          methodList: ['pick', 'readBlock', 'prepare', 'appendBlock', 'commit', 'clear'],
+          methodList: ['pick', 'readBlock', 'prepare', 'appendBlock', 'commit', 'clear', 'website'],
           controller: this.controller,
           permission: PERMISSION
         })

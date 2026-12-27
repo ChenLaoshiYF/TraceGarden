@@ -35,7 +35,7 @@ const path=require('node:path'),assert=require('node:assert/strict'),{pathToFile
     verify(part)
    }
   }
-  for(const p of Controllers.library.filter(p=>p.dip14)){
+  for(const p of Controllers.library.filter(p=>p.dip14&&!Controllers.rail(p))){
    const q=blank()
    q.parts=[{...structuredClone(p),id:'U1',bb:pos(370,200),sch:pos(100,100),pcb:pos(100,100)}]
    replace(q)

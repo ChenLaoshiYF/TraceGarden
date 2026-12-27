@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
 const c=vm.createContext({PARTS:[],atob,console,structuredClone,setTimeout,performance});
 c.window=c;
-for(const k of ['meter','art','fzseat39','model','leadfit','controllers','benches','review','copper','layout','weights','lab','power33'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
+for(const k of ['meter','art','fzseat39','model','leadfit','nucleo40','controllers','board-art40','benches','review','copper','layout','weights','lab','power33'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c);
 for(const k of ['paper-net','paper'])vm.runInContext(fs.readFileSync(path.join(root,'web',k+'.js'),'utf8'),c)
 vm.runInContext('globalThis.ports=Controllers;globalThis.benches=Benches;globalThis.paper=Paper',c)
 const page=fs.readFileSync(path.join(root,'harmony/entry/src/main/resources/rawfile/index.html'),'utf8');
@@ -28,11 +28,11 @@ defs.push({...defs[3],name:'rank_directions',description:'比较单个符号四�
 defs.push({name:'preview_changes',description:'预演脚本提交的改值和移动列表，返回物料与网络变化和前后检查结果。不会运行外部代码。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['project','edits'],properties:{project:{type:'object'},edits:{type:'array',minItems:1,maxItems:64,items:{type:'object',additionalProperties:false,properties:{id:{type:'string'},value:{type:'number'},x:{type:'number'},y:{type:'number'}},required:['id']}}}}})
 defs.push({name:'measure_scope',description:'读取双通道示波器最后一周期的峰峰值和有效值。使用工程中已接线的三端示波器与函数源。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['project'],properties:{project:{type:'object'}}}})
 defs.push({...defs[0],name:'breadboard_contacts',description:'查询元件插孔、跳线落点和孔位冲突。'})
-defs.push({name:'lookup_mcu',description:'查询标准单片机封装、引脚和电平试算默认值。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'string',maxLength:80}}}})
+defs.push({name:'lookup_mcu',description:'查询 MCU 的 moduleId、引脚编号、端子名、输出限制和板卡配置。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['query'],properties:{query:{type:'string',maxLength:80}}}})
 defs.push({name:'classify_paper',description:'本地识别一个框选的手绘符号。输入 24×24 灰度，墨迹为 1。分差不是概率。',annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,required:['pixels'],properties:{pixels:{type:'array',minItems:576,maxItems:576,items:{type:'number',minimum:0,maximum:1}}}}})
 const projectSchema={type:'object',description:'TraceGarden project JSON'}
 const option={type:'boolean'}
-const editFields={op:{enum:['set','move','moveLead','wire','remove','add','rename']},id:{type:'string'},pin:{enum:[0,1]},hole:{type:'string'},a:{type:'string'},b:{type:'string'},kind:{type:'string'},name:{type:'string'},value:{type:'number'},x:{type:'number'},y:{type:'number'},view:{enum:['bb','sch','pcb']}}
+const editFields={op:{enum:['set','move','moveLead','wire','remove','add','rename','mcu','sketch']},moduleId:{type:'string'},source:{type:'string',maxLength:524288},id:{type:'string'},pin:{enum:[0,1]},hole:{type:'string'},a:{type:'string'},b:{type:'string'},kind:{type:'string'},name:{type:'string'},value:{type:'number'},x:{type:'number'},y:{type:'number'},view:{enum:['bb','sch','pcb']}}
 const readonlyTool=(name,description,properties,required=['project'])=>defs.push({name,description,annotations:readOnly,inputSchema:{type:'object',additionalProperties:false,properties:{project:projectSchema,...properties},required}})
 readonlyTool('plan_board','Rust 双层自动布线预演。默认原布局。keep 保留已有铜线，drill 允许换层。返回每段路径、飞线、检查和孔数，未写入。',{
  passes:{type:'integer',minimum:1,maximum:24},keep:option,drill:option,arrange:option,grow:option
@@ -84,7 +84,7 @@ function call({name,arguments:a}){
  }
  if(name==='lookup_mcu'){
   if(typeof a.query!=='string'||a.query.length>80)throw Error('Expected short MCU query')
-  return c.ports.library.filter(p=>[p.name,p.mcu14,p.package14,...p.pins].join(' ').toLowerCase().includes(a.query.trim().toLowerCase())).map(p=>({name:p.name,series:p.mcu14,package:p.package14,pins:p.pins,defaultVolts:p.logic14}))
+  return c.ports.lookup(a.query,true)
  }
  if(name==='rank_directions')return c.recognition.predict(a.pixels)
  if(name==='review_batch'){
@@ -98,7 +98,7 @@ function call({name,arguments:a}){
   })
  }
  if(name==='classify_symbol')return c.classifyGlyph(a.pixels);
- const q=c.validate(a.project);delete q.original;delete q.code;
+ const q=c.validate(a.project);delete q.original;if(name!=='preview_assembly')delete q.code;
  if(q.parts.length>150||q.wires.length>500)throw Error('Limit 150 parts and 500 wires');
  if(name==='breadboard_contacts'){
   const plan=c.benches.plan(q)
@@ -129,7 +129,7 @@ function answer(line){
   if(line.length>4000000)throw Error('Request too large');
   const msg=JSON.parse(line);if(!Object.hasOwn(msg,'id'))return;
   id=msg.id;let result;
-  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.39.1'}};
+  if(msg.method==='initialize')result={protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'tracegarden',version:'0.40.0'}};
   else if(msg.method==='tools/list')result={tools:defs};
   else if(msg.method==='ping')result={};
   else if(msg.method==='tools/call'){

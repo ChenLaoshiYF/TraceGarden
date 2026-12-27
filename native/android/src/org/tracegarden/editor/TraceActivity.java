@@ -225,6 +225,21 @@ public final class TraceActivity extends Activity {
             if (dialog != 0) { reply(id,"busy"); return; }
             switch (msg.getString("op")) {
                 case "speak": speak(id,msg.getString("text")); return;
+                case "website": {
+                    String address;
+                    switch(msg.optString("key")) {
+                        case "site": address="https://chenlaoshiyf.github.io/TraceGarden/";break;
+                        case "update": address="https://chenlaoshiyf.github.io/TraceGarden/#download";break;
+                        case "repo": address="https://github.com/ChenLaoshiYF/TraceGarden";break;
+                        case "platformio": address="https://docs.platformio.org/en/latest/core/installation/index.html";break;
+                        default: reply(id,"format");return;
+                    }
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE));
+                        reply(id,"ok");
+                    } catch(android.content.ActivityNotFoundException e) { reply(id,"browser"); }
+                    return;
+                }
                 case "open": clear(); pick(id,OPEN); return;
                 case "start":
                     clear();
