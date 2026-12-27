@@ -13,6 +13,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    q.breadboard=false;validate(q)
    const before=JSON.stringify(q),raw=Lab32.dc(q,false),a=Lab32.dc(q),rep=Engineering.review(q)
    if(before!==JSON.stringify(q)||JSON.stringify(raw.pinNet)!==JSON.stringify(a.pinNet)||rep.solved!==a.ok)throw Error(name+' changed nets or inconsistent solve')
+   if(a.idle41){
+    if(raw.ok||!a.ok||a.loads.length||a.rails.length!==2||a.rails.some(s=>!(Math.abs(s.amps)<1e-9)))throw Error('reset current '+name)
+    const board=q.parts.find(Power33.known)
+    const bad={...board,connectorIds:[]}
+    for(const sample of [{nominal33:false},{wires:[]},{parts:q.parts.map(t=>t===board?bad:t)}]){
+     if(Lab32.dc({...q,...sample}).ok)throw Error('unsafe reset '+name)
+    }
+   }
    const codes=[...new Set(raw.issues.map(i=>i.code))].sort()
    const boards=q.parts.filter(Power33.known)
    const missing=warnings.filter(w=>/引脚推断|缺少定义/.test(w))
@@ -22,7 +30,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    const loads=Object.entries(a.readings).filter(([id,r])=>Math.abs(r.current)>1e-9&&q.parts.some(t=>t.id===id&&!['battery','current','ground','ammeter','voltmeter'].includes(t.type))).map(([id])=>id)
    const why=a.railFailure||(!a.ok?'没有受支持的板载激励':'')
    if(a.scenario&&(!a.rails?.length||a.rails.some(r=>!Number.isFinite(r.amps)||!Number.isFinite(a.nets.find(n=>n.id===r.net).voltage))))throw Error(name+' invalid rails')
-   rows.push({name,raw:raw.ok,ok:a.ok,cause,codes,board:boards.map(b=>b.moduleId),missing,topo,models,why,rails:a.rails||[],loads,scenario:a.scenario||''})
+   rows.push({name,raw:raw.ok,idle41:!!a.idle41,ok:a.ok,cause,codes,board:boards.map(b=>b.moduleId),missing,topo,models,why,rails:a.rails||[],loads,scenario:a.scenario||''})
   }
   return rows
  })
@@ -30,6 +38,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const totals={files:rows.length,raw:rows.filter(r=>r.raw).length,failed:rows.filter(r=>!r.raw).length,ok:rows.filter(r=>r.ok).length,fixed:fixed.length,load:fixed.filter(r=>r.loads.length).length}
  console.log(totals)
  if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({totals,rows},null,2)+'\n')
+ assert.equal(rows.filter(r=>r.idle41).length,8)
+ assert.ok(fixed.filter(r=>!r.idle41).length>=73)
  assert.equal(totals.files,124);assert.equal(totals.raw,19);assert.equal(totals.failed,105)
  assert.ok(rows.every(r=>r.raw||r.codes.includes(9)));assert.ok(fixed.length>=73)
  const checks=await p.evaluate(async()=>{

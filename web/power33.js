@@ -43,7 +43,27 @@ const Power33=(()=>{
    const ground=c.parts.filter(p=>p.type==='ground').map(p=>base.pinNet[p.id+':0'])
    if(ground.some(n=>n!==g.id))throw Error('参考地与控制板地线不同')
    const ports=[v5,v3].flatMap((n,i)=>external(n)?[{id:'_rail33_'+i,net:n.id,volts:i?3.3:5,pin:groups[i+1][0]}]:[])
-   if(!ports.length)throw Error('没有外接电源轨，需 GPIO 激励或额外电源')
+   // USB reset operating point only for passive, ground-referenced GPIO branches.
+   // Do not assume a firmware level, supply a floating branch or synthesize ground.
+   const idle41=!ports.length
+   if(idle41){
+    const rejectIdle=()=>{throw Error('没有可确认的接地 GPIO 无源支路，需额外激励')}
+    const passive=c.parts.filter(p=>p!==b&&!['junction','ground'].includes(p.type))
+    if(!passive.length||passive.some(p=>!['resistor','led','diode'].includes(p.type)||p.pins.length!==2))rejectIdle()
+    const paths=passive.map(p=>[0,1].map(i=>base.pinNet[p.id+':'+i]))
+    if(paths.some(([x,y])=>x==null||y==null||x===y))rejectIdle()
+    const reached=new Set([g.id])
+    for(let size=-1;size!==reached.size;){
+     size=reached.size
+     for(const [x,y] of paths)if(reached.has(x)||reached.has(y)){reached.add(x);reached.add(y)}
+    }
+    if(paths.some(([x,y])=>!reached.has(x)||!reached.has(y)))rejectIdle()
+    const io=b.pins.map((label,i)=>({label,net:base.pinNet[b.id+':'+i]})).filter(t=>t.net!==g.id&&reached.has(t.net))
+    if(!io.length||io.some(t=>!/^D(?:[0-9]|1[0-3])(?:\D|$)/i.test(t.label))||new Set(io.map(t=>t.net)).size!==io.length)rejectIdle()
+    if(b.pins.some((label,i)=>base.pinNet[b.id+':'+i]===g.id&&norm(label)!=='GND'))rejectIdle()
+    ports.push({id:'_rail33_0',net:v5.id,volts:5,pin:groups[1][0]},{id:'_rail33_1',net:v3.id,volts:3.3,pin:groups[2][0]})
+   }
+   const scenario=idle41?'Uno 标称复位 · GPIO 高阻 · 无外接电源轨，未运行程序或驱动 LED':profile
    const parts=c.parts.slice(),wires=c.wires.slice()
    for(const s of ports){
     if([...parts,...wires].some(p=>p.id.startsWith(s.id)))throw Error('临时电源标识冲突')
@@ -63,8 +83,9 @@ const Power33=(()=>{
    for(const p of c.parts)if(a.readings[p.id])readings[p.id]=a.readings[p.id]
    const loads=Object.keys(readings).filter(id=>Math.abs(readings[id].current)>1e-9)
    const issues=a.issues.filter(i=>!(i.code===1&&i.id===b.id))
-   issues.unshift({id:b.id,level:'warning',message:profile+'。'+rails.map(s=>s.volts+' V / '+Number((s.amps*1000).toPrecision(4))+' mA').join('，')+(loads.length?'':'。无可测负载电流')})
-   return {...base,nets:solvedNets,ok:a.ok,readings,issues,unmodeled:a.unmodeled.filter(id=>id!==b.id),scenario:profile,rails,loads,partialModel:b.id}
+   if(idle41&&(loads.length||rails.some(r=>Math.abs(r.amps)>1e-9)||c.parts.some(t=>['resistor','led','diode'].includes(t.type)&&(!readings[t.id]||!(Math.abs(readings[t.id].voltage)<1e-6)))))throw Error('复位静态支路未通过零电流复核')
+   issues.unshift({id:b.id,level:'warning',message:scenario+'。'+rails.map(s=>s.volts+' V / '+Number((s.amps*1000).toPrecision(4))+' mA').join('，')+(loads.length?'':'。无可测负载电流')})
+   return {...base,nets:solvedNets,ok:a.ok,readings,issues,unmodeled:a.unmodeled.filter(id=>id!==b.id),scenario,idle41,rails,loads,partialModel:b.id}
   }catch(e){return reject(e.message)}
  }
  return {solve,known,terminals}

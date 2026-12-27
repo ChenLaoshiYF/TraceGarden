@@ -1,4 +1,66 @@
 // Offline PDF extraction and geometry checks for upright printed symbols.
+// Keep component evidence separate from electrical endpoints and placement.
+const Inventory41=(()=>{
+ const ref=/^(?:R|RP|RN|C|D|L|FB|Q|T|TR|IC|U|J|JP|X|Y|F|SW|S|LED|Z|TVS|TP|CN|BZ|RV|K|P)[1-9]\d{0,3}$/
+ const models=/\b(?:MSPM\w{3,18}|UCC\d{3,7}\w*|INA\d{2,5}[A-Z0-9]*|TMCS\d{3,5}[A-Z0-9]*|(?:TPS|LM|OPA|TLV|DRV|ADS|SN|ATMEGA|STM32|ESP32)\d{2,6}[A-Z0-9-]*)\b/gi
+ async function scan(file){
+  const rows=[],failed=[]
+  let pages=1,catalog=false
+  for(let page=1;page<=Math.min(16,pages);page++){
+   try{
+    const a=await PrintScan.extract(file,page)
+    pages=a.pages
+    const words=a.vector.words
+    if(page===1)catalog=/orderables/i.test(a.text)&&/description|package|pin/i.test(a.text)
+    const seen=new Map()
+    for(const w of words){
+     const s=w.s.trim(),id=s.toUpperCase()
+     const add=(type,value)=>{
+      const key=type+':'+value
+      if(seen.has(key)){seen.get(key).hits++;return}
+      const item={page,type,value,hits:1,x:w.x,y:w.y,source:w.stroke32?'笔画':'文本'}
+      rows.push(item);seen.set(key,item)
+     }
+     if(!catalog&&ref.test(id)&&a.vector.paths.length>80)add(/^P[0-9]/.test(id)?'端口或插座待核':'位号待核',id)
+     if(catalog&&/^[A-Z][A-Z0-9-]{5,30}$/.test(s)&&/\d{3}/.test(s))add('订货号',s)
+     else if(!catalog)for(const m of s.matchAll(models))if(!/^SN74$/i.test(m[0]))add('文中型号',m[0])
+    }
+   }catch{failed.push(page)}
+  }
+  return {rows,failed,pages,catalog,truncated:pages>16}
+ }
+ async function open(file,back){
+  const {rows,failed,pages,catalog,truncated}=await scan(file)
+  const header=['页','类别','原图标识','出现次数','来源','X pt','Y pt']
+  const lines=rows.map(r=>[r.page,r.type,r.value,r.hits,r.source,r.x.toFixed(2),r.y.toFixed(2)])
+  modal('跨页器件清单 · '+rows.length+' 条证据','<div class="instrument"><button id="return41">返回识图</button> <button id="csv41">导出 CSV</button><p>'+
+   (catalog?'订货目录，不含可直接排板的电路。':'位号可能与信号名重合，文中型号可能只是备选。同页同名合并显示，出现次数不代表用量。')+
+   ' 未确认脚序与网络，不参与自动接线。'+(failed.length?' 未读页 '+failed.join('、'):'')+(truncated?' 仅检查前 16 页，共 '+pages+' 页。':'')+'</p><div id="source41">点击位号查看原图</div><canvas id="detail41" width="540" height="134" hidden style="max-width:100%"></canvas><div style="overflow:auto;max-height:42vh"><table><thead><tr>'+header.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+lines.map((l,i)=>'<tr>'+l.map((k,j)=>'<td style="padding:4px 12px">'+(j===2?'<button data-pin41="'+i+'">'+esc(String(k))+'</button>':esc(String(k)))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>')
+  let revision=0,cache
+  for(const button of document.querySelectorAll('#content [data-pin41]'))button.onclick=async()=>{
+   const row=rows[Number(button.dataset.pin41)],canvas=$('#detail41'),ticket=++revision
+   try{
+    if(cache?.page!==row.page){
+     const page=await PrintScan.extract(file,row.page)
+     if(ticket!==revision||!canvas.isConnected)return
+     cache={page:row.page,image:page.full,w:page.vector.width,h:page.vector.height}
+    }
+    const x=row.x*cache.image.width/cache.w,y=row.y*cache.image.height/cache.h
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.drawImage(cache.image,Math.round(canvas.width/2-2*x),Math.round(canvas.height/2-2*y),cache.image.width*2,cache.image.height*2)
+    ctx.strokeStyle='#c14018';ctx.lineWidth=2
+    ctx.beginPath();ctx.arc(canvas.width/2,canvas.height/2,23,0,Math.PI*2);ctx.stroke()
+    canvas.hidden=false
+    $('#source41').textContent='第 '+row.page+' 页 · '+row.value+' · 首个证据位置'
+   }catch(e){if(ticket===revision&&canvas.isConnected)failure(e)}
+  }
+  $('#return41').onclick=()=>back().catch(failure)
+  $('#csv41').onclick=()=>saveFile('PDF-evidence.csv',new Blob(['\uFEFF',csvText([header,...lines])],{type:'text/csv;charset=utf-8'})).catch(failure)
+ }
+ return {scan,open}
+})()
+
 const PrintScan=(()=>{
  let modules
  async function extract(file,num=1){
@@ -252,7 +314,7 @@ const PrintScan=(()=>{
   try{draft=Eagle34.fromPage(vector,num)}catch(e){a.warnings.unshift('矢量图复核 · '+e.message)}
   if(draft)return Eagle34.load(draft)
   await coverage(file,a)
-  const options={text,num,pages,figures,sheets:()=>Sheets32.open(file,()=>open(file,num)),go:n=>open(file,n).catch(failure)}
+  const options={text,num,pages,figures,inventory:()=>Inventory41.open(file,()=>open(file,num)),sheets:()=>Sheets32.open(file,()=>open(file,num)),go:n=>open(file,n).catch(failure)}
   if(raster)return review18(c,a,{...options,num:raster,back:()=>review17(c,options)})
   if(a.parts.length)return review18(full,a,{...options,vector,back:()=>review17(c,options)})
   review17(c,{...options,full:c!==full?()=>review17(full,options):null})

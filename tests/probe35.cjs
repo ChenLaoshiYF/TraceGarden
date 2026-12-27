@@ -13,9 +13,9 @@ const path=require('node:path'),fs=require('node:fs'),assert=require('node:asser
     const {project:q}=await Fritzing.read(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name))
     q.breadboard=false;validate(q)
     const raw=Lab32.dc(q,false),base=Lab32.dc(q)
-    if(base.ok||!q.parts.some(Lab32.uno))continue
+    if((base.ok&&!base.idle41)||!q.parts.some(Lab32.uno))continue // retain reset-only boards for active sweeps
     const before=JSON.stringify(q)
-    const row={name,reason:base.railFailure,raw:raw.ok}
+    const row={name,reason:base.idle41?base.scenario:base.railFailure,raw:raw.ok}
     try{
      const run=Probe35.sweep(q)
      row.delta=run.ports.filter(r=>r.changes.length>0).length

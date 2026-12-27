@@ -11,7 +11,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     const {project:q}=await Fritzing.read(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name.split('/').at(-1)))
     q.breadboard=false;validate(q)
     const z=Lab32.dc(q)
-    if(!z.rails||z.loads.length)continue
+    if(!z.rails||z.loads.length||z.idle41)continue // fixed cohort of 44 externally supplied networks
     const before=JSON.stringify(q),b=q.parts.find(Power33.known)
     const trials=[]
     const check=(action,t)=>{
